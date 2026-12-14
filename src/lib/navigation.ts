@@ -16,6 +16,7 @@ import {
   Users,
   Handshake,
   Crown,
+  Landmark,
 } from 'lucide-react';
 
 /**
@@ -46,6 +47,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
     label: 'Money',
     items: [
+      { path: '/accounts', label: 'Accounts', icon: Landmark, module: 'accounts' },
       { path: '/income', label: 'Income', icon: DollarSign, module: 'income' },
       { path: '/expenses', label: 'Expenses', icon: Receipt, module: 'expenses' },
       { path: '/budget', label: 'Budget', icon: Wallet, module: 'budget' },

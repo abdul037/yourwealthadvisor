@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { DollarSign, Receipt, Wallet, TrendingDown, ArrowRight, Link2, Plus, ChevronDown, Bell, Sparkles, Target, Globe, CheckCircle2, Circle, Info } from 'lucide-react';
+import { DollarSign, Receipt, Wallet, TrendingDown, ArrowRight, Landmark, Plus, ChevronDown, Bell, Sparkles, Target, Globe, CheckCircle2, Circle, Info } from 'lucide-react';
 import { Period } from '@/lib/periodUtils';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -624,9 +624,7 @@ const Index = () => {
                 <div>
                   <p className="text-sm font-semibold">Add your first data point</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {DEMO_FLOWS
-                      ? 'Start with income or expenses, or connect accounts to sync automatically.'
-                      : 'Start with your income, an expense, or something you own.'}
+                    Start with your income, an expense, or the money in your bank accounts.
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -642,10 +640,10 @@ const Index = () => {
                       Log expense
                     </Button>
                   </Link>
-                  <Link to="/investments">
+                  <Link to="/accounts">
                     <Button size="sm" variant="outline" className="gap-2">
-                      <Link2 className="w-4 h-4" />
-                      {DEMO_FLOWS ? 'Connect accounts' : 'Add an asset'}
+                      <Landmark className="w-4 h-4" />
+                      Add an account
                     </Button>
                   </Link>
                 </div>

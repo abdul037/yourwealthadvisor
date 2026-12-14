@@ -76,6 +76,18 @@ if (scenarios.has('sample')) {
     ai_insights: order > 0, ad_free: order > 0, priority_support: order > 1,
     badge_style: name, is_active: true, display_order: order,
   });
+  const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const account = (id: string, name: string, type: string, balance: number, currency: string, last4: string, updatedDaysAgo: number) => ({
+    id, user_id: USER_ID, platform_id: 'manual', platform_name: name, platform_logo: null,
+    account_number: last4 ? `****${last4}` : null, account_type: type, opening_balance: balance,
+    currency, last_synced: null, is_active: true, created_at: daysAgo(40), updated_at: daysAgo(updatedDaysAgo),
+  });
+  SEED.linked_accounts = [
+    account('acct-1', 'Salary account', 'current', 18500, 'AED', '4521', 2),
+    account('acct-2', 'Emergency savings', 'savings', 42000, 'AED', '', 9),
+    account('acct-3', 'US dollar account', 'current', 3200, 'USD', '8832', 20),
+  ];
+
   SEED.subscription_tiers = [
     tier(0, 'free', 'Free', 0, 0, ['Income and expense tracking', 'Budgets and goals']),
     tier(1, 'plus', 'Plus', 4.99, 49.99, ['Everything in Free', 'AI insights']),
@@ -83,23 +95,54 @@ if (scenarios.has('sample')) {
   ];
 }
 
-function resultFor(table: string, single: boolean) {
-  const rows = SEED[table] ?? [];
+function resultFor(rows: any[], single: boolean) {
   if (single) return { data: rows[0] ?? null, error: null, count: rows.length, status: 200, statusText: 'OK' };
   return { data: rows, error: null, count: rows.length, status: 200, statusText: 'OK' };
 }
 
+let mockIdCounter = 0;
+
 // Chainable, thenable query builder. Every filter/modifier returns `this`;
 // awaiting it (or calling single/maybeSingle) resolves to a PostgREST-shaped result.
+// insert/update/delete change the in-memory SEED for this page load, so a preview
+// can add, edit and remove rows. Only `eq` filters are applied, and only on columns
+// a row actually has, so seed rows without that column are never filtered out.
 function makeBuilder(table: string) {
   let single = false;
+  let op: 'select' | 'insert' | 'update' | 'delete' = 'select';
+  let payload: any = null;
+  const filters: [string, unknown][] = [];
+  const matches = (row: any) => filters.every(([col, val]) => !(col in row) || row[col] === val);
+
+  const run = () => {
+    const rows: any[] = SEED[table] ?? (SEED[table] = []);
+    const stamp = new Date().toISOString();
+    if (op === 'insert') {
+      const added = (Array.isArray(payload) ? payload : [payload]).map((p: any) => ({
+        id: `${table}-mock-${++mockIdCounter}`, created_at: stamp, updated_at: stamp, ...p,
+      }));
+      rows.push(...added);
+      return resultFor(added, single);
+    }
+    const hit = rows.filter(matches);
+    if (op === 'update') {
+      hit.forEach(row => Object.assign(row, payload, { updated_at: stamp }));
+      return resultFor(hit, single);
+    }
+    if (op === 'delete') {
+      SEED[table] = rows.filter(row => !hit.includes(row));
+      return resultFor(hit, single);
+    }
+    return resultFor(hit, single);
+  };
+
   const builder: any = {
     select: () => builder,
-    insert: () => builder,
-    update: () => builder,
+    insert: (value: any) => { op = 'insert'; payload = value; return builder; },
+    update: (value: any) => { op = 'update'; payload = value; return builder; },
     upsert: () => builder,
-    delete: () => builder,
-    eq: () => builder,
+    delete: () => { op = 'delete'; return builder; },
+    eq: (col: string, val: unknown) => { filters.push([col, val]); return builder; },
     neq: () => builder,
     gt: () => builder,
     gte: () => builder,
@@ -121,7 +164,7 @@ function makeBuilder(table: string) {
     single: () => { single = true; return builder; },
     maybeSingle: () => { single = true; return builder; },
     csv: () => builder,
-    then: (resolve: any) => Promise.resolve(resultFor(table, single)).then(resolve),
+    then: (resolve: any, reject?: any) => Promise.resolve().then(run).then(resolve, reject),
     catch: () => builder,
     finally: () => builder,
   };

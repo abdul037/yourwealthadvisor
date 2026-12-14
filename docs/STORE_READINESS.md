@@ -18,6 +18,8 @@ needs an account, a credential or a decision. Update this file as items close.
 | Icons and splash | Generated from `src/assets/logo-icon.png` by `scripts/generate-native-assets.sh`. | Viewed. Source is 512px, so the 1024px store icon is upscaled. |
 | Demo flows switch | The simulated bank connection, the mock checkout and made-up change figures are compiled out unless the build switches them on (see "Demo flows" below). | Built in all three modes; `scripts/check-store-build.mjs` passes on the store build and fails on the demo build. Every affected screen compared in both modes at phone width. |
 | Locked AI and job functions | The AI functions (`parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`) now need a signed-in user and refuse oversized requests. `process-reminders` and `social-weekly-digest` act on every user, so only a scheduler or an admin can start them. Shared checks in `supabase/functions/_shared/guard.ts`. | Each function run locally against a stand-in backend: anonymous and public-key calls get 401, an ordinary user gets 403 on the jobs, admin / service key / cron secret pass. **Not yet deployed.** |
+| Accounts screen | Money → Accounts (`/accounts`). People add their bank accounts and cash by hand, update a balance, or remove an account. Balances count towards net worth on Home ("Cash & equivalents" links here). Cards and loans are pointed to Debt so they are not counted twice. Bank-connected accounts will appear in the same list once Lean is live. | Added, edited and removed accounts in the local preview at phone and desktop width; checked the form's messages for a missing name, negative balance and a bad "last 4 digits". |
+| Floating buttons and empty pages | Nayla is a small round button stacked above the + on phones and beside it on desktop; both slide away while scrolling down. Expenses and Income show one "nothing yet" message instead of two. | Positions measured at phone and desktop width, at rest and while scrolling. |
 | Challenge trigger bug | `update_challenge_progress()` read a non-existent `date` column, so anyone in an active challenge could not add, edit or delete a transaction. Fixed in migration `20261122085900`. | Reproduced and fixed on local Postgres. |
 
 ## Demo flows
@@ -60,8 +62,9 @@ Still open, because they are product decisions:
 - Features locked to a paid plan have no way to be unlocked while there is no real
   checkout. Before a store release, either set those modules to the free plan or
   finish in-app purchase.
-- Bank accounts added through the simulated connection are still counted in net
-  worth, but there is no screen to edit them when the switch is off.
+- ~~Bank accounts added through the simulated connection had no screen to edit them
+  when the switch is off.~~ Closed: Money → Accounts lists, edits and removes every
+  account, connected or added by hand.
 
 ## Scheduled jobs
 
