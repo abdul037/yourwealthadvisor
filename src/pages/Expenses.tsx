@@ -88,6 +88,8 @@ const Expenses = () => {
     );
   }
 
+  const isEmpty = expenses.length === 0 && budgets.length === 0;
+
   return (
     <div className="min-h-screen bg-background">
       <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
@@ -98,7 +100,7 @@ const Expenses = () => {
           breadcrumb={[{ label: 'Expenses', path: '/expenses' }]}
         />
         
-        {expenses.length === 0 && budgets.length === 0 ? (
+        {isEmpty ? (
           <>
             <EmptyState
               icon={Receipt}
@@ -143,12 +145,14 @@ const Expenses = () => {
           </>
         )}
         
-        {/* Expense List */}
-        <ExpenseList 
-          expenses={expenses}
-          onAddExpense={handleAddExpense}
-          onDeleteExpense={handleDeleteExpense}
-        />
+        {/* Expense List (the empty state above already covers a brand-new account) */}
+        {!isEmpty && (
+          <ExpenseList 
+            expenses={expenses}
+            onAddExpense={handleAddExpense}
+            onDeleteExpense={handleDeleteExpense}
+          />
+        )}
         
         {/* Footer */}
         <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-border text-center">
