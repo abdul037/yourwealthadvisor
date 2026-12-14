@@ -17,6 +17,7 @@ needs an account, a credential or a decision. Update this file as items close.
 | Android project | `allowBackup="false"`, intent filter for `com.tharwanet.app://` links. | File parses. |
 | Icons and splash | Generated from `src/assets/logo-icon.png` by `scripts/generate-native-assets.sh`. | Viewed. Source is 512px, so the 1024px store icon is upscaled. |
 | Demo flows switch | The simulated bank connection, the mock checkout and made-up change figures are compiled out unless the build switches them on (see "Demo flows" below). | Built in all three modes; `scripts/check-store-build.mjs` passes on the store build and fails on the demo build. Every affected screen compared in both modes at phone width. |
+| Locked AI and job functions | The AI functions (`parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`) now need a signed-in user and refuse oversized requests. `process-reminders` and `social-weekly-digest` act on every user, so only a scheduler or an admin can start them. Shared checks in `supabase/functions/_shared/guard.ts`. | Each function run locally against a stand-in backend: anonymous and public-key calls get 401, an ordinary user gets 403 on the jobs, admin / service key / cron secret pass. **Not yet deployed.** |
 | Challenge trigger bug | `update_challenge_progress()` read a non-existent `date` column, so anyone in an active challenge could not add, edit or delete a transaction. Fixed in migration `20261122085900`. | Reproduced and fixed on local Postgres. |
 
 ## Demo flows
@@ -62,6 +63,21 @@ Still open, because they are product decisions:
 - Bank accounts added through the simulated connection are still counted in net
   worth, but there is no screen to edit them when the switch is off.
 
+## Scheduled jobs
+
+`process-reminders` (bill reminders, budget alerts, goal milestones) and
+`social-weekly-digest` (weekly email) run over every user's data. They accept a call
+only from:
+
+- a scheduler sending `Authorization: Bearer <service role key>`, or
+- a scheduler sending the header `x-cron-secret` equal to a `CRON_SECRET` function
+  secret you set on the project, or
+- a signed-in admin (Settings → AI Tools → Notifications runs reminders by hand).
+
+Nothing in this repository schedules them. If a schedule was set up in the Supabase
+dashboard that sends the public anon key, it will now be refused: switch it to one of
+the two options above.
+
 ## Needs you (accounts, credentials, decisions)
 
 ### Backend
@@ -69,6 +85,8 @@ Still open, because they are product decisions:
 - [ ] In Supabase Auth → URL configuration, add `com.tharwanet.app://auth-callback/**` to **Redirect URLs**. Without it, sign-in and email links open the website instead of the app.
 - [ ] Confirm which Supabase project is production (the repo points at `vmpenssdavqqhmhdejok`).
 - [ ] Redeploy the `mock-checkout` function so the server-side switch takes effect, and leave `ALLOW_MOCK_CHECKOUT` unset in production.
+- [ ] Deploy the locked functions: `parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`, `process-reminders`, `social-weekly-digest`. Until then they stay open to anyone.
+- [ ] If reminders or the weekly digest run on a schedule, make the schedule send the service role key or a `CRON_SECRET` (see "Scheduled jobs").
 
 ### Legal
 - [ ] Fill in the company fields in `src/lib/legal.ts`, have both documents reviewed, then set `isDraft: false`.

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { readJson, requireUser } from '../_shared/guard.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -10,10 +11,23 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const { text, memberNames, currency, currentUserName } = await req.json();
+  // Signed-in users only: this calls a paid AI API.
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
-    if (!text || typeof text !== 'string') {
+  try {
+    const body = await readJson<{
+      text?: unknown; memberNames?: unknown; currency?: unknown; currentUserName?: unknown;
+    }>(req, 16 * 1024);
+    if (body instanceof Response) return body;
+    const { text } = body;
+    const memberNames = Array.isArray(body.memberNames)
+      ? body.memberNames.filter((n): n is string => typeof n === 'string').slice(0, 50).map(n => n.slice(0, 80))
+      : undefined;
+    const currency = typeof body.currency === 'string' ? body.currency.slice(0, 10) : undefined;
+    const currentUserName = typeof body.currentUserName === 'string' ? body.currentUserName.slice(0, 80) : undefined;
+
+    if (!text || typeof text !== 'string' || text.length > 500) {
       return new Response(
         JSON.stringify({ error: 'Text is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

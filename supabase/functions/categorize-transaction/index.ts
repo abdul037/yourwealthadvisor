@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readJson, requireUser } from '../_shared/guard.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,13 +34,23 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const { transactions, type = 'expense' } = await req.json() as { 
-      transactions: TransactionToCategorize[];
-      type?: 'income' | 'expense';
-    };
+  // Signed-in users only: this calls a paid AI API.
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
-    if (!transactions || !Array.isArray(transactions) || transactions.length === 0) {
+  try {
+    const body = await readJson<{ transactions?: unknown; type?: unknown }>(req, 32 * 1024);
+    if (body instanceof Response) return body;
+    const type: 'income' | 'expense' = body.type === 'income' ? 'income' : 'expense';
+    const transactions: TransactionToCategorize[] | null = Array.isArray(body.transactions)
+      ? (body.transactions as TransactionToCategorize[]).map(t => ({
+          description: String(t?.description ?? '').slice(0, 200),
+          amount: Number(t?.amount) || 0,
+        }))
+      : null;
+
+    // The app sends batches of 10; allow some headroom.
+    if (!transactions || transactions.length === 0 || transactions.length > 25) {
       return new Response(
         JSON.stringify({ error: "No transactions provided" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
