@@ -1,3 +1,5 @@
+import { readJson, requireUser } from '../_shared/guard.ts';
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -19,12 +21,27 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
 
+  // Signed-in users only: this calls a paid AI API.
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
+
   try {
-    const { messages, page, financialContext } = await req.json() as {
-      messages: Message[];
-      page: string;
-      financialContext?: string | null;
-    };
+    const body = await readJson<{ messages?: unknown; page?: unknown; financialContext?: unknown }>(req, 64 * 1024);
+    if (body instanceof Response) return body;
+
+    const page = typeof body.page === 'string' ? body.page.slice(0, 100) : '/';
+    const financialContext = typeof body.financialContext === 'string'
+      ? body.financialContext.slice(0, 6000)
+      : null;
+
+    // Keep the last 20 turns, text only, and start on a user turn as the API requires.
+    const messages: Message[] = (Array.isArray(body.messages) ? body.messages : [])
+      .filter((m): m is Message =>
+        !!m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim() !== '')
+      .slice(-20)
+      .map(m => ({ role: m.role, content: m.content.slice(0, 2000) }));
+    while (messages.length > 0 && messages[0].role !== 'user') messages.shift();
+    if (messages.length === 0) return ok({ reply: "Ask me anything about your money! 😊" });
 
     const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
     if (!apiKey) {

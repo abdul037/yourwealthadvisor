@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { readJson, requireUser } from '../_shared/guard.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -10,17 +11,22 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const { text } = await req.json();
+  // Signed-in users only: this calls a paid AI API.
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
-    if (!text || typeof text !== "string") {
+  try {
+    const body = await readJson<{ text?: unknown }>(req, 8 * 1024);
+    if (body instanceof Response) return body;
+    const { text } = body;
+
+    if (!text || typeof text !== "string" || text.length > 500) {
       return new Response(
         JSON.stringify({ error: "Text input is required" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Parsing transaction:", text);
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",

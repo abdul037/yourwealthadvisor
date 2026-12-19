@@ -13,6 +13,7 @@ import { NotificationTestPanel } from '@/components/NotificationTestPanel';
 import { ChallengeRecommendations } from '@/components/social/ChallengeRecommendations';
 import { PageHeader } from '@/components/PageHeader';
 import { ModuleGate } from '@/components/ModuleGate';
+import { useUserRole } from '@/hooks/useUserRole';
 // Sample uncategorized transactions for demo
 const sampleUncategorizedTransactions = [
   { id: '1', description: 'ADNOC Petrol Station', amount: 250 },
@@ -50,6 +51,8 @@ const upcomingFeatures = [
 ];
 
 const AITools = () => {
+  // Running reminders acts on every user's data, so the server only lets admins do it.
+  const { isAdmin } = useUserRole();
   const [uncategorized, setUncategorized] = useState(sampleUncategorizedTransactions);
   const [categorizedResults, setCategorizedResults] = useState<{ id: string; category: string }[]>([]);
 
@@ -75,7 +78,7 @@ const AITools = () => {
         />
 
         <Tabs defaultValue="insights" className="space-y-6">
-          <TabsList className="grid w-full max-w-3xl grid-cols-5">
+          <TabsList className={`grid w-full max-w-3xl ${isAdmin ? 'grid-cols-5' : 'grid-cols-4'}`}>
             <TabsTrigger value="insights" className="gap-2">
               <Lightbulb className="w-4 h-4" />
               Insights
@@ -88,10 +91,12 @@ const AITools = () => {
               <Trophy className="w-4 h-4" />
               Challenges
             </TabsTrigger>
-            <TabsTrigger value="notifications" className="gap-2">
-              <Bell className="w-4 h-4" />
-              Notifications
-            </TabsTrigger>
+            {isAdmin && (
+              <TabsTrigger value="notifications" className="gap-2">
+                <Bell className="w-4 h-4" />
+                Notifications
+              </TabsTrigger>
+            )}
             <TabsTrigger value="upcoming" className="gap-2">
               <Brain className="w-4 h-4" />
               Coming Soon
@@ -197,9 +202,11 @@ const AITools = () => {
           </TabsContent>
 
           {/* Notification Test Panel Tab */}
-          <TabsContent value="notifications" className="space-y-6">
-            <NotificationTestPanel />
-          </TabsContent>
+          {isAdmin && (
+            <TabsContent value="notifications" className="space-y-6">
+              <NotificationTestPanel />
+            </TabsContent>
+          )}
 
           {/* Upcoming Features Tab */}
           <TabsContent value="upcoming" className="space-y-6">

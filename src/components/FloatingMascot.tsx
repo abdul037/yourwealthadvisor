@@ -7,6 +7,7 @@ import { useOnboardingProgress, OnboardingProgress } from '@/hooks/useOnboarding
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 
 // ─── Financial context builder ────────────────────────────────────────────────
 async function buildFinancialContext(userId: string): Promise<string> {
@@ -179,6 +180,8 @@ export function FloatingMascot() {
 
   const [chatOpen, setChatOpen]             = useState(false);
   const [hovered, setHovered]               = useState(false);
+  // Slide away while scrolling down (with the + button) so neither covers content.
+  const hiddenByScroll = useHideOnScroll(!chatOpen);
   const [mascotState, setMascotState]       = useState<MascotState>('waving');
   const [input, setInput]                   = useState('');
   const [thinking, setThinking]             = useState(false);
@@ -274,8 +277,6 @@ export function FloatingMascot() {
   const suggestions = PAGE_SUGGESTIONS[page] ?? DEFAULT_SUGGESTIONS;
   const hoverTip    = getHoverTip(progress, page);
 
-  // Floating mascot state (when chat is closed)
-  const floatState: MascotState = chatOpen ? mascotState : hovered ? 'talking' : mascotState;
 
   // Hide when tour is running (tour has its own mascot)
   if (tourActive) return null;
@@ -285,7 +286,7 @@ export function FloatingMascot() {
       {/* ── Chat panel ──────────────────────────────────────────────── */}
       {chatOpen && (
         <div
-          className="fixed bottom-24 right-4 md:bottom-28 md:right-6 z-50 w-72 sm:w-80 flex flex-col bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden"
+          className="fixed z-[60] left-4 right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:left-auto sm:w-80 md:bottom-24 md:right-6 flex flex-col bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden"
           style={{ animation: 'mascot-enter 0.2s ease-out forwards', maxHeight: '70vh' }}
         >
           {/* Header */}
@@ -385,9 +386,17 @@ export function FloatingMascot() {
         </div>
       )}
 
-      {/* ── Floating mascot button ──────────────────────────────────── */}
+      {/* ── Floating launcher ────────────────────────────────────────
+          Phones: a small round button centred directly above the + button
+          (FloatingQuickAdd: 56px wide at right-4), so the two share one narrow column.
+          Desktop: it sits to the left of the + button on the same line (the + is
+          56px at right-6 / bottom-6), so the pair takes one short strip, not a column. */}
       <div
-        className="fixed z-50 bottom-20 right-16 md:bottom-20 md:right-6"
+        className={cn(
+          'fixed z-50 right-5 bottom-[calc(9.25rem+env(safe-area-inset-bottom))] md:right-24 md:bottom-7',
+          'transition-all duration-300',
+          hiddenByScroll && !chatOpen && 'translate-y-[calc(100%+10rem)] opacity-0 pointer-events-none',
+        )}
         onMouseEnter={() => { if (!chatOpen) setHovered(true); }}
         onMouseLeave={() => setHovered(false)}
       >
@@ -400,19 +409,30 @@ export function FloatingMascot() {
           </div>
         )}
 
-        {/* The mascot itself */}
         <button
           onClick={() => { setChatOpen(v => !v); setHovered(false); }}
           aria-label={chatOpen ? 'Close Nayla' : 'Chat with Nayla'}
-          className="relative focus:outline-none group"
+          className={cn(
+            'relative block h-12 w-12 rounded-full shadow-lg ring-2 transition-transform',
+            'hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4',
+            chatOpen ? 'ring-primary' : 'ring-primary/50',
+          )}
         >
-          <NaylaMascot
-            state={floatState}
-            size="sm"
-            className="drop-shadow-lg transition-transform group-hover:scale-105"
+          {/* Nayla's face, cropped from the full figure */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 rounded-full bg-muted"
+            style={{
+              backgroundImage: 'url(/nayla.jpg)',
+              backgroundSize: '240%',
+              backgroundPosition: '50% 14%',
+            }}
           />
-          {/* Unread badge when chat is closed and new tip is ready */}
-          {!chatOpen && (
+          {chatOpen ? (
+            <span className="absolute -top-1 -right-1 w-4 h-4 bg-card rounded-full ring-2 ring-background flex items-center justify-center">
+              <X className="w-2.5 h-2.5 text-muted-foreground" />
+            </span>
+          ) : (
             <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-primary rounded-full ring-2 ring-background flex items-center justify-center">
               <span className="text-[8px] text-primary-foreground font-bold">?</span>
             </span>

@@ -233,12 +233,14 @@ const Income = () => {
           </>
         )}
         
-        {/* Income List */}
-        <IncomeList 
-          incomeSources={incomeSources}
-          onAddIncome={handleAddIncome}
-          onDeleteIncome={handleDeleteIncome}
-        />
+        {/* Income List (the empty state above already covers the no-income case) */}
+        {incomeSources.length > 0 && (
+          <IncomeList 
+            incomeSources={incomeSources}
+            onAddIncome={handleAddIncome}
+            onDeleteIncome={handleDeleteIncome}
+          />
+        )}
         
         {/* Footer */}
         <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-border text-center">

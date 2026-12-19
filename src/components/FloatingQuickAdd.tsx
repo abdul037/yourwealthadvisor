@@ -12,6 +12,7 @@ import { QuickTransactionInput } from '@/components/QuickTransactionInput';
 import { QuickAssetInput } from '@/components/QuickAssetInput';
 import { QuickIncomeInput } from '@/components/QuickIncomeInput';
 import { cn } from '@/lib/utils';
+import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 import { useLocation } from 'react-router-dom';
 
 // Trigger haptic feedback on supported devices
@@ -40,6 +41,8 @@ const ROUTE_TAB_MAP: Record<string, TabType> = {
 
 export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
   const [isOpen, setIsOpen] = useState(false);
+  // Slide away while the user scrolls down so the button doesn't sit on top of content.
+  const hiddenByScroll = useHideOnScroll(!isOpen);
   const location = useLocation();
   
   // State for cross-tab input passing (smart intent detection)
@@ -94,15 +97,19 @@ export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
 
   return (
     <>
-      {/* Floating Action Button - bottom right, above mobile nav */}
-      <div className="fixed bottom-20 right-4 z-50 md:bottom-6 md:right-6">
-        {/* Pulse ring animation */}
-        <div className="absolute inset-0 rounded-full bg-primary/30 animate-ping" />
-        <div className="absolute inset-0 rounded-full bg-primary/20 animate-pulse" />
-        
+      {/* Floating Action Button - bottom right, above mobile nav.
+          Nayla's launcher sits directly above it in the same column (FloatingMascot). */}
+      <div
+        className={cn(
+          "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-50 md:bottom-6 md:right-6",
+          "transition-all duration-300",
+          hiddenByScroll && "translate-y-[calc(100%+6rem)] opacity-0 pointer-events-none",
+        )}
+      >
         <Button
           onClick={handleClick}
           size="icon"
+          aria-label="Quick add"
           className={cn(
             "relative h-14 w-14 rounded-full shadow-2xl",
             "bg-gradient-to-br from-primary via-primary to-primary/80",

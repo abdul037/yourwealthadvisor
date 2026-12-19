@@ -1,4 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readJson, requireUser } from '../_shared/guard.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,17 +24,22 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const { financialData } = await req.json() as { financialData: FinancialData };
+  // Signed-in users only: this calls a paid AI API.
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
-    if (!financialData) {
+  try {
+    const body = await readJson<{ financialData?: FinancialData }>(req, 32 * 1024);
+    if (body instanceof Response) return body;
+    const { financialData } = body;
+
+    if (!financialData || typeof financialData !== 'object') {
       return new Response(
         JSON.stringify({ error: "No financial data provided" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Generating insights for financial data:", JSON.stringify(financialData));
 
     const prompt = `You are a personal financial advisor for a family in Dubai. Analyze their financial data and provide actionable insights.
 

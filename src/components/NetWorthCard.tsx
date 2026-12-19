@@ -1,9 +1,10 @@
-import { ArrowUpRight, ArrowDownRight, ExternalLink } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, ExternalLink, ChevronRight } from 'lucide-react';
 import { Asset } from '@/lib/portfolioData';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Period, getPeriodComparisonLabel, getSimulatedChange } from '@/lib/periodUtils';
+import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { DashboardPeriodSelector } from '@/components/DashboardPeriodSelector';
 import { useMemo } from 'react';
 
@@ -39,7 +40,8 @@ export function NetWorthCard({
   // Invested = assets that are not cash
   const investedAmount = assetsTotal - assetsCash;
   
-  // Simulated change based on period
+  // Simulated change based on period. Shown in demo builds only: there is no
+  // recorded history yet to work out a real change from.
   const changePercent = useMemo(() => getSimulatedChange(period), [period]);
   const isPositive = changePercent > 0;
   const comparisonLabel = getPeriodComparisonLabel(period);
@@ -60,6 +62,7 @@ export function NetWorthCard({
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold font-mono tracking-tight">
               {formatAmount(totalWealth)}
             </h2>
+            {DEMO_FLOWS && totalWealth !== 0 && (
             <div className="flex items-center gap-2">
               <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
                 isPositive ? 'bg-wealth-positive/20 text-wealth-positive' : 'bg-wealth-negative/20 text-wealth-negative'
@@ -69,6 +72,7 @@ export function NetWorthCard({
               </div>
               <span className="text-xs text-muted-foreground hidden sm:inline">{comparisonLabel}</span>
             </div>
+            )}
           </div>
           
           <Link to="/trends">
@@ -87,13 +91,20 @@ export function NetWorthCard({
               {totalWealth > 0 ? ((investedAmount / totalWealth) * 100).toFixed(1) : '0.0'}% of portfolio
             </p>
           </div>
-          <div className="p-4 rounded-lg bg-muted/30">
-            <p className="wealth-label mb-1">Cash & Equivalents</p>
+          <Link
+            to="/accounts"
+            className="block p-4 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            aria-label="Cash and equivalents: open your accounts"
+          >
+            <p className="wealth-label mb-1 flex items-center gap-1">
+              Cash & Equivalents
+              <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            </p>
             <p className="text-lg sm:text-xl font-bold font-mono text-wealth-positive">{formatAmount(cashAmount)}</p>
             <p className="text-xs text-muted-foreground mt-1">
               {totalWealth > 0 ? ((cashAmount / totalWealth) * 100).toFixed(1) : '0.0'}% of portfolio
             </p>
-          </div>
+          </Link>
         </div>
       </div>
     </div>
