@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { format, subDays, subMonths } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { TharwaLogo } from '@/components/TharwaLogo';
@@ -297,15 +298,7 @@ export default function Onboarding() {
         <div className="space-y-4">
           {/* Demo data toggle */}
           <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/50 bg-background/50 cursor-pointer hover:bg-muted/30 transition-colors">
-            <div
-              onClick={() => setUseDemo(v => !v)}
-              className={cn(
-                'w-9 h-5 rounded-full transition-colors flex-shrink-0',
-                useDemo ? 'bg-primary' : 'bg-muted',
-              )}
-            >
-              <div className={cn('w-4 h-4 rounded-full bg-white shadow-sm mt-0.5 transition-transform', useDemo ? 'translate-x-4' : 'translate-x-0.5')} />
-            </div>
+            <Switch checked={useDemo} onCheckedChange={setUseDemo} />
             <span className="text-xs text-muted-foreground leading-tight">
               Load demo data on start
             </span>

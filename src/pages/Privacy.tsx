@@ -72,8 +72,8 @@ const Privacy = () => {
           <p>We use the following service providers. They process data only to provide their service to us.</p>
           <ul>
             <li><strong>Supabase</strong>: database, sign-in and hosting of the app's back end.</li>
-            <li><strong>Google</strong>: Google sign-in, and Gemini AI models reached through the Lovable AI gateway.</li>
-            <li><strong>Anthropic</strong>: the AI model behind the in-app assistant.</li>
+            <li><strong>Google</strong>: Google sign-in.</li>
+            <li><strong>Anthropic</strong>: the AI models behind the in-app assistant and the other AI features.</li>
             <li><strong>Resend</strong>: email delivery.</li>
           </ul>
           <p>These providers may process data outside your country of residence, including outside the UAE.</p>

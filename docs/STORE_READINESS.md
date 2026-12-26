@@ -17,9 +17,11 @@ needs an account, a credential or a decision. Update this file as items close.
 | Android project | `allowBackup="false"`, intent filter for `com.tharwanet.app://` links. | File parses. |
 | Icons and splash | Generated from `src/assets/logo-icon.png` by `scripts/generate-native-assets.sh`. | Viewed. Source is 512px, so the 1024px store icon is upscaled. |
 | Demo flows switch | The simulated bank connection, the mock checkout and made-up change figures are compiled out unless the build switches them on (see "Demo flows" below). | Built in all three modes; `scripts/check-store-build.mjs` passes on the store build and fails on the demo build. Every affected screen compared in both modes at phone width. |
-| Locked AI and job functions | The AI functions (`parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`) now need a signed-in user and refuse oversized requests. `process-reminders` and `social-weekly-digest` act on every user, so only a scheduler or an admin can start them. Shared checks in `supabase/functions/_shared/guard.ts`. | Each function run locally against a stand-in backend: anonymous and public-key calls get 401, an ordinary user gets 403 on the jobs, admin / service key / cron secret pass. **Not yet deployed.** |
+| Locked AI and job functions | The AI functions (`parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`) now need a signed-in user and refuse oversized requests. `process-reminders` and `social-weekly-digest` act on every user, so only a scheduler or an admin can start them. Shared checks in `supabase/functions/_shared/guard.ts`. | Each function run locally against a stand-in backend: anonymous and public-key calls get 401, an ordinary user gets 403 on the jobs, admin / service key / cron secret pass. Deployed to the new backend and checked there; the backend behind tharwanet.com still runs the old, open versions. |
 | Accounts screen | Money → Accounts (`/accounts`). People add their bank accounts and cash by hand, update a balance, or remove an account. Balances count towards net worth on Home ("Cash & equivalents" links here). Cards and loans are pointed to Debt so they are not counted twice. Bank-connected accounts will appear in the same list once Lean is live. | Added, edited and removed accounts in the local preview at phone and desktop width; checked the form's messages for a missing name, negative balance and a bad "last 4 digits". |
 | Floating buttons and empty pages | Nayla is a small round button stacked above the + on phones and beside it on desktop; both slide away while scrolling down. Expenses and Income show one "nothing yet" message instead of two. | Positions measured at phone and desktop width, at rest and while scrolling. |
+| New backend | The app's own Supabase project (`kfxfgqiplyshhfeoppbk`) has every migration, all functions except `mock-checkout`, and the scheduled jobs. | A temporary account signed up, finished setup with sample data, opened every page, added an expense and deleted itself through Settings. It could not read other people's data or give itself a paid plan. AI replies, emails and Google sign-in are **not yet tested** there. |
+| Profile loaded once | `useUserProfile` keeps one shared copy. Before, every part of a page loaded the profile itself, so Home was still loading after 7 seconds on the new backend. | Home ready in 5.4 seconds with one profile request. |
 | Challenge trigger bug | `update_challenge_progress()` read a non-existent `date` column, so anyone in an active challenge could not add, edit or delete a transaction. Fixed in migration `20261122085900`. | Reproduced and fixed on local Postgres. |
 
 ## Demo flows
@@ -30,8 +32,9 @@ one build-time switch, `DEMO_FLOWS` (`src/lib/buildFlags.ts`, set in `vite.confi
 | Command | Demo flows | Use for |
 |---|---|---|
 | `npm run dev` | on | Local development |
-| `npm run build` | off, unless `VITE_DEMO_FLOWS=true` is set | The website |
-| `npm run build:store` | always off, then checked | App Store / Google Play builds |
+| `npm run build` | off, unless `VITE_DEMO_FLOWS=true` is set | The website on Lovable (old backend, from `.env`) |
+| `npm run build:vercel` | off, unless `VITE_DEMO_FLOWS=true` is set | The website on Vercel (new backend, from `.env.vercel`) |
+| `npm run build:store` | always off, then checked | App Store / Google Play builds (new backend, from `.env.store`) |
 | `npm run build:demo` | always on | A demo copy of the site |
 
 `npm run build:store` finishes by running `scripts/check-store-build.mjs`, which fails
@@ -92,13 +95,14 @@ Without a key the app says the feature isn't set up; it no longer reports succes
 ## Needs you (accounts, credentials, decisions)
 
 ### Backend
-- [ ] Apply the two new migrations (`20261122085900_…`, `20261122090000_…`) and deploy the `delete-account` function to the production backend.
-- [ ] In Supabase Auth → URL configuration, add `com.tharwanet.app://auth-callback/**` to **Redirect URLs**. Without it, sign-in and email links open the website instead of the app.
-- [ ] Confirm which Supabase project is production (the repo points at `vmpenssdavqqhmhdejok`).
-- [ ] Redeploy the `mock-checkout` function so the server-side switch takes effect, and leave `ALLOW_MOCK_CHECKOUT` unset in production.
-- [ ] Deploy the locked functions: `parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`, `process-reminders`, `social-weekly-digest`. Until then they stay open to anyone.
-- [ ] Store `project_url` in Vault so the scheduled jobs start (see "Scheduled jobs").
-- [ ] Set the AI and email secrets before these functions go live anywhere (see "AI and email").
+Production is moving from the Lovable project (`vmpenssdavqqhmhdejok`) to the app's own
+project (`kfxfgqiplyshhfeoppbk`). Migrations, functions and `project_url` are done there.
+
+- [ ] Add the function secrets: `ANTHROPIC_API_KEY` (the one stored now is rejected as invalid), `RESEND_API_KEY`, `EMAIL_FROM`, `PUBLIC_SITE_URL`. Leave `ALLOW_MOCK_CHECKOUT` unset.
+- [ ] Supabase Auth → URL configuration: set the site URL, and add the website, the Vercel preview and `com.tharwanet.app://auth-callback/**` to **Redirect URLs**. Without the last one, sign-in and email links open the website instead of the app.
+- [ ] Supabase Auth: connect Resend as the email sender, and check Google sign-in.
+- [ ] Decide what happens to accounts on the old backend: move them or start fresh.
+- [ ] Point tharwanet.com at Vercel. Until then the live site stays on the old backend.
 
 ### Legal
 - [ ] Fill in the company fields in `src/lib/legal.ts`, have both documents reviewed, then set `isDraft: false`.
