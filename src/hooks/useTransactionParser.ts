@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 
 export interface ParsedTransaction {
   type: 'income' | 'expense';
@@ -34,7 +35,7 @@ export function useTransactionParser(): UseTransactionParserReturn {
       });
 
       if (fnError) {
-        throw new Error(fnError.message);
+        throw new Error(await getFunctionErrorMessage(fnError, 'Failed to parse transaction'));
       }
 
       if (data?.error) {

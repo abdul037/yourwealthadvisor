@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 
 interface TransactionToCateg {
@@ -52,7 +53,7 @@ export function AICategorizer({ transactions, type, onCategorized }: AICategoriz
           },
         });
 
-        if (error) throw error;
+        if (error) throw new Error(await getFunctionErrorMessage(error, 'Failed to categorize transactions'));
 
         const batchResults = batch.map((t, idx) => ({
           ...t,

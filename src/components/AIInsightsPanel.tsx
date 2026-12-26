@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 import { useIncomes } from '@/hooks/useIncomes';
 import { useExpenses } from '@/hooks/useTransactions';
@@ -147,7 +148,7 @@ export function AIInsightsPanel() {
 
       setProgress(90);
 
-      if (error) throw error;
+      if (error) throw new Error(await getFunctionErrorMessage(error, 'Failed to generate insights'));
       
       if (data.error) {
         throw new Error(data.error);

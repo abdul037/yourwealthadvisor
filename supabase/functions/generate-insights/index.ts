@@ -1,5 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { readJson, requireUser } from '../_shared/guard.ts';
+import { AiError, aiErrorResponse, askForJson } from '../_shared/ai.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -18,6 +18,41 @@ interface FinancialData {
   netWorth?: number;
   debtTotal?: number;
 }
+
+
+const INSIGHTS_SCHEMA = {
+  type: "object",
+  properties: {
+    insights: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          type: { type: "string", enum: ["warning", "success", "tip", "alert"] },
+          title: { type: "string", description: "Brief title (max 8 words)" },
+          description: {
+            type: "string",
+            description: "Detailed insight with specific numbers and actionable advice (2-3 sentences)",
+          },
+          priority: { type: "string", enum: ["high", "medium", "low"] },
+          category: {
+            type: "string",
+            enum: ["spending", "saving", "budget", "debt", "investment", "lifestyle"],
+          },
+        },
+        required: ["type", "title", "description", "priority", "category"],
+        additionalProperties: false,
+      },
+    },
+    summary: { type: "string", description: "One sentence overall financial health summary" },
+    savingsOpportunity: {
+      type: "string",
+      description: "Estimated monthly savings potential in AED, as a number without currency, e.g. \"750\"",
+    },
+  },
+  required: ["insights", "summary", "savingsOpportunity"],
+  additionalProperties: false,
+};
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -65,21 +100,7 @@ ${Object.entries(financialData.budgetUtilization)
   .map(([cat, pct]) => `- ${cat}: ${pct.toFixed(0)}% used`)
   .join('\n')}
 
-Provide exactly 5 insights in the following JSON format. Each insight should be specific, actionable, and relevant to Dubai family finances:
-
-{
-  "insights": [
-    {
-      "type": "warning" | "success" | "tip" | "alert",
-      "title": "Brief title (max 8 words)",
-      "description": "Detailed insight with specific numbers and actionable advice (2-3 sentences)",
-      "priority": "high" | "medium" | "low",
-      "category": "spending" | "saving" | "budget" | "debt" | "investment" | "lifestyle"
-    }
-  ],
-  "summary": "One sentence overall financial health summary",
-  "savingsOpportunity": "Estimated monthly savings potential in AED if recommendations followed"
-}
+Provide exactly 5 insights. Each insight should be specific, actionable, and relevant to Dubai family finances. Also give a one-sentence summary of overall financial health and the estimated monthly savings potential in AED if the recommendations are followed.
 
 Focus on:
 1. Unusual spending patterns or overspending categories
@@ -88,58 +109,18 @@ Focus on:
 4. Positive financial behaviors to reinforce
 5. Actionable next steps for the coming week`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: "You are a precise financial analyst. Always respond with valid JSON only, no markdown." },
-          { role: "user", content: prompt }
-        ],
-        temperature: 0.3,
-      }),
-    });
-
-    if (!response.ok) {
-      const status = response.status;
-      const errorText = await response.text();
-      console.error("AI Gateway error:", status, errorText);
-      
-      if (status === 429) {
-        return new Response(
-          JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      if (status === 402) {
-        return new Response(
-          JSON.stringify({ error: "AI credits exhausted. Please add credits to continue." }),
-          { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-      throw new Error(`AI Gateway error: ${status}`);
-    }
-
-    const aiResult = await response.json();
-    const content = aiResult.choices?.[0]?.message?.content || "";
-    
-    console.log("AI Response:", content);
-
-    // Parse the AI response
     let insights;
     try {
-      const jsonMatch = content.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
-        throw new Error("No JSON object found in response");
-      }
-      insights = JSON.parse(jsonMatch[0]);
-    } catch (parseError) {
-      console.error("Failed to parse AI response:", parseError);
-      // Return fallback insights
+      insights = await askForJson<Record<string, unknown>>({
+        system: "You are a precise financial analyst.",
+        prompt,
+        schema: INSIGHTS_SCHEMA,
+        effort: "medium",
+      });
+    } catch (error) {
+      // Busy or not set up: tell the app. Any other failure: show simple insights instead.
+      if (error instanceof AiError && (error.status === 429 || error.status === 503)) throw error;
+      console.error("Falling back to basic insights:", error);
       insights = {
         insights: [
           {
@@ -170,19 +151,12 @@ Focus on:
       savingsRate: financialData.savingsRate
     };
 
-    console.log(`Successfully generated ${insights.insights?.length || 0} insights`);
-
     return new Response(
       JSON.stringify(insights),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
-  } catch (error: unknown) {
-    console.error("Insights generation error:", error);
-    const errorMessage = error instanceof Error ? error.message : "Failed to generate insights";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+  } catch (error) {
+    return aiErrorResponse(error);
   }
 });

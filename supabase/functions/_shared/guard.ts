@@ -71,7 +71,8 @@ export type JobCheck =
 
 /**
  * For jobs that act on every user (reminders, digests). Accepts, in order:
- *   1. header `x-cron-secret` equal to the CRON_SECRET function secret (if one is set)
+ *   1. header `x-cron-secret` equal to the CRON_SECRET function secret (if one is set),
+ *      or to the `job_secret` the database generated for its own schedule
  *   2. `Authorization: Bearer <service role key>` (what a Supabase scheduled job sends)
  *   3. a signed-in user who has the `admin` role
  */
@@ -80,6 +81,10 @@ export async function requireJobCaller(req: Request): Promise<JobCheck> {
   const sentSecret = req.headers.get('x-cron-secret');
   if (cronSecret && sentSecret && sameSecret(cronSecret, sentSecret)) {
     return { ok: true, caller: 'cron-secret' };
+  }
+  if (sentSecret && sentSecret.length <= 200) {
+    const { data: matches } = await getAdminClient().rpc('is_job_secret', { p_secret: sentSecret });
+    if (matches === true) return { ok: true, caller: 'cron-secret' };
   }
 
   const token = bearerToken(req);

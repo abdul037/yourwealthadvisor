@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { requireJobCaller } from '../_shared/guard.ts';
+import { escapeHtml } from '../_shared/email.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -27,7 +28,7 @@ const buildDigestEmail = ({
     </div>
     <div style="background: #f3f4f6; border-radius: 12px; padding: 24px;">
       <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 12px;">
-        Hi ${recipientName},
+        Hi ${escapeHtml(recipientName)},
       </p>
       <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 16px;">
         Here are the highlights from ${weekRange}.
@@ -103,8 +104,8 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
-    const emailFrom = Deno.env.get('EMAIL_FROM') || 'Tharwa Net <no-reply@tharwa.net>';
-    const baseUrl = Deno.env.get('PUBLIC_SITE_URL') || 'https://tharwa.app';
+    const emailFrom = Deno.env.get('EMAIL_FROM') || 'Tharwa Net <no-reply@tharwanet.com>';
+    const baseUrl = Deno.env.get('PUBLIC_SITE_URL') || 'https://tharwanet.com';
 
     if (!resendApiKey) {
       return new Response(JSON.stringify({ error: 'Email provider not configured' }), {
@@ -184,8 +185,8 @@ Deno.serve(async (req) => {
           const circleName = circle?.name || 'Circle';
           const circleSlug = circle?.slug;
           const title = post.title || truncate(post.content || '', 80);
-          const link = circleSlug ? `${baseUrl}/social?circle=${circleSlug}` : `${baseUrl}/social`;
-          return `<li style="margin-bottom: 10px;"><strong>${circleName}:</strong> ${title} <a href="${link}" style="color: #2563eb;">View</a></li>`;
+          const link = circleSlug ? `${baseUrl}/social?circle=${encodeURIComponent(circleSlug)}` : `${baseUrl}/social`;
+          return `<li style="margin-bottom: 10px;"><strong>${escapeHtml(circleName)}:</strong> ${escapeHtml(title)} <a href="${escapeHtml(link)}" style="color: #2563eb;">View</a></li>`;
         })
         .join('');
 

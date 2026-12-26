@@ -29,6 +29,7 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
 import { useUserProfile } from '@/hooks/useUserProfile';
@@ -365,7 +366,7 @@ function InviteFriendForm({ onSuccess }: { onSuccess: () => void }) {
             recipientEmail: trimmed,
           },
         });
-        if (error) throw error;
+        if (error) throw new Error(await getFunctionErrorMessage(error, 'Could not send invite email.'));
         toast({ title: 'Invite email sent', description: 'Your friend will receive a link to join.' });
         setInviteValue('');
         onSuccess();

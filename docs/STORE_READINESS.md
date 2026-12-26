@@ -72,14 +72,22 @@ Still open, because they are product decisions:
 `social-weekly-digest` (weekly email) run over every user's data. They accept a call
 only from:
 
-- a scheduler sending `Authorization: Bearer <service role key>`, or
-- a scheduler sending the header `x-cron-secret` equal to a `CRON_SECRET` function
-  secret you set on the project, or
+- the database's own schedule, using a secret it generates and keeps in Vault, or
+- a scheduler sending `Authorization: Bearer <service role key>`, or the header
+  `x-cron-secret` equal to a `CRON_SECRET` function secret you set on the project, or
 - a signed-in admin (Settings → AI Tools → Notifications runs reminders by hand).
 
-Nothing in this repository schedules them. If a schedule was set up in the Supabase
-dashboard that sends the public anon key, it will now be refused: switch it to one of
-the two options above.
+The migration `20261226100000_schedule_background_jobs` sets the schedule: reminders daily
+at 04:50 UTC (08:50 in Dubai), the digest on Mondays at 05:10 UTC. It does nothing until the
+project's address is stored once, in the SQL editor:
+`select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');`
+
+## AI and email
+
+All AI functions call Claude through `supabase/functions/_shared/ai.ts` and need the
+`ANTHROPIC_API_KEY` function secret; `ANTHROPIC_MODEL` optionally picks another model.
+Emails go through Resend and need `RESEND_API_KEY`, plus `EMAIL_FROM` and `PUBLIC_SITE_URL`.
+Without a key the app says the feature isn't set up; it no longer reports success.
 
 ## Needs you (accounts, credentials, decisions)
 
@@ -89,7 +97,8 @@ the two options above.
 - [ ] Confirm which Supabase project is production (the repo points at `vmpenssdavqqhmhdejok`).
 - [ ] Redeploy the `mock-checkout` function so the server-side switch takes effect, and leave `ALLOW_MOCK_CHECKOUT` unset in production.
 - [ ] Deploy the locked functions: `parse-transaction`, `parse-asset`, `parse-split-expense`, `categorize-transaction`, `generate-insights`, `mascot-chat`, `process-reminders`, `social-weekly-digest`. Until then they stay open to anyone.
-- [ ] If reminders or the weekly digest run on a schedule, make the schedule send the service role key or a `CRON_SECRET` (see "Scheduled jobs").
+- [ ] Store `project_url` in Vault so the scheduled jobs start (see "Scheduled jobs").
+- [ ] Set the AI and email secrets before these functions go live anywhere (see "AI and email").
 
 ### Legal
 - [ ] Fill in the company fields in `src/lib/legal.ts`, have both documents reviewed, then set `isDraft: false`.

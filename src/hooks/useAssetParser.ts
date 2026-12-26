@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { toast } from '@/hooks/use-toast';
 
 export interface ParsedAsset {
@@ -32,7 +33,7 @@ export function useAssetParser() {
       });
 
       if (functionError) {
-        throw new Error(functionError.message || 'Failed to parse asset');
+        throw new Error(await getFunctionErrorMessage(functionError, 'Failed to parse asset'));
       }
 
       if (data?.error) {

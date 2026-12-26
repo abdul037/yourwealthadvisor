@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 
 export interface ParsedSplitExpense {
   description: string;
@@ -42,7 +43,7 @@ export function useSplitExpenseParser(
       });
 
       if (invokeError) {
-        throw new Error(invokeError.message);
+        throw new Error(await getFunctionErrorMessage(invokeError, 'Failed to parse expense'));
       }
 
       if (data?.error) {

@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { toast } from '@/hooks/use-toast';
 
 export interface ExpenseGroup {
@@ -882,21 +883,11 @@ export function useExpenseGroup(groupId: string | undefined) {
       const member = members.find(m => m.id === memberId);
       if (!member) throw new Error('Member not found');
 
-      // Fetch the email via secure RPC (only group creator or the member themselves can read it)
-      const { data: emailData, error: emailErr } = await supabase
-        .rpc('get_member_email_for_creator', { p_member_id: memberId });
-      if (emailErr) throw emailErr;
-      if (!emailData) throw new Error('Member has no email');
-
       const { data, error } = await supabase.functions.invoke('send-invite-email', {
-        body: {
-          groupId,
-          recipientEmail: emailData as string,
-          recipientName: member.name,
-        },
+        body: { groupId, memberId },
       });
 
-      if (error) throw error;
+      if (error) throw new Error(await getFunctionErrorMessage(error, "The invite couldn't be sent. Please try again."));
       return data;
     },
     onSuccess: () => {
