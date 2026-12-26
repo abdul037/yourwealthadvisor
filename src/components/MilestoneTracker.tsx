@@ -11,7 +11,7 @@ import { formatCurrency, Currency } from '@/lib/portfolioData';
 interface MilestoneTrackerProps {
   milestones: Milestone[];
   currentNetWorth: number;
-  onAddMilestone: (milestone: Omit<Milestone, 'id'>) => void;
+  onAddMilestone: (milestone: Omit<Milestone, 'id'>) => void | Promise<void>;
   onDeleteMilestone: (id: string) => void;
   onToggleAchieved: (id: string) => void;
 }
@@ -24,21 +24,30 @@ export function MilestoneTracker({
   onToggleAchieved 
 }: MilestoneTrackerProps) {
   const [open, setOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState({
     name: '',
     targetAmount: '',
     targetDate: '',
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onAddMilestone({
-      name: formData.name,
-      targetAmount: parseFloat(formData.targetAmount),
-      targetDate: formData.targetDate || undefined,
-      achieved: false,
-      currency: 'AED',
-    });
+    setSaving(true);
+    try {
+      await onAddMilestone({
+        name: formData.name,
+        targetAmount: parseFloat(formData.targetAmount),
+        targetDate: formData.targetDate || undefined,
+        achieved: false,
+        currency: 'AED',
+      });
+    } catch {
+      // The page already shows an error message; keep what was typed.
+      return;
+    } finally {
+      setSaving(false);
+    }
     setFormData({ name: '', targetAmount: '', targetDate: '' });
     setOpen(false);
   };
@@ -100,7 +109,7 @@ export function MilestoneTracker({
                   onChange={(e) => setFormData({...formData, targetDate: e.target.value})}
                 />
               </div>
-              <Button type="submit" className="w-full">Add Milestone</Button>
+              <Button type="submit" className="w-full" disabled={saving}>Add Milestone</Button>
             </form>
           </DialogContent>
         </Dialog>

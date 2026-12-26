@@ -10,6 +10,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
 import { formatCurrency, LIQUIDITY_LABELS } from '@/lib/portfolioData';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import { monthlyAmountInAED } from '@/lib/finance';
 
 interface Partner {
   id: string;
@@ -220,7 +221,7 @@ export function PartnerManagement() {
   };
 
   const getTotalIncome = (partnerId: string) => {
-    return getPartnerIncome(partnerId).reduce((sum, i) => sum + Number(i.amount), 0);
+    return getPartnerIncome(partnerId).reduce((sum, i) => sum + monthlyAmountInAED(i), 0);
   };
 
   if (loading) {

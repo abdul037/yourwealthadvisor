@@ -11,7 +11,9 @@ import {
 } from '@/components/ui/select';
 import { useIncomes } from '@/hooks/useIncomes';
 import { usePartners } from '@/hooks/usePartners';
-import { CheckCircle2, Loader2, Wallet, Plus } from 'lucide-react';
+import { FormError } from '@/components/FormError';
+import { CheckCircle2, Loader2, Wallet } from 'lucide-react';
+import { ENTRY_CURRENCIES } from '@/lib/currencyUtils';
 import { cn } from '@/lib/utils';
 
 const INCOME_TYPES = [
@@ -23,8 +25,6 @@ const INCOME_TYPES = [
   { value: 'business', label: 'Business Income' },
   { value: 'other', label: 'Other' },
 ];
-
-const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'INR', 'SAR'];
 
 const FREQUENCIES = [
   { value: 'weekly', label: 'Weekly' },
@@ -46,8 +46,8 @@ interface QuickIncomeInputProps {
 }
 
 export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
-  const { addIncome, isLoading: incomesLoading } = useIncomes();
-  const { partners, addPartner, isLoading: partnersLoading } = usePartners();
+  const { addIncome } = useIncomes();
+  const { partners } = usePartners();
   
   const [sourceName, setSourceName] = useState('');
   const [sourceType, setSourceType] = useState('salary');
@@ -57,15 +57,14 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
   const [partnerId, setPartnerId] = useState('');
   const [liquidityLevel, setLiquidityLevel] = useState('L1');
   const [showSuccess, setShowSuccess] = useState(false);
-  const [newPartnerName, setNewPartnerName] = useState('');
-  const [showNewPartner, setShowNewPartner] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!sourceName.trim() || !amount || !partnerId) {
-      return;
-    }
+    if (!sourceName.trim()) return setError('Give it a name, like "Main salary".');
+    if (!(Number(amount) > 0)) return setError('Enter an amount above zero.');
+    setError(null);
 
     try {
       await addIncome.mutateAsync({
@@ -74,7 +73,8 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         amount: parseFloat(amount),
         currency,
         frequency,
-        partner_id: partnerId,
+        // Left out when there is only one earner: the hook finds or creates them.
+        partner_id: partnerId || (partners.length > 1 ? partners[0].id : undefined),
         liquidity_level: liquidityLevel as 'L1' | 'L2' | 'L3' | 'NL',
         is_active: true,
       });
@@ -85,24 +85,8 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         resetForm();
         onSuccess?.();
       }, 1500);
-    } catch (error) {
-      console.error('Failed to add income source:', error);
-    }
-  };
-
-  const handleAddPartner = async () => {
-    if (!newPartnerName.trim()) return;
-    
-    try {
-      const result = await addPartner.mutateAsync({
-        name: newPartnerName.trim(),
-        is_active: true,
-      });
-      setPartnerId(result.id);
-      setNewPartnerName('');
-      setShowNewPartner(false);
-    } catch (error) {
-      console.error('Failed to add partner:', error);
+    } catch {
+      // The hook already shows an error message; keep what was typed.
     }
   };
 
@@ -131,7 +115,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="p-2 rounded-lg bg-primary/10">
@@ -155,8 +139,8 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         />
       </div>
 
-      {/* Type and Partner in 2 columns */}
-      <div className="grid grid-cols-2 gap-3">
+      {/* Type, and whose income it is when several people earn */}
+      <div className={cn('grid gap-3', partners.length > 1 && 'grid-cols-2')}>
         <div className="space-y-2">
           <Label>Income Type</Label>
           <Select value={sourceType} onValueChange={setSourceType}>
@@ -173,30 +157,12 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
           </Select>
         </div>
 
-        <div className="space-y-2">
-          <Label>Partner / Earner</Label>
-          {showNewPartner ? (
-            <div className="flex gap-2">
-              <Input
-                placeholder="Name"
-                value={newPartnerName}
-                onChange={(e) => setNewPartnerName(e.target.value)}
-                className="flex-1"
-              />
-              <Button
-                type="button"
-                size="icon"
-                variant="outline"
-                onClick={handleAddPartner}
-                disabled={addPartner.isPending}
-              >
-                {addPartner.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
-              </Button>
-            </div>
-          ) : (
-            <Select value={partnerId} onValueChange={setPartnerId}>
+        {partners.length > 1 && (
+          <div className="space-y-2">
+            <Label>Whose income?</Label>
+            <Select value={partnerId || partners[0].id} onValueChange={setPartnerId}>
               <SelectTrigger>
-                <SelectValue placeholder="Select partner" />
+                <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {partners.map((partner) => (
@@ -204,15 +170,10 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
                     {partner.name}
                   </SelectItem>
                 ))}
-                <SelectItem value="_new" onSelect={() => setShowNewPartner(true)}>
-                  <span className="flex items-center gap-2 text-primary">
-                    <Plus className="h-3 w-3" /> Add New Partner
-                  </span>
-                </SelectItem>
               </SelectContent>
             </Select>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Amount, Currency, Frequency */}
@@ -238,7 +199,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {CURRENCIES.map((curr) => (
+              {ENTRY_CURRENCIES.map((curr) => (
                 <SelectItem key={curr} value={curr}>
                   {curr}
                 </SelectItem>
@@ -281,11 +242,13 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         </Select>
       </div>
 
+      <FormError message={error} />
+
       {/* Submit */}
       <Button 
         type="submit" 
         className="w-full"
-        disabled={addIncome.isPending || !sourceName.trim() || !amount || !partnerId}
+        disabled={addIncome.isPending}
       >
         {addIncome.isPending ? (
           <>

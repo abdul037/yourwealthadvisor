@@ -9,6 +9,7 @@ import { DashboardSkeleton } from '@/components/DashboardSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { Debt } from '@/lib/debtData';
 import { TrendingDown } from 'lucide-react';
+import { localToday } from '@/lib/finance';
 
 // Adapter to convert DB debt to component format
 const adaptDebt = (dbDebt: DBDebt): Debt => ({
@@ -20,7 +21,7 @@ const adaptDebt = (dbDebt: DBDebt): Debt => ({
   interestRate: dbDebt.interest_rate || 0,
   minimumPayment: dbDebt.minimum_payment || 0,
   monthlyPayment: dbDebt.minimum_payment || 0, // Using minimum as monthly for now
-  startDate: dbDebt.start_date || new Date().toISOString().split('T')[0],
+  startDate: dbDebt.start_date || localToday(),
   endDate: dbDebt.end_date || undefined,
   currency: (dbDebt.currency || 'AED') as Debt['currency'],
   lender: dbDebt.lender || 'Unknown',

@@ -1,6 +1,8 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 import { Expense, EXPENSE_CATEGORIES, getCategoryColor } from '@/lib/expenseData';
 import { format, subMonths, startOfMonth, endOfMonth, isWithinInterval } from 'date-fns';
+import { convertToAED } from '@/lib/currencyUtils';
+import { sumInAED } from '@/lib/finance';
 
 interface SpendingChartProps {
   expenses: Expense[];
@@ -30,10 +32,10 @@ export function SpendingChart({ expenses }: SpendingChartProps) {
     topCategories.forEach(cat => {
       data[cat] = monthExpenses
         .filter(e => e.category === cat)
-        .reduce((sum, e) => sum + e.amount, 0);
+        .reduce((sum, e) => sum + convertToAED(e.amount, e.currency), 0);
     });
     
-    data.total = monthExpenses.reduce((sum, e) => sum + e.amount, 0);
+    data.total = sumInAED(monthExpenses);
     
     return data;
   });

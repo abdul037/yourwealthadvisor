@@ -8,6 +8,7 @@ import { LIQUIDITY_LABELS } from '@/lib/portfolioData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
+import { monthlyAmountInAED } from '@/lib/finance';
 
 interface LiquiditySetting {
   category_name: string;
@@ -21,8 +22,6 @@ const LIQUIDITY_COLORS: Record<string, string> = {
   'L3': 'hsl(38, 92%, 50%)',
   'NL': 'hsl(215, 20%, 55%)',
 };
-
-const USD_TO_AED = 3.67;
 
 export function IncomeLiquidityChart() {
   const { incomes, isLoading: incomesLoading } = useIncomes();
@@ -54,6 +53,7 @@ export function IncomeLiquidityChart() {
     source_type: income.source_type,
     amount: income.amount,
     currency: income.currency || 'AED',
+    frequency: income.frequency,
     liquidity_level: income.liquidity_level || 'L1',
   }));
 
@@ -62,7 +62,7 @@ export function IncomeLiquidityChart() {
     const totals: Record<string, number> = { L1: 0, L2: 0, L3: 0, NL: 0 };
     
     incomeSources.forEach(source => {
-      const amountAED = source.currency === 'USD' ? source.amount * USD_TO_AED : source.amount;
+      const amountAED = monthlyAmountInAED(source);
       totals[source.liquidity_level as string] = (totals[source.liquidity_level as string] || 0) + amountAED;
     });
     
@@ -75,7 +75,7 @@ export function IncomeLiquidityChart() {
     let liquidIncome = 0;
     
     incomeSources.forEach(source => {
-      const amountAED = source.currency === 'USD' ? source.amount * USD_TO_AED : source.amount;
+      const amountAED = monthlyAmountInAED(source);
       totalIncome += amountAED;
       
       const setting = liquiditySettings.find(s => s.category_name === source.source_type);
@@ -107,7 +107,7 @@ export function IncomeLiquidityChart() {
     const breakdown: Record<string, number> = { L1: 0, L2: 0, L3: 0, NL: 0 };
     
     partnerIncome.forEach(source => {
-      const amountAED = source.currency === 'USD' ? source.amount * USD_TO_AED : source.amount;
+      const amountAED = monthlyAmountInAED(source);
       breakdown[source.liquidity_level as string] = (breakdown[source.liquidity_level as string] || 0) + amountAED;
     });
     

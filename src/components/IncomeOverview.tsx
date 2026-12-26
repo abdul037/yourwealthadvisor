@@ -11,7 +11,8 @@ interface IncomeOverviewProps {
   avgMonthlyIncome?: number;
   partnerNames?: {
     partner1Name: string;
-    partner2Name: string;
+    /** Left out when only one person earns */
+    partner2Name?: string;
   };
 }
 
@@ -33,7 +34,7 @@ export function IncomeOverview({
 
   // Use provided partner names or fallback to defaults
   const partner1Name = partnerNames?.partner1Name || 'Partner 1';
-  const partner2Name = partnerNames?.partner2Name || 'Partner 2';
+  const partner2Name = partnerNames?.partner2Name;
 
   return (
     <div className="wealth-card">
@@ -60,7 +61,7 @@ export function IncomeOverview({
         )}
       </div>
       
-      <div className="grid grid-cols-2 gap-4 mb-6">
+      <div className={`grid gap-4 mb-6 ${partner2Name ? 'grid-cols-2' : 'grid-cols-1'}`}>
         <div className="p-4 rounded-lg bg-primary/10 border border-primary/20">
           <div className="flex items-center gap-2 mb-2">
             <div className="w-3 h-3 rounded-full bg-primary" />
@@ -70,14 +71,16 @@ export function IncomeOverview({
           <p className="text-xs text-muted-foreground mt-1">Salary & Income</p>
         </div>
         
-        <div className="p-4 rounded-lg bg-purple-500/10 border border-purple-500/20">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="w-3 h-3 rounded-full bg-purple-500" />
-            <span className="text-sm text-muted-foreground">{partner2Name}</span>
+        {partner2Name && (
+          <div className="p-4 rounded-lg bg-purple-500/10 border border-purple-500/20">
+            <div className="flex items-center gap-2 mb-2">
+              <div className="w-3 h-3 rounded-full bg-purple-500" />
+              <span className="text-sm text-muted-foreground">{partner2Name}</span>
+            </div>
+            <p className="text-xl font-bold font-mono">{formatAmount(partner2Income)}</p>
+            <p className="text-xs text-muted-foreground mt-1">Salary & Income</p>
           </div>
-          <p className="text-xl font-bold font-mono">{formatAmount(partner2Income)}</p>
-          <p className="text-xs text-muted-foreground mt-1">Salary & Income</p>
-        </div>
+        )}
       </div>
       
       <div className="grid grid-cols-3 gap-3">

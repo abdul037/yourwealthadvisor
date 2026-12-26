@@ -1,4 +1,5 @@
 import { Currency } from './portfolioData';
+import { convertToAED } from './currencyUtils';
 
 export interface Budget {
   id: string;
@@ -151,7 +152,7 @@ export function getMonthlySpending(expenses: Expense[], month: number, year: num
       const date = new Date(e.date);
       return date.getMonth() === month && date.getFullYear() === year;
     })
-    .reduce((sum, e) => sum + e.amount, 0);
+    .reduce((sum, e) => sum + convertToAED(e.amount, e.currency), 0);
 }
 
 export function getSpendingByCategory(expenses: Expense[], month?: number, year?: number): Record<string, number> {
@@ -163,7 +164,7 @@ export function getSpendingByCategory(expenses: Expense[], month?: number, year?
     : expenses;
   
   return filtered.reduce((acc, expense) => {
-    acc[expense.category] = (acc[expense.category] || 0) + expense.amount;
+    acc[expense.category] = (acc[expense.category] || 0) + convertToAED(expense.amount, expense.currency);
     return acc;
   }, {} as Record<string, number>);
 }

@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { cn } from '@/lib/utils';
 import { useRecurringTransactionsDB, RecurringTransaction } from '@/hooks/useRecurringTransactionsDB';
+import { convertToAED } from '@/lib/currencyUtils';
 
 interface DayWithTransactions {
   date: Date;
@@ -434,10 +435,10 @@ export function BillsCalendar() {
                 });
                 const totalExpenses = monthTransactions
                   .filter(t => t.type === 'expense')
-                  .reduce((sum, t) => sum + t.amount, 0);
+                  .reduce((sum, t) => sum + convertToAED(t.amount, t.currency), 0);
                 const totalIncome = monthTransactions
                   .filter(t => t.type === 'income')
-                  .reduce((sum, t) => sum + t.amount, 0);
+                  .reduce((sum, t) => sum + convertToAED(t.amount, t.currency), 0);
                 const billCount = monthTransactions.filter(t => t.type === 'expense').length;
                 
                 return (

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea';
 import { Plus } from 'lucide-react';
 import { useAssets } from '@/hooks/useAssets';
+import { FormError } from '@/components/FormError';
 
 const ASSET_CATEGORIES = [
   'Cash',
@@ -60,13 +61,16 @@ export function AddAssetDialog({ trigger }: AddAssetDialogProps) {
   const [purchasePrice, setPurchasePrice] = useState('');
   const [purchaseDate, setPurchaseDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
   
   const { addAsset } = useAssets();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!name || !category || !amount) return;
+    if (!name.trim() || !category) return setError('Give it a name and choose a category.');
+    if (!(Number(amount) > 0)) return setError('Enter a value above zero. Money you owe goes in Debt.');
+    setError(null);
 
     addAsset.mutate({
       name,
@@ -113,7 +117,7 @@ export function AddAssetDialog({ trigger }: AddAssetDialogProps) {
           <DialogTitle>Add New Asset</DialogTitle>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label htmlFor="name">Asset Name *</Label>
             <Input
@@ -239,6 +243,8 @@ export function AddAssetDialog({ trigger }: AddAssetDialogProps) {
               rows={2}
             />
           </div>
+
+          <FormError message={error} />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>

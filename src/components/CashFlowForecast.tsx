@@ -11,6 +11,8 @@ import { useDebts } from '@/hooks/useDebts';
 import { useExpenses } from '@/hooks/useTransactions';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Skeleton } from '@/components/ui/skeleton';
+import { convertToAED } from '@/lib/currencyUtils';
+import { averageMonthlySpending } from '@/lib/finance';
 
 interface ForecastMonth {
   month: string;
@@ -23,9 +25,9 @@ interface ForecastMonth {
 
 export const CashFlowForecast = () => {
   const { formatAmount } = useFormattedCurrency();
-  const { totalMonthlyIncome, isLoading: incomesLoading } = useIncomes();
+  const { recurringMonthlyIncome, isLoading: incomesLoading } = useIncomes();
   const { budgets, isLoading: budgetsLoading } = useBudgets();
-  const { debts, isLoading: debtsLoading } = useDebts();
+  const { totalMinimumPayments, isLoading: debtsLoading } = useDebts();
   const { transactions: expenses, isLoading: expensesLoading } = useExpenses();
 
   const isLoading = incomesLoading || budgetsLoading || debtsLoading || expensesLoading;
@@ -36,26 +38,14 @@ export const CashFlowForecast = () => {
     const currentDate = new Date();
     let cumulativeLiquidity = 0;
 
-    // Use real data from hooks
-    const monthlyIncome = totalMonthlyIncome || 0;
+    // One-time income is left out: it will not come again next month.
+    const monthlyIncome = recurringMonthlyIncome || 0;
 
-    // Calculate average monthly expenses from actual transactions (last 6 months)
-    const sixMonthsAgo = new Date();
-    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
-    
-    const recentExpenses = expenses.filter(e => new Date(e.transaction_date) >= sixMonthsAgo);
-    const actualExpensesTotal = recentExpenses.reduce((total, e) => total + e.amount, 0);
-    const monthsWithData = Math.min(6, Math.ceil((Date.now() - sixMonthsAgo.getTime()) / (30 * 24 * 60 * 60 * 1000)));
-    const avgMonthlyExpenses = monthsWithData > 0 ? actualExpensesTotal / monthsWithData : 0;
-    
-    // Fallback to budget if no expense data
-    const monthlyExpenses = avgMonthlyExpenses > 0 
-      ? avgMonthlyExpenses 
-      : budgets.reduce((total, budget) => total + budget.allocated_amount, 0);
+    // Typical spending, or the budget when nothing has been spent yet
+    const monthlyExpenses = averageMonthlySpending(expenses)
+      || budgets.reduce((total, budget) => total + convertToAED(budget.allocated_amount, budget.currency), 0);
 
-    const monthlyDebtPayments = debts.reduce((total, debt) => {
-      return total + (debt.minimum_payment || 0);
-    }, 0);
+    const monthlyDebtPayments = totalMinimumPayments;
 
     // Only generate forecast if we have data
     if (monthlyIncome === 0 && monthlyExpenses === 0 && monthlyDebtPayments === 0) {
@@ -63,23 +53,18 @@ export const CashFlowForecast = () => {
     }
 
     for (let i = 0; i < 12; i++) {
-      const forecastDate = new Date(currentDate);
-      forecastDate.setMonth(currentDate.getMonth() + i);
+      const forecastDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + i, 1);
       
       const monthName = monthNames[forecastDate.getMonth()];
       const year = forecastDate.getFullYear().toString().slice(-2);
       
-      const variance = 0.95 + Math.random() * 0.1;
-      const incomeWithVariance = monthlyIncome * variance;
-      const expensesWithVariance = monthlyExpenses * (1.1 - Math.random() * 0.2);
-      
-      const netCashFlow = incomeWithVariance - expensesWithVariance - monthlyDebtPayments;
+      const netCashFlow = monthlyIncome - monthlyExpenses - monthlyDebtPayments;
       cumulativeLiquidity += netCashFlow;
 
       months.push({
         month: `${monthName} '${year}`,
-        income: Math.round(incomeWithVariance),
-        expenses: Math.round(expensesWithVariance),
+        income: Math.round(monthlyIncome),
+        expenses: Math.round(monthlyExpenses),
         debtPayments: Math.round(monthlyDebtPayments),
         netCashFlow: Math.round(netCashFlow),
         cumulativeLiquidity: Math.round(cumulativeLiquidity),
@@ -87,7 +72,7 @@ export const CashFlowForecast = () => {
     }
 
     return months;
-  }, [totalMonthlyIncome, budgets, debts, expenses]);
+  }, [recurringMonthlyIncome, budgets, totalMinimumPayments, expenses]);
 
   const chartConfig = {
     income: { label: 'Income', color: 'hsl(var(--wealth-positive))' },

@@ -1,16 +1,16 @@
 import { useIncomes, IncomeSource as DBIncomeSource } from '@/hooks/useIncomes';
-import { useExpenses, Transaction } from '@/hooks/useTransactions';
+import { useExpenses } from '@/hooks/useTransactions';
 import { usePartners, Partner } from '@/hooks/usePartners';
 import { IncomeOverview } from '@/components/IncomeOverview';
 import { IncomeChart } from '@/components/IncomeChart';
 import { IncomeBreakdown } from '@/components/IncomeBreakdown';
-import { IncomeList } from '@/components/IncomeList';
+import { IncomeList, NewIncome } from '@/components/IncomeList';
 import { SavingsRate } from '@/components/SavingsRate';
 import { PageHeader } from '@/components/PageHeader';
 import { DashboardSkeleton } from '@/components/DashboardSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { IncomeSource } from '@/lib/incomeData';
-import { Expense } from '@/lib/expenseData';
+import { incomeInMonth, isInMonth, sumInAED } from '@/lib/finance';
 import { DollarSign } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
@@ -41,19 +41,10 @@ const adaptIncome = (dbIncome: DBIncomeSource, partners: Partner[]): IncomeSourc
     amount: dbIncome.amount,
     currency: (dbIncome.currency || 'AED') as IncomeSource['currency'],
     frequency: (dbIncome.frequency || 'monthly') as IncomeSource['frequency'],
-    date: dbIncome.created_at?.split('T')[0] || new Date().toISOString().split('T')[0],
+    date: dbIncome.created_at || new Date().toISOString(),
+    earner: partners.length > 1 ? partners.find(p => p.id === dbIncome.partner_id)?.name : undefined,
   };
 };
-
-// Adapter to convert DB transaction to expense format
-const adaptExpense = (transaction: Transaction): Expense => ({
-  id: transaction.id,
-  category: transaction.category,
-  description: transaction.description || '',
-  amount: transaction.amount,
-  currency: (transaction.currency || 'AED') as Expense['currency'],
-  date: transaction.transaction_date,
-});
 
 const Income = () => {
   const { incomes, isLoading: incomesLoading, totalMonthlyIncome, addIncome, deleteIncome } = useIncomes();
@@ -65,15 +56,14 @@ const Income = () => {
   
   // Convert DB data to component format with partner context
   const incomeSources: IncomeSource[] = incomes.map(i => adaptIncome(i, partners));
-  const expenses: Expense[] = expenseTransactions.map(adaptExpense);
   
   // Get partner names for display
   const sortedPartners = [...partners].sort((a, b) => 
     new Date(a.created_at || '').getTime() - new Date(b.created_at || '').getTime()
   );
   const partnerNames = {
-    partner1Name: sortedPartners[0]?.name || 'Partner 1',
-    partner2Name: sortedPartners[1]?.name || 'Partner 2',
+    partner1Name: sortedPartners[0]?.name || 'Me',
+    partner2Name: sortedPartners[1]?.name,
   };
   
   // Calculate income breakdown by partner and type
@@ -86,16 +76,7 @@ const Income = () => {
     incomes.forEach(income => {
       const partnerLabel = getPartnerLabel(income.partner_id, partners);
       const normalizedType = (income.source_type || '').toLowerCase();
-      const amount = income.amount;
-      
-      // Normalize by frequency to get monthly amount
-      let monthlyAmount = amount;
-      switch (income.frequency) {
-        case 'weekly': monthlyAmount = amount * 4; break;
-        case 'bi-weekly': monthlyAmount = amount * 2; break;
-        case 'quarterly': monthlyAmount = amount / 3; break;
-        case 'annually': monthlyAmount = amount / 12; break;
-      }
+      const monthlyAmount = incomeInMonth({ ...income, date: income.created_at });
       
       if (normalizedType === 'salary') {
         if (partnerLabel === 'Partner 1') {
@@ -115,38 +96,20 @@ const Income = () => {
     return { partner1Income, partner2Income, bonusIncome, otherIncome };
   }, [incomes, partners]);
   
-  // Calculate total monthly expenses
-  const totalMonthlyExpenses = useMemo(() => {
-    const currentMonth = new Date().getMonth();
-    const currentYear = new Date().getFullYear();
-    
-    return expenseTransactions
-      .filter(t => {
-        const date = new Date(t.transaction_date);
-        return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-      })
-      .reduce((sum, t) => sum + t.amount, 0);
-  }, [expenseTransactions]);
+  const totalMonthlyExpenses = useMemo(
+    () => sumInAED(expenseTransactions.filter(t => isInMonth(t.transaction_date))),
+    [expenseTransactions],
+  );
   
-  const handleAddIncome = async (income: Omit<IncomeSource, 'id'>) => {
-    // Find the correct partner_id based on the partner label
-    let partnerId = sortedPartners[0]?.id;
-    if (income.partner === 'Partner 2' && sortedPartners[1]) {
-      partnerId = sortedPartners[1].id;
-    }
-    
-    if (!partnerId) {
-      console.error('No partners found');
-      return;
-    }
-    
+  const handleAddIncome = async (income: NewIncome) => {
+    // Without an earner chosen, the hook finds the first one or creates "Me".
     await addIncome.mutateAsync({
       source_name: income.description,
       source_type: income.type,
       amount: income.amount,
       currency: income.currency,
       frequency: income.frequency,
-      partner_id: partnerId,
+      partner_id: income.partnerId,
     });
   };
   
@@ -195,6 +158,7 @@ const Income = () => {
             <div className="hidden">
               <IncomeList 
                 incomeSources={incomeSources}
+                partners={sortedPartners}
                 onAddIncome={handleAddIncome}
                 onDeleteIncome={handleDeleteIncome}
                 externalDialogOpen={showAddDialog}
@@ -237,6 +201,7 @@ const Income = () => {
         {incomeSources.length > 0 && (
           <IncomeList 
             incomeSources={incomeSources}
+            partners={sortedPartners}
             onAddIncome={handleAddIncome}
             onDeleteIncome={handleDeleteIncome}
           />

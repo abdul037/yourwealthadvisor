@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUserProfile } from './useUserProfile';
 import { toast } from '@/hooks/use-toast';
 import { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
+import { convertToAED } from '@/lib/currencyUtils';
 
 export type Debt = Tables<'debts'>;
 export type DebtInsert = TablesInsert<'debts'>;
@@ -12,7 +13,7 @@ export function useDebts() {
   const { user } = useUserProfile();
   const queryClient = useQueryClient();
 
-  const { data: debts = [], isLoading, error, refetch } = useQuery({
+  const { data: debts = [], isLoading, error, isLoadingError, refetch } = useQuery({
     queryKey: ['debts', user?.id],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -88,9 +89,9 @@ export function useDebts() {
     },
   });
 
-  // Calculate totals
-  const totalDebt = debts.reduce((sum, debt) => sum + (debt.current_balance || 0), 0);
-  const totalMinimumPayments = debts.reduce((sum, debt) => sum + (debt.minimum_payment || 0), 0);
+  // Calculate totals in AED
+  const totalDebt = debts.reduce((sum, debt) => sum + convertToAED(debt.current_balance, debt.currency), 0);
+  const totalMinimumPayments = debts.reduce((sum, debt) => sum + convertToAED(debt.minimum_payment || 0, debt.currency), 0);
   const averageInterestRate = debts.length > 0 
     ? debts.reduce((sum, debt) => sum + (debt.interest_rate || 0), 0) / debts.length 
     : 0;
@@ -99,6 +100,7 @@ export function useDebts() {
     debts,
     isLoading,
     error,
+    isLoadingError,
     refetch,
     addDebt,
     updateDebt,

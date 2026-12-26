@@ -12,11 +12,12 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useRecurringTransactionsDB, CreateRecurringTransaction } from '@/hooks/useRecurringTransactionsDB';
 import { RecurringTransactionCard } from '@/components/RecurringTransactionCard';
 import { formatCurrency } from '@/lib/portfolioData';
+import { EXPENSE_CATEGORIES as SHARED_CATEGORIES } from '@/lib/expenseData';
+import { toast } from '@/hooks/use-toast';
+import { localToday } from '@/lib/finance';
 
-const EXPENSE_CATEGORIES = [
-  'Housing', 'Utilities', 'Transportation', 'Insurance', 'Healthcare',
-  'Groceries', 'Entertainment', 'Subscriptions', 'Education', 'Other',
-];
+// The same names as the Expenses page, so a bill counts towards its budget.
+const EXPENSE_CATEGORIES = [...SHARED_CATEGORIES.map(c => c.name).filter(name => name !== 'Other'), 'Insurance', 'Other'];
 
 const INCOME_CATEGORIES = [
   'Salary', 'Rental Income', 'Dividends', 'Freelance', 'Business', 'Other',
@@ -25,10 +26,10 @@ const INCOME_CATEGORIES = [
 const FREQUENCIES = [
   { value: 'daily', label: 'Daily' },
   { value: 'weekly', label: 'Weekly' },
-  { value: 'biweekly', label: 'Bi-weekly' },
+  { value: 'bi-weekly', label: 'Bi-weekly' },
   { value: 'monthly', label: 'Monthly' },
   { value: 'quarterly', label: 'Quarterly' },
-  { value: 'yearly', label: 'Yearly' },
+  { value: 'annual', label: 'Yearly' },
 ];
 
 export function RecurringTransactionsDashboard() {
@@ -47,26 +48,34 @@ export function RecurringTransactionsDashboard() {
   } = useRecurringTransactionsDB();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [formData, setFormData] = useState<CreateRecurringTransaction>({
     type: 'expense',
     category: '',
     amount: 0,
     frequency: 'monthly',
-    next_due_date: new Date().toISOString().split('T')[0],
+    next_due_date: localToday(),
     auto_generate: true,
     reminder_days_before: 3,
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.category && formData.amount > 0) {
-      await addTransaction(formData);
+    if (!formData.category || !(formData.amount > 0)) {
+      toast({ title: 'Almost there', description: 'Choose a category and enter an amount above zero.', variant: 'destructive' });
+      return;
+    }
+    // null means it was not saved: the hook has said why, so keep what was typed.
+    setSaving(true);
+    const saved = await addTransaction(formData);
+    setSaving(false);
+    if (saved) {
       setFormData({
         type: 'expense',
         category: '',
         amount: 0,
         frequency: 'monthly',
-        next_due_date: new Date().toISOString().split('T')[0],
+        next_due_date: localToday(),
         auto_generate: true,
         reminder_days_before: 3,
       });
@@ -181,7 +190,7 @@ export function RecurringTransactionsDashboard() {
                   <span className={`font-mono text-sm font-medium ${
                     t.type === 'income' ? 'text-wealth-positive' : 'text-wealth-negative'
                   }`}>
-                    {formatCurrency(t.amount)}
+                    {formatCurrency(t.amount, t.currency)}
                   </span>
                   <Button size="sm" variant="outline" onClick={() => generateTransaction(t.id)}>
                     Pay Now
@@ -195,7 +204,7 @@ export function RecurringTransactionsDashboard() {
 
       {/* Transactions Tabs */}
       <Tabs defaultValue="all" className="w-full">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <TabsList>
             <TabsTrigger value="all">All ({activeTransactions.length})</TabsTrigger>
             <TabsTrigger value="expenses">Expenses ({expenseTransactions.length})</TabsTrigger>
@@ -340,7 +349,7 @@ export function RecurringTransactionsDashboard() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full">
+                <Button type="submit" className="w-full" disabled={saving}>
                   <RefreshCw className="w-4 h-4 mr-2" />
                   Create Recurring Transaction
                 </Button>

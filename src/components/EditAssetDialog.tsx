@@ -6,6 +6,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Asset, useAssets } from '@/hooks/useAssets';
+import { FormError } from '@/components/FormError';
 
 const ASSET_CATEGORIES = [
   'Cash',
@@ -60,6 +61,7 @@ export function EditAssetDialog({ open, onOpenChange, asset }: EditAssetDialogPr
   const [purchasePrice, setPurchasePrice] = useState('');
   const [purchaseDate, setPurchaseDate] = useState('');
   const [notes, setNotes] = useState('');
+  const [error, setError] = useState<string | null>(null);
   
   const { updateAsset } = useAssets();
 
@@ -80,7 +82,11 @@ export function EditAssetDialog({ open, onOpenChange, asset }: EditAssetDialogPr
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!asset || !name || !category || !amount) return;
+    if (!asset) return;
+    if (!name.trim() || !category) return setError('Give it a name and choose a category.');
+    // Zero is fine here: something you own can lose all its value.
+    if (amount === '' || !(Number(amount) >= 0)) return setError('Enter a value of zero or more. Money you owe goes in Debt.');
+    setError(null);
 
     updateAsset.mutate({
       id: asset.id,
@@ -107,7 +113,7 @@ export function EditAssetDialog({ open, onOpenChange, asset }: EditAssetDialogPr
           <DialogTitle>Edit Asset</DialogTitle>
         </DialogHeader>
         
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
           <div className="space-y-2">
             <Label htmlFor="edit-name">Asset Name *</Label>
             <Input
@@ -233,6 +239,8 @@ export function EditAssetDialog({ open, onOpenChange, asset }: EditAssetDialogPr
               rows={2}
             />
           </div>
+
+          <FormError message={error} />
 
           <div className="flex justify-end gap-2 pt-2">
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>

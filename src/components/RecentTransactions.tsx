@@ -3,6 +3,7 @@ import { Transaction } from '@/lib/portfolioData';
 import { format } from 'date-fns';
 import { Period, filterByPeriod, getPeriodLabel } from '@/lib/periodUtils';
 import { useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 
 interface RecentTransactionsProps {
@@ -46,7 +47,7 @@ export function RecentTransactions({ transactions, period = 'ALL' }: RecentTrans
             <p className="text-xs text-muted-foreground">{periodLabel}</p>
           )}
         </div>
-        <button className="text-xs text-primary hover:underline">View all</button>
+        <Link to="/expenses" className="text-xs text-primary hover:underline">View expenses</Link>
       </div>
       
       {filteredTransactions.length === 0 ? (
@@ -78,7 +79,7 @@ export function RecentTransactions({ transactions, period = 'ALL' }: RecentTrans
                   transaction.type === 'income' ? 'text-wealth-positive' : ''
                 }`}>
                   {transaction.type === 'expense' ? '-' : transaction.type === 'income' ? '+' : ''}
-                  {formatAmount(transaction.amount)}
+                  {formatAmount(transaction.amount, transaction.currency)}
                 </p>
               </div>
             </div>

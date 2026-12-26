@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
+import { FormError } from '@/components/FormError';
 import { Budget, Expense, EXPENSE_CATEGORIES, getCategoryColor } from '@/lib/expenseData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Button } from '@/components/ui/button';
@@ -8,12 +10,13 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
+import { convertToAED } from '@/lib/currencyUtils';
 
 interface BudgetCardProps {
   budgets: Budget[];
   expenses: Expense[];
-  onAddBudget: (budget: Omit<Budget, 'id'>) => void;
-  onDeleteBudget: (id: string) => void;
+  onAddBudget: (budget: Omit<Budget, 'id'>) => Promise<void>;
+  onDeleteBudget: (id: string) => Promise<void>;
 }
 
 export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: BudgetCardProps) {
@@ -21,6 +24,8 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
   const [category, setCategory] = useState('');
   const { formatAmount } = useFormattedCurrency();
   const [limit, setLimit] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -32,20 +37,30 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
       return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
     })
     .reduce((acc, e) => {
-      acc[e.category] = (acc[e.category] || 0) + e.amount;
+      acc[e.category] = (acc[e.category] || 0) + convertToAED(e.amount, e.currency);
       return acc;
     }, {} as Record<string, number>);
   
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!category || !limit) return;
+    if (!category) return setError('Choose a category.');
+    if (!(Number(limit) > 0)) return setError('Enter a monthly limit above zero.');
+    setError(null);
+    setSaving(true);
     
-    onAddBudget({
-      category,
-      limit: parseFloat(limit),
-      currency: 'AED',
-      period: 'monthly',
-    });
+    try {
+      await onAddBudget({
+        category,
+        limit: Number(limit),
+        currency: 'AED',
+        period: 'monthly',
+      });
+    } catch {
+      // The page already shows an error message; keep what was typed.
+      return;
+    } finally {
+      setSaving(false);
+    }
     
     setCategory('');
     setLimit('');
@@ -95,7 +110,10 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
                   className="font-mono"
                 />
               </div>
-              <Button type="submit" className="w-full">Set Budget</Button>
+              <FormError message={error} />
+              <Button type="submit" className="w-full" disabled={saving}>
+                {saving ? 'Saving...' : 'Set Budget'}
+              </Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -110,12 +128,12 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
         <div className="space-y-4">
           {budgets.map(budget => {
             const spent = monthlySpending[budget.category] || 0;
-            const percentage = Math.min((spent / budget.limit) * 100, 100);
+            const percentage = budget.limit > 0 ? Math.min((spent / budget.limit) * 100, 100) : spent > 0 ? 100 : 0;
             const isOverBudget = spent > budget.limit;
             const color = getCategoryColor(budget.category);
             
             return (
-              <div key={budget.id} className="group">
+              <div key={budget.id}>
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-2">
                     <div 
@@ -128,12 +146,10 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
                     <span className={`text-sm font-mono ${isOverBudget ? 'text-destructive' : ''}`}>
                       {formatAmount(spent)} / {formatAmount(budget.limit)}
                     </span>
-                    <button
-                      onClick={() => onDeleteBudget(budget.id)}
-                      className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-muted rounded"
-                    >
-                      <Trash2 className="w-3 h-3 text-muted-foreground" />
-                    </button>
+                    <ConfirmDeleteButton
+                      itemName={`Your ${budget.category} budget`}
+                      onConfirm={() => onDeleteBudget(budget.id)}
+                    />
                   </div>
                 </div>
                 <div className="relative">

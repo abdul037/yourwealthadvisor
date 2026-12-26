@@ -506,7 +506,9 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
         </div>
         
         {error && (
-          <p className="text-sm text-destructive text-center">{error}</p>
+          <p role="alert" className="text-sm text-destructive text-center">
+            {error} You can still add it with the form above.
+          </p>
         )}
       </form>
     </div>

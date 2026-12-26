@@ -45,7 +45,7 @@ export const MANUAL_PLATFORM_ID = 'manual';
 export function useLinkedAccounts() {
   const queryClient = useQueryClient();
 
-  const { data: accounts = [], isLoading, error } = useQuery({
+  const { data: accounts = [], isLoading, error, isLoadingError } = useQuery({
     queryKey: ['linked-accounts'],
     queryFn: async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -181,6 +181,7 @@ export function useLinkedAccounts() {
     accounts,
     isLoading,
     error,
+    isLoadingError,
     createAccount,
     updateAccount,
     deleteAccount,

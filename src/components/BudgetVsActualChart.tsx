@@ -1,6 +1,7 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts';
 import { Budget, Expense, getCategoryColor } from '@/lib/expenseData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { convertToAED } from '@/lib/currencyUtils';
 
 interface BudgetVsActualChartProps {
   budgets: Budget[];
@@ -19,13 +20,13 @@ export function BudgetVsActualChart({ budgets, expenses }: BudgetVsActualChartPr
       return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
     })
     .reduce((acc, e) => {
-      acc[e.category] = (acc[e.category] || 0) + e.amount;
+      acc[e.category] = (acc[e.category] || 0) + convertToAED(e.amount, e.currency);
       return acc;
     }, {} as Record<string, number>);
   
   const data = budgets.map(budget => {
     const spent = monthlySpending[budget.category] || 0;
-    const percentage = (spent / budget.limit) * 100;
+    const percentage = budget.limit > 0 ? (spent / budget.limit) * 100 : spent > 0 ? 100 : 0;
     
     return {
       category: budget.category.length > 12 ? budget.category.slice(0, 12) + '...' : budget.category,

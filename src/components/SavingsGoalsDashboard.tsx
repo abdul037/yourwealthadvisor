@@ -14,6 +14,7 @@ import { SavingsGoalChart } from '@/components/SavingsGoalChart';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
+import { FormError } from '@/components/FormError';
 
 const GOAL_CATEGORIES = [
   'Emergency Fund',
@@ -44,6 +45,8 @@ export function SavingsGoalsDashboard() {
   } = useSavingsGoals();
 
   const [createOpen, setCreateOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [formData, setFormData] = useState<CreateSavingsGoal>({
     name: '',
     target_amount: 0,
@@ -58,23 +61,29 @@ export function SavingsGoalsDashboard() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (formData.name && formData.target_amount > 0) {
-      await addGoal(formData);
-      
-      // Track onboarding progress
-      markGoalCreated();
-      
-      setFormData({
-        name: '',
-        target_amount: 0,
-        current_amount: 0,
-        target_date: '',
-        category: '',
-        priority: 'medium',
-        notes: '',
-      });
-      setCreateOpen(false);
-    }
+    if (!formData.name.trim()) return setError('Give your goal a name.');
+    if (!(formData.target_amount > 0)) return setError('Enter a target amount above zero.');
+    setError(null);
+
+    setSaving(true);
+    const saved = await addGoal(formData);
+    setSaving(false);
+    // null means it was not saved: the hook has said why, so keep what was typed.
+    if (!saved) return;
+
+    // Track onboarding progress
+    markGoalCreated();
+
+    setFormData({
+      name: '',
+      target_amount: 0,
+      current_amount: 0,
+      target_date: '',
+      category: '',
+      priority: 'medium',
+      notes: '',
+    });
+    setCreateOpen(false);
   };
 
   if (loading) {
@@ -189,7 +198,7 @@ export function SavingsGoalsDashboard() {
               <DialogHeader>
                 <DialogTitle>Create Savings Goal</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <div className="space-y-2">
                   <Label>Goal Name *</Label>
                   <Input 
@@ -280,7 +289,8 @@ export function SavingsGoalsDashboard() {
                   />
                 </div>
 
-                <Button type="submit" className="w-full">
+                <FormError message={error} />
+                <Button type="submit" className="w-full" disabled={saving}>
                   <Target className="w-4 h-4 mr-2" />
                   Create Goal
                 </Button>

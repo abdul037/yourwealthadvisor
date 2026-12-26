@@ -14,8 +14,9 @@ import { useToast } from '@/hooks/use-toast';
 import { useIncomes } from '@/hooks/useIncomes';
 import { useExpenses } from '@/hooks/useTransactions';
 import { useBudgets } from '@/hooks/useBudgets';
-import { useDebts } from '@/hooks/useDebts';
-import { useAssets } from '@/hooks/useAssets';
+import { useNetWorth } from '@/hooks/useNetWorth';
+import { convertToAED } from '@/lib/currencyUtils';
+import { isInMonth } from '@/lib/finance';
 
 interface Insight {
   type: 'warning' | 'success' | 'tip' | 'alert';
@@ -76,17 +77,13 @@ export function AIInsightsPanel() {
   const { totalMonthlyIncome } = useIncomes();
   const { transactions: expenses } = useExpenses();
   const { budgets } = useBudgets();
-  const { debts } = useDebts();
-  const { assets } = useAssets();
+  const { netWorth, debts } = useNetWorth();
 
   const generateInsights = async () => {
     setIsLoading(true);
     setProgress(10);
 
     try {
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-      
       // Use real income data
       const totalIncome = totalMonthlyIncome || 0;
       
@@ -94,13 +91,10 @@ export function AIInsightsPanel() {
       
       // Calculate expenses by category from real data
       const expensesByCategory: Record<string, number> = {};
-      const currentMonthExpenses = expenses.filter(e => {
-        const d = new Date(e.transaction_date);
-        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-      });
+      const currentMonthExpenses = expenses.filter(e => isInMonth(e.transaction_date));
       
       currentMonthExpenses.forEach(e => {
-        expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount;
+        expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + convertToAED(e.amount, e.currency);
       });
       
       const totalExpenses = Object.values(expensesByCategory).reduce((a, b) => a + b, 0);
@@ -121,12 +115,6 @@ export function AIInsightsPanel() {
         budgetUtilization[b.category] = b.allocated_amount > 0 ? (spent / b.allocated_amount) * 100 : 0;
       });
       
-      // Calculate real net worth from assets
-      const netWorth = assets.reduce((sum, a) => sum + a.amount, 0);
-      
-      // Calculate real debt total
-      const debtTotal = debts.reduce((sum, d) => sum + d.current_balance, 0);
-      
       setProgress(70);
       
       const financialData = {
@@ -139,7 +127,7 @@ export function AIInsightsPanel() {
         budgetUtilization,
         upcomingBills: 0,
         netWorth,
-        debtTotal,
+        debtTotal: debts,
       };
 
       const { data, error } = await supabase.functions.invoke('generate-insights', {

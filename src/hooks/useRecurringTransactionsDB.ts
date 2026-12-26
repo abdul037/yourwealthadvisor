@@ -1,6 +1,9 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { addDays, addMonths, parseISO } from 'date-fns';
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { localDate, localToday, monthlyAmountInAED } from '@/lib/finance';
 
 export interface RecurringTransaction {
   id: string;
@@ -11,7 +14,7 @@ export interface RecurringTransaction {
   amount: number;
   currency: string;
   description: string | null;
-  frequency: 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+  frequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'quarterly' | 'annual';
   start_date: string;
   next_due_date: string;
   end_date: string | null;
@@ -31,7 +34,7 @@ export interface CreateRecurringTransaction {
   amount: number;
   currency?: string;
   description?: string;
-  frequency: 'daily' | 'weekly' | 'biweekly' | 'monthly' | 'quarterly' | 'yearly';
+  frequency: 'daily' | 'weekly' | 'bi-weekly' | 'monthly' | 'quarterly' | 'annual';
   start_date?: string;
   next_due_date: string;
   end_date?: string;
@@ -42,6 +45,7 @@ export interface CreateRecurringTransaction {
 }
 
 export function useRecurringTransactionsDB() {
+  const queryClient = useQueryClient();
   const [transactions, setTransactions] = useState<RecurringTransaction[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
@@ -103,7 +107,7 @@ export function useRecurringTransactionsDB() {
           currency: transaction.currency || 'AED',
           description: transaction.description || null,
           frequency: transaction.frequency,
-          start_date: transaction.start_date || new Date().toISOString().split('T')[0],
+          start_date: transaction.start_date || localToday(),
           next_due_date: transaction.next_due_date,
           end_date: transaction.end_date || null,
           auto_generate: transaction.auto_generate ?? true,
@@ -230,6 +234,7 @@ export function useRecurringTransactionsDB() {
         description: "Transaction generated and scheduled next occurrence",
       });
 
+      queryClient.invalidateQueries({ queryKey: ['transactions'] });
       await fetchTransactions();
     } catch (error) {
       console.error('Error generating transaction:', error);
@@ -241,28 +246,20 @@ export function useRecurringTransactionsDB() {
     }
   };
 
-  // Stats
+  // What active items come to per month, in AED
   const activeTransactions = transactions.filter(t => t.is_active);
   const upcomingExpenses = activeTransactions
     .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + monthlyAmountInAED(t), 0);
   const upcomingIncome = activeTransactions
     .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0);
+    .reduce((sum, t) => sum + monthlyAmountInAED(t), 0);
   
-  const dueThisWeek = activeTransactions.filter(t => {
-    const dueDate = new Date(t.next_due_date);
-    const today = new Date();
-    const weekFromNow = new Date(today.getTime() + 7 * 24 * 60 * 60 * 1000);
-    return dueDate >= today && dueDate <= weekFromNow;
-  });
-
-  const overdueTransactions = activeTransactions.filter(t => {
-    const dueDate = new Date(t.next_due_date);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    return dueDate < today;
-  });
+  // yyyy-MM-dd dates compare correctly as text. A bill due today is not overdue yet.
+  const today = localToday();
+  const inAWeek = localDate(addDays(new Date(), 7));
+  const dueThisWeek = activeTransactions.filter(t => t.next_due_date >= today && t.next_due_date <= inAWeek);
+  const overdueTransactions = activeTransactions.filter(t => t.next_due_date < today);
 
   return {
     transactions,
@@ -280,29 +277,16 @@ export function useRecurringTransactionsDB() {
   };
 }
 
+/** The due date after this one. Month steps stay in the next month: 31 January is followed by 28 February. */
 function calculateNextDueDate(currentDate: string, frequency: string): string {
-  const date = new Date(currentDate);
+  const date = parseISO(currentDate);
   
   switch (frequency) {
-    case 'daily':
-      date.setDate(date.getDate() + 1);
-      break;
-    case 'weekly':
-      date.setDate(date.getDate() + 7);
-      break;
-    case 'biweekly':
-      date.setDate(date.getDate() + 14);
-      break;
-    case 'monthly':
-      date.setMonth(date.getMonth() + 1);
-      break;
-    case 'quarterly':
-      date.setMonth(date.getMonth() + 3);
-      break;
-    case 'yearly':
-      date.setFullYear(date.getFullYear() + 1);
-      break;
+    case 'daily': return localDate(addDays(date, 1));
+    case 'weekly': return localDate(addDays(date, 7));
+    case 'bi-weekly': return localDate(addDays(date, 14));
+    case 'quarterly': return localDate(addMonths(date, 3));
+    case 'annual': return localDate(addMonths(date, 12));
+    default: return localDate(addMonths(date, 1));
   }
-  
-  return date.toISOString().split('T')[0];
 }

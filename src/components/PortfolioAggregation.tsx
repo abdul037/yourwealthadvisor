@@ -8,6 +8,7 @@ import { Period, getPeriodLabel, getSimulatedChange } from '@/lib/periodUtils';
 import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { useAssets } from '@/hooks/useAssets';
 import { Skeleton } from '@/components/ui/skeleton';
+import { convertToAED } from '@/lib/currencyUtils';
 
 interface PortfolioAggregationProps {
   connectedAccounts?: BankAccount[];
@@ -39,7 +40,6 @@ const CATEGORY_INFO: Record<string, { logo: string; type: 'investment' | 'crypto
   'Cash': { logo: '💵', type: 'investment' },
 };
 
-const USD_TO_AED = 3.67;
 
 export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: PortfolioAggregationProps) {
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -83,33 +83,26 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
   // Calculate totals from real database assets
   const investmentTotalFromDB = useMemo(() => {
     return investmentAssets.reduce((sum, asset) => {
-      const valueInAED = asset.currency === 'USD' ? asset.amount * USD_TO_AED : asset.amount;
+      const valueInAED = convertToAED(asset.amount, asset.currency);
       return sum + valueInAED;
     }, 0);
   }, [investmentAssets]);
 
   const cryptoTotalFromDB = useMemo(() => {
     return cryptoAssets.reduce((sum, asset) => {
-      // Handle BTC conversion
-      if (asset.currency === 'BTC') {
-        return sum + asset.amount * 150000;
-      }
-      const valueInAED = asset.currency === 'USD' ? asset.amount * USD_TO_AED : asset.amount;
+      const valueInAED = convertToAED(asset.amount, asset.currency);
       return sum + valueInAED;
     }, 0);
   }, [cryptoAssets]);
 
   // Add connected account values
   const connectedInvestmentTotal = connectedInvestments.reduce((sum, acc) => {
-    const valueInAED = acc.currency === 'USD' ? acc.balance * USD_TO_AED : acc.balance;
+    const valueInAED = convertToAED(acc.balance, acc.currency);
     return sum + valueInAED;
   }, 0);
 
   const connectedCryptoTotal = connectedCrypto.reduce((sum, acc) => {
-    if (acc.currency === 'BTC') {
-      return sum + acc.balance * 150000;
-    }
-    const valueInAED = acc.currency === 'USD' ? acc.balance * USD_TO_AED : acc.balance;
+    const valueInAED = convertToAED(acc.balance, acc.currency);
     return sum + valueInAED;
   }, 0);
 
@@ -127,7 +120,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
     const summaries: PlatformSummary[] = investmentAssets.map(asset => ({
       name: asset.name,
       logo: CATEGORY_INFO[asset.category]?.logo || '📊',
-      value: asset.currency === 'USD' ? asset.amount * USD_TO_AED : asset.amount,
+      value: convertToAED(asset.amount, asset.currency),
       currency: 'AED',
       type: 'investment' as const,
       change: DEMO_FLOWS ? Math.random() * 10 - 3 : undefined,
@@ -138,7 +131,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
       summaries.push({
         name: acc.bankName,
         logo: acc.bankLogo,
-        value: acc.currency === 'USD' ? acc.balance * USD_TO_AED : acc.balance,
+        value: convertToAED(acc.balance, acc.currency),
         currency: 'AED',
         type: 'investment' as const,
         change: DEMO_FLOWS ? Math.random() * 10 - 3 : undefined,
@@ -152,8 +145,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
     const summaries: PlatformSummary[] = cryptoAssets.map(asset => ({
       name: asset.name,
       logo: CATEGORY_INFO[asset.category]?.logo || '₿',
-      value: asset.currency === 'BTC' ? asset.amount * 150000 : 
-             asset.currency === 'USD' ? asset.amount * USD_TO_AED : asset.amount,
+      value: convertToAED(asset.amount, asset.currency),
       currency: 'AED',
       type: 'crypto' as const,
     }));
@@ -163,8 +155,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
       summaries.push({
         name: acc.bankName,
         logo: acc.bankLogo,
-        value: acc.currency === 'BTC' ? acc.balance * 150000 :
-               acc.currency === 'USD' ? acc.balance * USD_TO_AED : acc.balance,
+        value: convertToAED(acc.balance, acc.currency),
         currency: 'AED',
         type: 'crypto' as const,
       });

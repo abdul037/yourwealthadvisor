@@ -13,7 +13,7 @@ export function useAssets() {
   const { user } = useUserProfile();
   const queryClient = useQueryClient();
 
-  const { data: assets = [], isLoading, error, refetch } = useQuery({
+  const { data: assets = [], isLoading, error, isLoadingError, refetch } = useQuery({
     queryKey: ['assets', user?.id],
     queryFn: async () => {
       console.log('[useAssets] Fetching assets for user:', user?.id);
@@ -117,6 +117,7 @@ export function useAssets() {
     assets,
     isLoading,
     error,
+    isLoadingError,
     refetch,
     addAsset,
     updateAsset,

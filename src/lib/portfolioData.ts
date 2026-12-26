@@ -108,25 +108,8 @@ export interface Transaction {
   date: string;
 }
 
-export const EXCHANGE_RATES: Record<string, number> = {
-  'AED_USD': 0.27,
-  'AED_INR': 24.44,
-  'USD_AED': 3.67,
-  'USD_INR': 89.86,
-  'INR_AED': 0.041,
-  'INR_USD': 0.011,
-};
-
-export function convertCurrency(amount: number, from: Currency, to: Currency): number {
-  if (from === to) return amount;
-  const key = `${from}_${to}`;
-  const rate = EXCHANGE_RATES[key];
-  if (rate) return amount * rate;
-  return amount;
-}
-
-export function formatCurrency(amount: number, currency: Currency = 'AED'): string {
-  const symbols: Record<Currency, string> = {
+export function formatCurrency(amount: number, currency: Currency | string = 'AED'): string {
+  const symbols: Record<string, string> = {
     'AED': 'AED ',
     'USD': '$',
     'INR': '₹',
@@ -137,7 +120,7 @@ export function formatCurrency(amount: number, currency: Currency = 'AED'): stri
     'SAR': 'SAR ',
   };
   
-  return `${symbols[currency]}${amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  return `${symbols[currency] ?? `${currency} `}${amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 }
 
 export function formatCompact(amount: number): string {

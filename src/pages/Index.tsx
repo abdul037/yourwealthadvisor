@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import { DollarSign, Receipt, Wallet, TrendingDown, ArrowRight, Landmark, Plus, ChevronDown, Bell, Sparkles, Target, Globe, CheckCircle2, Circle, Info } from 'lucide-react';
 import { Period } from '@/lib/periodUtils';
 import { Button } from '@/components/ui/button';
@@ -13,8 +14,7 @@ import { NetWorthCard } from '@/components/NetWorthCard';
 import { AllocationChart } from '@/components/AllocationChart';
 import { LiquidityBreakdown } from '@/components/LiquidityBreakdown';
 import { AssetList } from '@/components/AssetList';
-import { TransactionForm } from '@/components/TransactionForm';
-import { QuickTransactionInput } from '@/components/QuickTransactionInput';
+import { QuickEntry } from '@/components/QuickEntry';
 import { RecentTransactions } from '@/components/RecentTransactions';
 import { QuickStats } from '@/components/QuickStats';
 import { PortfolioAggregation } from '@/components/PortfolioAggregation';
@@ -32,7 +32,8 @@ import { GuidedWorkflow } from '@/components/GuidedWorkflow';
 import { useAssets, Asset as DBAsset } from '@/hooks/useAssets';
 import { useTransactions, Transaction as DBTransaction } from '@/hooks/useTransactions';
 import { useIncomes } from '@/hooks/useIncomes';
-import { useLinkedAccounts, LinkedAccount } from '@/hooks/useLinkedAccounts';
+import { useLinkedAccounts } from '@/hooks/useLinkedAccounts';
+import { useNetWorth } from '@/hooks/useNetWorth';
 import { Transaction, Asset } from '@/lib/portfolioData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { useUserProfile } from '@/hooks/useUserProfile';
@@ -43,6 +44,7 @@ import { useNotifications } from '@/hooks/useNotifications';
 import { BankAccount, BankTransaction } from '@/lib/mockBankingData';
 import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { convertToAED, isCashEquivalent } from '@/lib/currencyUtils';
+import { averageMonthlySpending, isInMonth, sumInAED } from '@/lib/finance';
 import { trackAppEvent } from '@/lib/appAnalytics';
 
 const quickNavItems = [
@@ -92,9 +94,11 @@ const adaptTransaction = (dbTransaction: DBTransaction): Transaction => ({
 
 const Index = () => {
   const { assets: dbAssets, isLoading: assetsLoading } = useAssets();
-  const { transactions: dbTransactions, isLoading: transactionsLoading, addTransaction } = useTransactions({ limit: 20 });
-  const { totalMonthlyIncome, isLoading: incomesLoading } = useIncomes();
-  const { accounts: linkedAccounts, isLoading: linkedAccountsLoading } = useLinkedAccounts();
+  const { transactions: dbTransactions, isLoading: transactionsLoading, addTransaction } = useTransactions();
+  const { totalMonthlyIncome, isLoading: incomesLoading, isLoadingError: incomesFailed } = useIncomes();
+  const { accounts: linkedAccounts } = useLinkedAccounts();
+  const netWorth = useNetWorth();
+  const queryClient = useQueryClient();
   const { formatAmount } = useFormattedCurrency();
   const { isAuthenticated, profile, loading: profileLoading } = useUserProfile();
   const { updateStreak, checkTransactionAchievements } = useAchievements();
@@ -103,7 +107,6 @@ const Index = () => {
   const { notifications, unreadCount, markAsRead } = useNotifications();
   const [gettingStartedOpen, setGettingStartedOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [showFullTransactionForm, setShowFullTransactionForm] = useState(false);
   const [selectedPeriod, setSelectedPeriod] = useState<Period>('1W');
   const [achievementsChecked, setAchievementsChecked] = useState(false);
   const [focusMode, setFocusMode] = useState<FocusMode>(() => {
@@ -116,7 +119,8 @@ const Index = () => {
     return window.localStorage.getItem(aiMapReviewedKey) === 'true';
   });
 
-  const isLoading = profileLoading || assetsLoading || transactionsLoading || incomesLoading || linkedAccountsLoading;
+  const isLoading = profileLoading || assetsLoading || transactionsLoading || incomesLoading || netWorth.isLoading;
+  const loadFailed = netWorth.isLoadingError || incomesFailed;
 
   // Convert DB data to component format
   const assets: Asset[] = dbAssets.map(adaptAsset);
@@ -139,28 +143,6 @@ const Index = () => {
       secondaryCount: Math.max(entries.length - 1, 0),
     };
   }, [dbTransactions, linkedAccounts]);
-
-  // Calculate linked accounts balance with proper currency conversion
-  const linkedAccountsBalance = useMemo(() => {
-    return linkedAccounts.reduce((sum, acc) => {
-      const valueInAED = convertToAED(acc.opening_balance, acc.currency);
-      // Only include positive balances (bank accounts, not utility dues)
-      return sum + (valueInAED > 0 ? valueInAED : 0);
-    }, 0);
-  }, [linkedAccounts]);
-
-  // Calculate cash position from income and expense transactions
-  const cashPosition = useMemo(() => {
-    const totalIncome = dbTransactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + convertToAED(t.amount, t.currency || 'AED'), 0);
-
-    const totalExpenses = dbTransactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + convertToAED(t.amount, t.currency || 'AED'), 0);
-
-    return totalIncome - totalExpenses;
-  }, [dbTransactions]);
 
   // Update streak on page load
   useEffect(() => {
@@ -230,17 +212,6 @@ const Index = () => {
     });
   }, [focusMode, currencySummary.totalCurrencies, dbTransactions.length]);
 
-  const handleAddTransaction = async (transaction: Omit<Transaction, 'id'>) => {
-    await addTransaction.mutateAsync({
-      amount: transaction.amount,
-      type: transaction.type,
-      category: transaction.category,
-      description: transaction.description,
-      transaction_date: transaction.date,
-      currency: transaction.currency,
-    });
-  };
-
   const handleFocusChange = (value: string) => {
     if (!value) return;
     const next = value as FocusMode;
@@ -263,40 +234,31 @@ const Index = () => {
   // Use calculated monthly income
   const combinedIncome = totalMonthlyIncome || 0;
 
-  const { monthIncome, monthExpenses, topCategories } = useMemo(() => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
+  const { loggedIncome, monthExpenses, typicalSpending, topCategories } = useMemo(() => {
+    const thisMonth = dbTransactions.filter(t => isInMonth(t.transaction_date));
+    const expenses = thisMonth.filter(t => t.type === 'expense');
+    const total = sumInAED(expenses);
+
     const spendByCategory: Record<string, number> = {};
+    expenses.forEach(t => {
+      spendByCategory[t.category] = (spendByCategory[t.category] || 0) + convertToAED(t.amount, t.currency);
+    });
 
-    const isSameMonth = (dateString: string) => {
-      const date = new Date(dateString);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
+    return {
+      loggedIncome: sumInAED(thisMonth.filter(t => t.type === 'income')),
+      monthExpenses: total,
+      typicalSpending: averageMonthlySpending(dbTransactions.filter(t => t.type === 'expense')),
+      topCategories: Object.entries(spendByCategory)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([category, amount]) => ({ category, amount, share: total > 0 ? amount / total : 0 })),
     };
-
-    const income = dbTransactions
-      .filter(t => t.type === 'income' && isSameMonth(t.transaction_date))
-      .reduce((sum, t) => sum + convertToAED(t.amount, t.currency || 'AED'), 0);
-
-    const expenses = dbTransactions
-      .filter(t => t.type === 'expense' && isSameMonth(t.transaction_date))
-      .reduce((sum, t) => {
-        const converted = convertToAED(t.amount, t.currency || 'AED');
-        spendByCategory[t.category] = (spendByCategory[t.category] || 0) + converted;
-        return sum + converted;
-      }, 0);
-
-    const sortedCategories = Object.entries(spendByCategory)
-      .sort(([, a], [, b]) => b - a)
-      .slice(0, 3)
-      .map(([category, amount]) => ({
-        category,
-        amount,
-        share: expenses > 0 ? amount / expenses : 0,
-      }));
-
-    return { monthIncome: income, monthExpenses: expenses, topCategories: sortedCategories };
   }, [dbTransactions]);
+
+  // A salary can be saved on the Income page, logged as money in, or both. Take the larger
+  // of the two instead of adding them, so the same salary never counts twice.
+  const monthIncome = Math.max(loggedIncome, combinedIncome);
+  const incomeIsFromSources = combinedIncome > loggedIncome;
 
   const budgetUsage = totalAllocated > 0 ? Math.min((monthExpenses / totalAllocated) * 100, 100) : 0;
   const budgetRemaining = Math.max(totalAllocated - monthExpenses, 0);
@@ -305,7 +267,8 @@ const Index = () => {
   const confidenceLevel = dbTransactions.length >= 20 ? 'High' : dbTransactions.length >= 8 ? 'Medium' : 'Low';
   const availableCash = monthIncome - monthExpenses;
   const hasCashflowData = monthIncome > 0 || monthExpenses > 0;
-  const cashflowGap = Math.max(monthExpenses - monthIncome, 0);
+  // Without an income there is nothing to compare spending with.
+  const cashflowGap = monthIncome > 0 ? Math.max(monthExpenses - monthIncome, 0) : 0;
   const savingsTargetRate = focusMode === 'expat' ? 0.25 : 0.2;
   const cushionRate = focusMode === 'expat' ? 0.35 : 0.3;
   const suggestedSave = availableCash > 0
@@ -334,12 +297,15 @@ const Index = () => {
     : 'Build a cash buffer and keep monthly spending predictable.';
   const focusSignal = focusMode === 'expat'
     ? `Target ${savingsRateTarget}% savings + ${goalMonthsTarget}-month buffer`
-    : monthExpenses > 0
-      ? `Savings runway: ${Math.max(cashPosition / monthExpenses, 0).toFixed(1)} months (target ${savingsRateTarget}%)`
+    : typicalSpending > 0
+      ? `Savings runway: ${(netWorth.cash / typicalSpending).toFixed(1)} months (target ${savingsRateTarget}%)`
       : `Target savings rate: ${savingsRateTarget}% of income`;
   const surpriseInsight = (() => {
     if (monthIncome === 0 && monthExpenses === 0) {
       return 'Add a few transactions to unlock your AI money map.';
+    }
+    if (monthIncome === 0) {
+      return `You've spent ${formatAmount(monthExpenses)} so far this month.`;
     }
     if (monthExpenses > monthIncome) {
       return `Spending is ${formatAmount(monthExpenses - monthIncome)} above income this month.`;
@@ -353,7 +319,10 @@ const Index = () => {
     return `Savings rate is ${savingsRate.toFixed(0)}% this month.`;
   })();
   const quickFix = (() => {
-    if (monthExpenses > monthIncome && monthIncome > 0) {
+    if (monthIncome === 0) {
+      return 'Add your income to see how much you can save.';
+    }
+    if (monthExpenses > monthIncome) {
       return `Trim ${formatAmount(monthExpenses - monthIncome)} to reach break-even.`;
     }
     if (topCategory) {
@@ -375,11 +344,27 @@ const Index = () => {
   }, [notifications]);
 
   // The single most relevant next action, shown in the "Today's focus" card.
-  const primaryAction = !hasCashflowData
+  const primaryAction = monthIncome === 0
     ? { to: '/income', label: 'Add income' }
     : suggestedSave > 0
       ? { to: '/savings', label: 'Lock a savings goal' }
       : { to: '/expenses', label: 'Review spending' };
+
+  if (!isLoading && loadFailed) {
+    return (
+      <div className="min-h-screen bg-background">
+        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8">
+          <div role="alert" className="wealth-card mx-auto max-w-md space-y-3 text-center">
+            <h1 className="text-lg font-semibold">We couldn't load your figures</h1>
+            <p className="text-sm text-muted-foreground">
+              Your entries are safe. Check your connection and try again.
+            </p>
+            <Button onClick={() => queryClient.refetchQueries({ type: 'active' })}>Try again</Button>
+          </div>
+        </main>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -447,9 +432,8 @@ const Index = () => {
           <div className="flex flex-col lg:flex-row gap-4 sm:gap-6">
             <div className="flex-1 min-w-0" data-tour="net-worth">
               <NetWorthCard
-                assets={assets}
-                linkedAccountsBalance={linkedAccountsBalance}
-                cashPosition={cashPosition}
+                summary={netWorth}
+                monthExpenses={monthExpenses}
                 period={selectedPeriod}
                 onPeriodChange={setSelectedPeriod}
               />
@@ -458,22 +442,8 @@ const Index = () => {
               <div className="wealth-card flex-1 relative overflow-hidden">
                 <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/60 via-accent/60 to-primary/60" />
                 <p className="wealth-label mb-3">Quick Add</p>
-                <div className="space-y-3" data-tour="add-transaction">
-                  <QuickTransactionInput />
-                  <Collapsible open={showFullTransactionForm} onOpenChange={setShowFullTransactionForm}>
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span>Need more details?</span>
-                      <CollapsibleTrigger asChild>
-                        <Button variant="ghost" size="sm" className="gap-1">
-                          {showFullTransactionForm ? 'Hide details' : 'Expand details'}
-                          <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showFullTransactionForm ? 'rotate-180' : ''}`} />
-                        </Button>
-                      </CollapsibleTrigger>
-                    </div>
-                    <CollapsibleContent className="pt-3">
-                      <TransactionForm onAddTransaction={handleAddTransaction} />
-                    </CollapsibleContent>
-                  </Collapsible>
+                <div data-tour="add-transaction">
+                  <QuickEntry />
                 </div>
 
                 {/* Quick Nav Grid */}
@@ -510,7 +480,7 @@ const Index = () => {
             </div>
           </div>
           <div className="mt-6">
-            <QuickStats assets={assets} linkedAccountsBalance={linkedAccountsBalance} period={selectedPeriod} />
+            <QuickStats assets={assets} linkedAccountsBalance={netWorth.accountsBalance} period={selectedPeriod} />
           </div>
         </div>
 
@@ -524,7 +494,7 @@ const Index = () => {
               </div>
             </div>
             <p className="mt-2 text-xl font-semibold font-mono">{formatAmount(monthIncome)}</p>
-            <p className="text-xs text-muted-foreground mt-1">Cash in from income sources</p>
+            <p className="text-xs text-muted-foreground mt-1">{incomeIsFromSources ? 'From your saved income' : 'Money in you logged this month'}</p>
           </div>
           <div className={summaryCardClass}>
             <div className="flex items-center justify-between">
@@ -872,6 +842,15 @@ const Index = () => {
                           Log income or expenses and we will build a personalized goal.
                         </p>
                       </>
+                    ) : monthIncome === 0 ? (
+                      <>
+                        <p className="text-sm font-medium text-foreground">
+                          Add your income to draft your plan
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          Then we can work out how much you could save each month.
+                        </p>
+                      </>
                     ) : cashflowGap > 0 ? (
                       <>
                         <p className="text-sm font-medium text-foreground">
@@ -1038,8 +1017,8 @@ const Index = () => {
                 </div>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-                <AllocationChart assets={assets} linkedAccountsBalance={linkedAccountsBalance} />
-                <LiquidityBreakdown assets={assets} linkedAccountsBalance={linkedAccountsBalance} />
+                <AllocationChart assets={assets} linkedAccountsBalance={netWorth.accountsBalance} />
+                <LiquidityBreakdown assets={assets} linkedAccountsBalance={netWorth.accountsBalance} />
                 <RecentTransactions transactions={transactions} period={selectedPeriod} />
               </div>
             </div>

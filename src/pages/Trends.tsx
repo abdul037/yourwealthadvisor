@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAssets } from '@/hooks/useAssets';
+import { useNetWorth } from '@/hooks/useNetWorth';
 import { useIncomes, IncomeSource as DBIncomeSource } from '@/hooks/useIncomes';
 import { useExpenses, Transaction } from '@/hooks/useTransactions';
 import { useMilestones, Milestone as DBMilestone } from '@/hooks/useMilestones';
@@ -14,6 +14,7 @@ import { ModuleGate } from '@/components/ModuleGate';
 import { generateNetWorthHistory, calculateProjection, Milestone, NetWorthSnapshot } from '@/lib/categoryData';
 import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { IncomeSource } from '@/lib/incomeData';
+import { isInMonth, localToday, sumInAED } from '@/lib/finance';
 
 // Adapter to convert DB income to component format
 const adaptIncome = (dbIncome: DBIncomeSource): IncomeSource => ({
@@ -24,7 +25,7 @@ const adaptIncome = (dbIncome: DBIncomeSource): IncomeSource => ({
   amount: dbIncome.amount,
   currency: (dbIncome.currency || 'AED') as IncomeSource['currency'],
   frequency: (dbIncome.frequency || 'monthly') as IncomeSource['frequency'],
-  date: dbIncome.created_at?.split('T')[0] || new Date().toISOString().split('T')[0],
+  date: dbIncome.created_at || new Date().toISOString(),
 });
 
 // Adapter to convert DB milestone to component format
@@ -39,41 +40,31 @@ const adaptMilestone = (dbMilestone: DBMilestone): Milestone => ({
 });
 
 const Trends = () => {
-  const { totalNetWorth, isLoading: assetsLoading } = useAssets();
+  const { netWorth: currentNetWorth, owned, debts, isLoading: netWorthLoading } = useNetWorth();
   const { incomes, totalMonthlyIncome, isLoading: incomesLoading } = useIncomes();
   const { transactions, isLoading: expensesLoading } = useExpenses();
   const { milestones: dbMilestones, isLoading: milestonesLoading, addMilestone, deleteMilestone, toggleAchieved } = useMilestones();
   
-  const isLoading = assetsLoading || incomesLoading || expensesLoading || milestonesLoading;
+  const isLoading = netWorthLoading || incomesLoading || expensesLoading || milestonesLoading;
   
   // Convert DB data to component format
   const incomeSources: IncomeSource[] = incomes.map(adaptIncome);
   const milestones: Milestone[] = dbMilestones.map(adaptMilestone);
-  
-  // Use real net worth or fallback
-  const currentNetWorth = totalNetWorth || 0;
   
   // Past net worth is not recorded yet (it needs a snapshots table). Demo builds draw
   // a made-up past year; real builds show only today's figure, which is real.
   const history: NetWorthSnapshot[] = DEMO_FLOWS
     ? generateNetWorthHistory(currentNetWorth)
     : [{
-        date: new Date().toISOString().split('T')[0],
-        totalAssets: currentNetWorth,
-        totalLiabilities: 0,
+        date: localToday(),
+        totalAssets: owned,
+        totalLiabilities: debts,
         netWorth: currentNetWorth,
       }];
   const hasHistory = history.length > 1;
   
   // Calculate monthly expenses from transactions
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const currentMonthExpenses = transactions
-    .filter(t => {
-      const date = new Date(t.transaction_date);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-    })
-    .reduce((sum, t) => sum + t.amount, 0);
+  const currentMonthExpenses = sumInAED(transactions.filter(t => isInMonth(t.transaction_date)));
   
   const monthlySavings = (totalMonthlyIncome || 0) - currentMonthExpenses;
   

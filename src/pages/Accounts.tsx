@@ -84,7 +84,7 @@ const TYPE_ICONS: Record<string, typeof Wallet> = {
   utility: Zap,
 };
 
-/** Currencies the app can convert to AED (see EXCHANGE_RATES). */
+/** Currencies the app can convert to AED (see currencyUtils). */
 const CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'INR', 'PKR'];
 
 const MAX_NAME = 60;

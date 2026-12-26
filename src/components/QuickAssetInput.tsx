@@ -8,6 +8,7 @@ import { useAssets } from '@/hooks/useAssets';
 import { useAssetParser, ParsedAsset } from '@/hooks/useAssetParser';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { Mic, MicOff, Sparkles, ArrowRight, Check, X, Edit3, ChevronDown, ChevronUp, Briefcase, Loader2 } from 'lucide-react';
+import { FormError } from '@/components/FormError';
 import { cn } from '@/lib/utils';
 
 const ASSET_CATEGORIES = [
@@ -72,11 +73,12 @@ export function QuickAssetInput({
   autoParseOnMount, 
   onInitialInputConsumed 
 }: QuickAssetInputProps) {
-  const [mode, setMode] = useState<'ai' | 'manual'>('ai');
+  const [mode, setMode] = useState<'ai' | 'manual'>(initialInput ? 'ai' : 'manual');
   const [input, setInput] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
   
   // Editable fields for preview
   const [editName, setEditName] = useState('');
@@ -107,6 +109,7 @@ export function QuickAssetInput({
   // Handle initial input from transaction tab (smart intent detection)
   useEffect(() => {
     if (initialInput && autoParseOnMount) {
+      setMode('ai');
       setInput(initialInput);
       // Trigger parse after a short delay to let UI update
       const timer = setTimeout(() => {
@@ -135,7 +138,9 @@ export function QuickAssetInput({
   };
 
   const handleConfirm = () => {
-    if (!editName || !editCategory || !editAmount) return;
+    if (!editName.trim() || !editCategory) return setFormError('Give it a name and choose a category.');
+    if (!(Number(editAmount) > 0)) return setFormError('Enter a value above zero. Money you owe goes in Debt.');
+    setFormError(null);
 
     addAsset.mutate({
       name: editName,
@@ -168,6 +173,7 @@ export function QuickAssetInput({
     setEditNotes('');
     setIsEditing(false);
     setShowAdvanced(false);
+    setFormError(null);
     reset();
   };
 
@@ -356,6 +362,8 @@ export function QuickAssetInput({
           )}
         </div>
 
+        <FormError message={formError} />
+
         <div className="flex gap-2">
           <Button
             variant="outline"
@@ -367,7 +375,7 @@ export function QuickAssetInput({
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={addAsset.isPending || !editName || !editCategory || !editAmount}
+            disabled={addAsset.isPending}
             className="flex-1"
           >
             {addAsset.isPending ? (
@@ -387,7 +395,7 @@ export function QuickAssetInput({
     return (
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium text-muted-foreground">Manual Entry</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">Something you own</h3>
           <Button
             variant="ghost"
             size="sm"
@@ -395,7 +403,7 @@ export function QuickAssetInput({
             className="h-8 text-xs text-primary"
           >
             <Sparkles className="h-3 w-3 mr-1" />
-            AI Mode
+            Describe it instead
           </Button>
         </div>
 
@@ -511,10 +519,12 @@ export function QuickAssetInput({
             </div>
           )}
 
+          <FormError message={formError} />
+
           <Button 
             onClick={handleConfirm} 
             className="w-full" 
-            disabled={addAsset.isPending || !editName || !editCategory || !editAmount}
+            disabled={addAsset.isPending}
           >
             {addAsset.isPending ? (
               <>
@@ -544,7 +554,7 @@ export function QuickAssetInput({
           onClick={() => setMode('manual')}
           className="h-8 text-xs"
         >
-          Manual Entry
+          Fill in the form
         </Button>
       </div>
 

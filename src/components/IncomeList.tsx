@@ -1,20 +1,33 @@
 import { useState } from 'react';
-import { Plus, Trash2, Briefcase, Gift, Laptop, TrendingUp, Home, MoreHorizontal, Wallet } from 'lucide-react';
+import { Plus, Briefcase, Gift, Laptop, TrendingUp, Home, MoreHorizontal, Wallet } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { IncomeSource, INCOME_TYPES } from '@/lib/incomeData';
-import { Currency } from '@/lib/portfolioData';
+import { ENTRY_CURRENCIES } from '@/lib/currencyUtils';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
 import { EmptyState } from '@/components/EmptyState';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
+import { FormError } from '@/components/FormError';
+
+export interface NewIncome {
+  type: IncomeSource['type'];
+  description: string;
+  amount: number;
+  currency: string;
+  frequency: string;
+  /** Only when there are several earners to choose from */
+  partnerId?: string;
+}
 
 interface IncomeListProps {
   incomeSources: IncomeSource[];
-  onAddIncome: (income: Omit<IncomeSource, 'id'>) => void;
-  onDeleteIncome: (id: string) => void;
+  partners: { id: string; name: string }[];
+  onAddIncome: (income: NewIncome) => Promise<void>;
+  onDeleteIncome: (id: string) => Promise<void>;
   externalDialogOpen?: boolean;
   onExternalDialogOpenChange?: (open: boolean) => void;
 }
@@ -28,7 +41,7 @@ const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   other: MoreHorizontal,
 };
 
-export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externalDialogOpen, onExternalDialogOpenChange }: IncomeListProps) {
+export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncome, externalDialogOpen, onExternalDialogOpenChange }: IncomeListProps) {
   const [internalOpen, setInternalOpen] = useState(false);
   const { markIncomeAdded } = useOnboardingProgress();
   
@@ -43,31 +56,46 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
   };
   const { formatAmount } = useFormattedCurrency();
   const [formData, setFormData] = useState({
-    partner: 'Partner 1' as 'Partner 1' | 'Partner 2' | 'Joint',
-    type: 'salary' as 'salary' | 'bonus' | 'freelance' | 'investment' | 'rental' | 'other',
+    partnerId: '',
+    type: 'salary' as IncomeSource['type'],
     description: '',
     amount: '',
-    currency: 'AED' as Currency,
-    frequency: 'monthly' as 'monthly' | 'quarterly' | 'annual' | 'one-time',
+    currency: 'AED',
+    frequency: 'monthly',
   });
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const severalEarners = partners.length > 1;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onAddIncome({
-      partner: formData.partner,
-      type: formData.type,
-      description: formData.description,
-      amount: parseFloat(formData.amount),
-      currency: formData.currency,
-      frequency: formData.frequency,
-      date: new Date().toISOString().split('T')[0],
-    });
-    
+    const amount = Number(formData.amount);
+    if (!formData.description.trim()) return setError('Give it a name, like "Main salary".');
+    if (!(amount > 0)) return setError('Enter an amount above zero.');
+    setError(null);
+    setSaving(true);
+
+    try {
+      await onAddIncome({
+        type: formData.type,
+        description: formData.description.trim(),
+        amount,
+        currency: formData.currency,
+        frequency: formData.frequency,
+        partnerId: severalEarners ? formData.partnerId || partners[0].id : undefined,
+      });
+    } catch {
+      // The page already shows an error message; keep the form open with what was typed.
+      return;
+    } finally {
+      setSaving(false);
+    }
+
     // Track onboarding progress
     markIncomeAdded();
-    
+
     setFormData({
-      partner: 'Partner 1',
+      partnerId: '',
       type: 'salary',
       description: '',
       amount: '',
@@ -99,29 +127,31 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
             <DialogHeader>
               <DialogTitle>Add New Income</DialogTitle>
             </DialogHeader>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Earner</Label>
-                  <Select 
-                    value={formData.partner} 
-                    onValueChange={(v) => setFormData({...formData, partner: v as any})}
-                  >
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Partner 1">Primary Earner</SelectItem>
-                      <SelectItem value="Partner 2">Secondary Earner</SelectItem>
-                      <SelectItem value="Joint">Joint/Shared</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div className={severalEarners ? 'grid grid-cols-2 gap-4' : undefined}>
+                {severalEarners && (
+                  <div className="space-y-2">
+                    <Label>Whose income?</Label>
+                    <Select
+                      value={formData.partnerId || partners[0].id}
+                      onValueChange={(v) => setFormData({...formData, partnerId: v})}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {partners.map(partner => (
+                          <SelectItem key={partner.id} value={partner.id}>{partner.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label>Type</Label>
                   <Select 
                     value={formData.type} 
-                    onValueChange={(v) => setFormData({...formData, type: v as any})}
+                    onValueChange={(v) => setFormData({...formData, type: v as IncomeSource['type']})}
                   >
                     <SelectTrigger>
                       <SelectValue />
@@ -135,8 +165,9 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
                 </div>
               </div>
               <div className="space-y-2">
-                <Label>Description</Label>
+                <Label htmlFor="income-name">Name</Label>
                 <Input 
+                  id="income-name"
                   value={formData.description}
                   onChange={(e) => setFormData({...formData, description: e.target.value})}
                   placeholder="e.g., Monthly Salary"
@@ -145,9 +176,13 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Amount</Label>
+                  <Label htmlFor="income-amount">Amount</Label>
                   <Input 
+                    id="income-amount"
                     type="number"
+                    inputMode="decimal"
+                    min="0"
+                    step="0.01"
                     value={formData.amount}
                     onChange={(e) => setFormData({...formData, amount: e.target.value})}
                     placeholder="0"
@@ -158,15 +193,15 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
                   <Label>Currency</Label>
                   <Select 
                     value={formData.currency} 
-                    onValueChange={(v) => setFormData({...formData, currency: v as Currency})}
+                    onValueChange={(v) => setFormData({...formData, currency: v})}
                   >
                     <SelectTrigger>
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="AED">AED</SelectItem>
-                      <SelectItem value="USD">USD</SelectItem>
-                      <SelectItem value="INR">INR</SelectItem>
+                      {ENTRY_CURRENCIES.map(code => (
+                        <SelectItem key={code} value={code}>{code}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>
@@ -175,20 +210,23 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
                 <Label>Frequency</Label>
                 <Select 
                   value={formData.frequency} 
-                  onValueChange={(v) => setFormData({...formData, frequency: v as any})}
+                  onValueChange={(v) => setFormData({...formData, frequency: v})}
                 >
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="monthly">Monthly</SelectItem>
-                    <SelectItem value="quarterly">Quarterly</SelectItem>
-                    <SelectItem value="annual">Annual</SelectItem>
-                    <SelectItem value="one-time">One-time</SelectItem>
+                    <SelectItem value="monthly">Every month</SelectItem>
+                    <SelectItem value="quarterly">Every three months</SelectItem>
+                    <SelectItem value="annual">Once a year</SelectItem>
+                    <SelectItem value="one-time">One time only</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <Button type="submit" className="w-full">Add Income</Button>
+              <FormError message={error} />
+              <Button type="submit" className="w-full" disabled={saving}>
+                {saving ? 'Adding...' : 'Add Income'}
+              </Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -212,7 +250,7 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
             return (
               <div 
                 key={income.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors group"
+                className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <div 
@@ -224,14 +262,12 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
                   <div>
                     <p className="font-medium text-sm">{income.description}</p>
                     <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                      <span className={`px-1.5 py-0.5 rounded ${
-                        income.partner === 'Partner 1' ? 'bg-primary/20 text-primary' :
-                        income.partner === 'Partner 2' ? 'bg-purple-500/20 text-purple-400' :
-                        'bg-green-500/20 text-green-400'
-                      }`}>
-                        {income.partner === 'Partner 1' ? 'Primary' : income.partner === 'Partner 2' ? 'Secondary' : 'Joint'}
-                      </span>
-                      <span>•</span>
+                      {income.earner && (
+                        <>
+                          <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary">{income.earner}</span>
+                          <span>•</span>
+                        </>
+                      )}
                       <span>{new Date(income.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</span>
                       <span>•</span>
                       <span className="capitalize">{income.frequency}</span>
@@ -242,14 +278,10 @@ export function IncomeList({ incomeSources, onAddIncome, onDeleteIncome, externa
                   <span className="font-mono font-medium text-wealth-positive">
                     +{formatAmount(income.amount, income.currency)}
                   </span>
-                  <Button 
-                    variant="ghost" 
-                    size="icon"
-                    className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
-                    onClick={() => onDeleteIncome(income.id)}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <ConfirmDeleteButton
+                    itemName={`${income.description}, ${formatAmount(income.amount, income.currency)}`}
+                    onConfirm={() => onDeleteIncome(income.id)}
+                  />
                 </div>
               </div>
             );

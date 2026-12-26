@@ -1,36 +1,46 @@
-// Centralized currency conversion utility
+// One place for every currency conversion in the app.
 
-export const EXCHANGE_RATES: Record<string, number> = {
-  USD_AED: 3.67,
-  INR_AED: 0.044,
-  PKR_AED: 0.013,
-  EUR_AED: 4.00,
-  GBP_AED: 4.66,
-  SAR_AED: 0.98,
-  BTC_AED: 367000, // ~$100,000 * 3.67
-  AED_AED: 1,
-  // Reverse rates
-  AED_USD: 0.27,
-  AED_INR: 22.7,
-  AED_PKR: 76.9,
-  AED_EUR: 0.25,
-  AED_GBP: 0.21,
-  AED_SAR: 1.02,
-  AED_BTC: 0.0000027,
+/**
+ * How many dirhams one unit of each currency is worth.
+ * These are fixed, approximate rates (checked December 2026), not live ones.
+ * The dollar, riyal, Omani rial and Jordanian dinar are pegged, so those barely move.
+ */
+const AED_PER_UNIT: Record<string, number> = {
+  AED: 1,
+  USD: 3.6725,
+  SAR: 0.9793,
+  EUR: 4.26,
+  GBP: 4.92,
+  INR: 0.0397,
+  PKR: 0.0132,
+  OMR: 9.5515,
+  KWD: 11.95,
+  JOD: 5.18,
+  BTC: 367000,
+  // Older codes still used by the sample portfolio
+  PND: 4.92,
+  JOR: 5.18,
 };
 
-export function convertToAED(amount: number, currency: string = 'AED'): number {
+/** Currencies offered in entry forms. */
+export const ENTRY_CURRENCIES = ['AED', 'USD', 'EUR', 'GBP', 'SAR', 'INR', 'PKR'] as const;
+
+const rateFor = (currency: string | null | undefined) =>
+  AED_PER_UNIT[(currency || 'AED').toUpperCase()] ?? 1;
+
+export function convertToAED(amount: number, currency: string | null = 'AED'): number {
   if (!amount || isNaN(amount)) return 0;
-  const key = `${currency.toUpperCase()}_AED`;
-  const rate = EXCHANGE_RATES[key] || 1;
-  return amount * rate;
+  return amount * rateFor(currency);
 }
 
-export function convertFromAED(amount: number, targetCurrency: string = 'AED'): number {
+export function convertFromAED(amount: number, targetCurrency: string | null = 'AED'): number {
   if (!amount || isNaN(amount)) return 0;
-  const key = `AED_${targetCurrency.toUpperCase()}`;
-  const rate = EXCHANGE_RATES[key] || 1;
-  return amount * rate;
+  return amount / rateFor(targetCurrency);
+}
+
+export function convertBetween(amount: number, from: string, to: string): number {
+  if (from === to) return amount;
+  return convertFromAED(convertToAED(amount, from), to);
 }
 
 // Categories that should be treated as cash equivalents
@@ -43,8 +53,8 @@ export const CASH_EQUIVALENT_CATEGORIES = [
 ];
 
 // Check if a category is a cash equivalent
-export function isCashEquivalent(category: string): boolean {
+export function isCashEquivalent(category: string | null | undefined): boolean {
   return CASH_EQUIVALENT_CATEGORIES.some(
-    c => c.toLowerCase() === category.toLowerCase()
+    c => c.toLowerCase() === (category || '').toLowerCase()
   );
 }

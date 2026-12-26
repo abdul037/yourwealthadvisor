@@ -4,41 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { convertCurrency, formatCurrency, Currency } from '@/lib/portfolioData';
-
-// Extended exchange rates with more currencies
-const EXTENDED_RATES: Record<string, number> = {
-  'AED_USD': 0.27,
-  'AED_INR': 22.44,
-  'AED_EUR': 0.25,
-  'AED_GBP': 0.21,
-  'AED_SAR': 1.02,
-  'AED_PKR': 75.68,
-  'AED_PHP': 15.18,
-  'AED_EGP': 13.49,
-  'USD_AED': 3.67,
-  'USD_INR': 83.50,
-  'USD_EUR': 0.92,
-  'USD_GBP': 0.79,
-  'USD_SAR': 3.75,
-  'USD_PKR': 278.50,
-  'USD_PHP': 55.80,
-  'USD_EGP': 49.50,
-  'EUR_USD': 1.09,
-  'EUR_AED': 4.00,
-  'EUR_INR': 90.50,
-  'EUR_GBP': 0.86,
-  'GBP_USD': 1.27,
-  'GBP_AED': 4.66,
-  'GBP_EUR': 1.17,
-  'GBP_INR': 105.50,
-  'INR_AED': 0.044,
-  'INR_USD': 0.012,
-  'INR_EUR': 0.011,
-  'INR_GBP': 0.0095,
-  'SAR_AED': 0.98,
-  'SAR_USD': 0.27,
-};
+import { convertBetween } from '@/lib/currencyUtils';
 
 type ExtendedCurrency = 'AED' | 'USD' | 'INR' | 'PKR';
 
@@ -49,30 +15,8 @@ const CURRENCIES: { code: ExtendedCurrency; name: string; symbol: string; flag: 
   { code: 'PKR', name: 'Pakistani Rupee', symbol: 'PKR ', flag: '🇵🇰' },
 ];
 
-function convertExtended(amount: number, from: ExtendedCurrency, to: ExtendedCurrency): number {
-  if (from === to) return amount;
-  
-  const directKey = `${from}_${to}`;
-  if (EXTENDED_RATES[directKey]) {
-    return amount * EXTENDED_RATES[directKey];
-  }
-  
-  // Try converting through USD
-  const toUSD = EXTENDED_RATES[`${from}_USD`];
-  const fromUSD = EXTENDED_RATES[`USD_${to}`];
-  if (toUSD && fromUSD) {
-    return amount * toUSD * fromUSD;
-  }
-  
-  // Try converting through AED
-  const toAED = EXTENDED_RATES[`${from}_AED`];
-  const fromAED = EXTENDED_RATES[`AED_${to}`];
-  if (toAED && fromAED) {
-    return amount * toAED * fromAED;
-  }
-  
-  return amount;
-}
+const convertExtended = (amount: number, from: ExtendedCurrency, to: ExtendedCurrency) =>
+  convertBetween(amount, from, to);
 
 // Currency Context for global state
 interface CurrencyContextType {

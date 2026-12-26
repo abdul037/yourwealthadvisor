@@ -1,7 +1,9 @@
 import { ArrowDownRight, ArrowUpRight, Wallet, Target } from 'lucide-react';
 import { Expense, Budget } from '@/lib/expenseData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
-import { format } from 'date-fns';
+import { format, subMonths } from 'date-fns';
+import { Link } from 'react-router-dom';
+import { isInMonth, sumInAED } from '@/lib/finance';
 
 interface MonthlyOverviewProps {
   expenses: Expense[];
@@ -10,23 +12,9 @@ interface MonthlyOverviewProps {
 
 export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
   const { formatAmount } = useFormattedCurrency();
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const lastMonth = currentMonth === 0 ? 11 : currentMonth - 1;
-  const lastMonthYear = currentMonth === 0 ? currentYear - 1 : currentYear;
-  
-  const thisMonthExpenses = expenses.filter(e => {
-    const date = new Date(e.date);
-    return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-  });
-  
-  const lastMonthExpenses = expenses.filter(e => {
-    const date = new Date(e.date);
-    return date.getMonth() === lastMonth && date.getFullYear() === lastMonthYear;
-  });
-  
-  const thisMonthTotal = thisMonthExpenses.reduce((sum, e) => sum + e.amount, 0);
-  const lastMonthTotal = lastMonthExpenses.reduce((sum, e) => sum + e.amount, 0);
+  const now = new Date();
+  const thisMonthTotal = sumInAED(expenses.filter(e => isInMonth(e.date, now)));
+  const lastMonthTotal = sumInAED(expenses.filter(e => isInMonth(e.date, subMonths(now, 1))));
   
   const totalBudget = budgets.reduce((sum, b) => sum + b.limit, 0);
   const budgetRemaining = totalBudget - thisMonthTotal;
@@ -37,9 +25,7 @@ export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
     : 0;
   const isIncrease = changePercent > 0;
   
-  const dailyAverage = thisMonthExpenses.length > 0 
-    ? thisMonthTotal / new Date().getDate() 
-    : 0;
+  const dailyAverage = thisMonthTotal / now.getDate();
   
   return (
     <div className="wealth-card relative overflow-hidden">
@@ -66,7 +52,7 @@ export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
           </div>
         </div>
         
-        <div className="grid grid-cols-3 gap-4">
+        <div className={`grid gap-3 sm:gap-4 ${totalBudget > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
           <div className="p-4 rounded-lg bg-muted/30">
             <div className="flex items-center gap-2 mb-2">
               <Wallet className="w-4 h-4 text-muted-foreground" />
@@ -80,20 +66,29 @@ export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
               <Target className="w-4 h-4 text-muted-foreground" />
               <p className="wealth-label">Total Budget</p>
             </div>
-            <p className="text-xl font-bold font-mono">{formatAmount(totalBudget)}</p>
+            {totalBudget > 0 ? (
+              <p className="text-xl font-bold font-mono">{formatAmount(totalBudget)}</p>
+            ) : (
+              <>
+                <p className="text-sm font-medium">No budget yet</p>
+                <Link to="/budget" className="text-xs text-primary hover:underline underline-offset-4">Set one</Link>
+              </>
+            )}
           </div>
           
-          <div className="p-4 rounded-lg bg-muted/30">
-            <div className="flex items-center gap-2 mb-2">
-              <p className="wealth-label">Budget Left</p>
+          {totalBudget > 0 && (
+            <div className="p-4 rounded-lg bg-muted/30">
+              <div className="flex items-center gap-2 mb-2">
+                <p className="wealth-label">{budgetRemaining < 0 ? 'Over budget' : 'Budget left'}</p>
+              </div>
+              <p className={`text-xl font-bold font-mono ${budgetRemaining < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
+                {formatAmount(Math.abs(budgetRemaining))}
+              </p>
+              <p className="text-xs text-muted-foreground mt-1">
+                {budgetPercentUsed.toFixed(0)}% used
+              </p>
             </div>
-            <p className={`text-xl font-bold font-mono ${budgetRemaining < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
-              {formatAmount(Math.abs(budgetRemaining))}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">
-              {budgetPercentUsed.toFixed(0)}% used
-            </p>
-          </div>
+          )}
         </div>
       </div>
     </div>

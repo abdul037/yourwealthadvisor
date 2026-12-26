@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { getFunctionErrorMessage } from '@/lib/functionError';
 import { toast } from '@/hooks/use-toast';
+import { localToday } from '@/lib/finance';
 
 export interface ExpenseGroup {
   id: string;
@@ -474,7 +475,7 @@ export function useExpenseGroup(groupId: string | undefined) {
           amount, 
           paid_by_member_id: primaryPayerId,
           split_type: splitType,
-          expense_date: expenseDate || new Date().toISOString().split('T')[0],
+          expense_date: expenseDate || localToday(),
           notes: notes || null,
         })
         .select()
@@ -646,7 +647,7 @@ export function useExpenseGroup(groupId: string | undefined) {
 
       const fromMember = members.find(m => m.id === fromMemberId);
       const toMember = members.find(m => m.id === toMemberId);
-      const dateToUse = settlementDate || new Date().toISOString().split('T')[0];
+      const dateToUse = settlementDate || localToday();
 
       const { data: transaction, error: txError } = await supabase
         .from('transactions')

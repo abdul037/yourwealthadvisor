@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, Filter, CreditCard } from 'lucide-react';
+import { Plus, Filter, CreditCard } from 'lucide-react';
 import { Expense, EXPENSE_CATEGORIES, getCategoryColor } from '@/lib/expenseData';
 import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
@@ -9,13 +9,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
 import { EmptyState } from '@/components/EmptyState';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
+import { FormError } from '@/components/FormError';
+import { localToday } from '@/lib/finance';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { UtensilsCrossed, Car, Zap, Gamepad2, ShoppingBag, Heart, GraduationCap, MoreHorizontal } from 'lucide-react';
 
 interface ExpenseListProps {
   expenses: Expense[];
-  onAddExpense: (expense: Omit<Expense, 'id'>) => void;
-  onDeleteExpense: (id: string) => void;
+  onAddExpense: (expense: Omit<Expense, 'id'>) => Promise<void>;
+  onDeleteExpense: (id: string) => Promise<void>;
   externalDialogOpen?: boolean;
   onExternalDialogOpenChange?: (open: boolean) => void;
 }
@@ -47,22 +50,36 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
   const [category, setCategory] = useState('');
   const [description, setDescription] = useState('');
   const [amount, setAmount] = useState('');
-  const [date, setDate] = useState(format(new Date(), 'yyyy-MM-dd'));
+  const [date, setDate] = useState(localToday());
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [filterCategory, setFilterCategory] = useState<string>('all');
   const { markExpenseAdded } = useOnboardingProgress();
   const { formatAmount } = useFormattedCurrency();
   
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!category || !amount) return;
+    const value = Number(amount);
+    if (!(value > 0)) return setError('Enter an amount above zero.');
+    if (!date) return setError('Choose a date.');
+    if (!category) return setError('Choose a category.');
+    setError(null);
+    setSaving(true);
     
-    onAddExpense({
-      category,
-      description,
-      amount: parseFloat(amount),
-      currency: 'AED',
-      date,
-    });
+    try {
+      await onAddExpense({
+        category,
+        description,
+        amount: value,
+        currency: 'AED',
+        date,
+      });
+    } catch {
+      // The page already shows an error message; keep the form open with what was typed.
+      return;
+    } finally {
+      setSaving(false);
+    }
     
     // Track onboarding progress
     markExpenseAdded();
@@ -70,7 +87,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
     setCategory('');
     setDescription('');
     setAmount('');
-    setDate(format(new Date(), 'yyyy-MM-dd'));
+    setDate(localToday());
     setOpen(false);
   };
   
@@ -84,7 +101,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
   
   return (
     <div className="wealth-card">
-      <div className="flex items-center justify-between mb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 className="text-lg font-semibold">All Expenses</h3>
         <div className="flex items-center gap-2">
           <Select value={filterCategory} onValueChange={setFilterCategory}>
@@ -111,12 +128,16 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
               <DialogHeader>
                 <DialogTitle>Add Expense</DialogTitle>
               </DialogHeader>
-              <form onSubmit={handleSubmit} className="space-y-4">
+              <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
-                    <Label>Amount (AED)</Label>
+                    <Label htmlFor="expense-amount">Amount (AED)</Label>
                     <Input
+                      id="expense-amount"
                       type="number"
+                      inputMode="decimal"
+                      min="0"
+                      step="0.01"
                       placeholder="0"
                       value={amount}
                       onChange={e => setAmount(e.target.value)}
@@ -153,7 +174,10 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
                     onChange={e => setDescription(e.target.value)}
                   />
                 </div>
-                <Button type="submit" className="w-full">Add Expense</Button>
+                <FormError message={error} />
+                <Button type="submit" className="w-full" disabled={saving}>
+                  {saving ? 'Adding...' : 'Add Expense'}
+                </Button>
               </form>
             </DialogContent>
           </Dialog>
@@ -176,7 +200,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
             return (
               <div 
                 key={expense.id}
-                className="group flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
               >
                 <div 
                   className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
@@ -187,25 +211,20 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
                 
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">{expense.description || expense.category}</p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-muted-foreground">{expense.category}</span>
-                    <span className="text-xs text-muted-foreground">•</span>
-                    <span className="text-xs text-muted-foreground">
-                      {format(new Date(expense.date), 'MMM d, yyyy')}
-                    </span>
-                  </div>
+                  <p className="text-xs text-muted-foreground truncate">
+                    {format(new Date(expense.date), 'MMM d, yyyy')}
+                    {expense.description && ` • ${expense.category}`}
+                  </p>
                 </div>
                 
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-1">
                   <p className="text-sm font-mono font-medium text-destructive">
                     -{formatAmount(expense.amount, expense.currency)}
                   </p>
-                  <button
-                    onClick={() => onDeleteExpense(expense.id)}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-destructive/20 rounded"
-                  >
-                    <Trash2 className="w-4 h-4 text-destructive" />
-                  </button>
+                  <ConfirmDeleteButton
+                    itemName={`${expense.description || expense.category}, ${formatAmount(expense.amount, expense.currency)}`}
+                    onConfirm={() => onDeleteExpense(expense.id)}
+                  />
                 </div>
               </div>
             );

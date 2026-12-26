@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { toast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { localToday } from '@/lib/finance';
 
 export type TransactionType = 'income' | 'expense' | 'asset' | 'debt' | 'transfer';
 
@@ -149,7 +150,7 @@ function parseCSV(text: string, type: TransactionType): BulkTransaction[] {
 
 function generateTemplate(type: TransactionType): string {
   const baseHeaders = 'date,category,description,amount,currency';
-  const today = new Date().toISOString().split('T')[0];
+  const today = localToday();
   
   switch (type) {
     case 'income':

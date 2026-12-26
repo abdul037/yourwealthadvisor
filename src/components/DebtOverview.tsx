@@ -1,6 +1,7 @@
 import { AlertTriangle, TrendingDown, Calendar, Percent } from 'lucide-react';
 import { Debt, calculatePayoffProjection, calculateTotalInterest, getMonthsToPayoff } from '@/lib/debtData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { convertToAED } from '@/lib/currencyUtils';
 
 interface DebtOverviewProps {
   debts: Debt[];
@@ -8,19 +9,19 @@ interface DebtOverviewProps {
 
 export function DebtOverview({ debts }: DebtOverviewProps) {
   const { formatAmount } = useFormattedCurrency();
-  const totalDebt = debts.reduce((sum, d) => sum + d.currentBalance, 0);
-  const totalMinPayment = debts.reduce((sum, d) => sum + d.minimumPayment, 0);
-  const totalMonthlyPayment = debts.reduce((sum, d) => sum + d.monthlyPayment, 0);
+  const totalDebt = debts.reduce((sum, d) => sum + convertToAED(d.currentBalance, d.currency), 0);
+  const totalMinPayment = debts.reduce((sum, d) => sum + convertToAED(d.minimumPayment, d.currency), 0);
+  const totalMonthlyPayment = debts.reduce((sum, d) => sum + convertToAED(d.monthlyPayment, d.currency), 0);
   
   // Calculate weighted average interest rate
-  const weightedInterest = debts.reduce((sum, d) => sum + (d.interestRate * d.currentBalance), 0) / totalDebt || 0;
+  const weightedInterest = debts.reduce((sum, d) => sum + (d.interestRate * convertToAED(d.currentBalance, d.currency)), 0) / totalDebt || 0;
   
   // Calculate total interest if paying minimum
   let totalInterest = 0;
   let maxMonths = 0;
   debts.forEach(debt => {
     const projection = calculatePayoffProjection(debt);
-    totalInterest += calculateTotalInterest(projection);
+    totalInterest += convertToAED(calculateTotalInterest(projection), debt.currency);
     const months = getMonthsToPayoff(projection);
     if (months > maxMonths) maxMonths = months;
   });

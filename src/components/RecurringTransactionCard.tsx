@@ -16,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
+import { localToday } from '@/lib/finance';
 
 interface RecurringTransactionCardProps {
   transaction: RecurringTransaction;
@@ -27,10 +28,10 @@ interface RecurringTransactionCardProps {
 const FREQUENCY_LABELS: Record<string, string> = {
   daily: 'Daily',
   weekly: 'Weekly',
-  biweekly: 'Bi-weekly',
+  'bi-weekly': 'Bi-weekly',
   monthly: 'Monthly',
   quarterly: 'Quarterly',
-  yearly: 'Yearly',
+  annual: 'Yearly',
 };
 
 export function RecurringTransactionCard({ 
@@ -40,8 +41,8 @@ export function RecurringTransactionCard({
   onGenerate 
 }: RecurringTransactionCardProps) {
   const { formatAmount } = useFormattedCurrency();
-  const isOverdue = new Date(transaction.next_due_date) < new Date(new Date().toDateString());
-  const isDueToday = transaction.next_due_date === new Date().toISOString().split('T')[0];
+  const isOverdue = transaction.next_due_date < localToday();
+  const isDueToday = transaction.next_due_date === localToday();
   
   const daysUntilDue = Math.ceil(
     (new Date(transaction.next_due_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)

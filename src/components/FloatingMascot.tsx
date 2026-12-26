@@ -6,27 +6,26 @@ import { useOnboardingTour } from '@/hooks/useOnboardingTour';
 import { useOnboardingProgress, OnboardingProgress } from '@/hooks/useOnboardingProgress';
 import { useUserProfile } from '@/hooks/useUserProfile';
 import { supabase } from '@/integrations/supabase/client';
+import { fetchTransactions } from '@/hooks/useTransactions';
+import { convertToAED } from '@/lib/currencyUtils';
+import { calculateNetWorth, isInMonth, sumInAED } from '@/lib/finance';
 import { cn } from '@/lib/utils';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 
 // ─── Financial context builder ────────────────────────────────────────────────
 async function buildFinancialContext(userId: string): Promise<string> {
   const now = new Date();
-  const monthStart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-01`;
-  const monthEnd   = new Date(now.getFullYear(), now.getMonth() + 1, 0)
-    .toISOString().split('T')[0];
 
-  const [txRes, assetRes, debtRes, goalRes] = await Promise.all([
-    supabase
-      .from('transactions')
-      .select('type, amount, category, description, transaction_date')
-      .eq('user_id', userId)
-      .gte('transaction_date', monthStart)
-      .lte('transaction_date', monthEnd)
-      .order('transaction_date', { ascending: false }),
+  const [allTransactions, assetRes, accountRes, debtRes, goalRes] = await Promise.all([
+    fetchTransactions(),
     supabase
       .from('assets')
       .select('name, category, amount, currency')
+      .eq('user_id', userId)
+      .eq('is_active', true),
+    supabase
+      .from('linked_accounts')
+      .select('opening_balance, currency')
       .eq('user_id', userId)
       .eq('is_active', true),
     supabase
@@ -41,37 +40,40 @@ async function buildFinancialContext(userId: string): Promise<string> {
       .eq('is_achieved', false),
   ]);
 
-  const transactions = txRes.data ?? [];
+  const failed = [assetRes, accountRes, debtRes, goalRes].find(result => result.error);
+  if (failed) throw failed.error;
+
   const assets       = assetRes.data ?? [];
   const debts        = debtRes.data ?? [];
   const goals        = goalRes.data ?? [];
+  const transactions = allTransactions.filter(t => isInMonth(t.transaction_date, now));
 
   // Monthly totals
-  const monthlyIncome  = transactions
-    .filter(t => t.type === 'income')
-    .reduce((s, t) => s + t.amount, 0);
-  const monthlyExpense = transactions
-    .filter(t => t.type === 'expense')
-    .reduce((s, t) => s + t.amount, 0);
+  const expenses       = transactions.filter(t => t.type === 'expense');
+  const monthlyIncome  = sumInAED(transactions.filter(t => t.type === 'income'));
+  const monthlyExpense = sumInAED(expenses);
 
   // Top 3 spending categories this month
   const catMap: Record<string, number> = {};
-  transactions.filter(t => t.type === 'expense').forEach(t => {
-    catMap[t.category] = (catMap[t.category] ?? 0) + t.amount;
+  expenses.forEach(t => {
+    catMap[t.category] = (catMap[t.category] ?? 0) + convertToAED(t.amount, t.currency);
   });
   const topCategories = Object.entries(catMap)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 3)
     .map(([cat, amt]) => `${cat} (${amt.toFixed(0)} AED)`);
 
-  // Net worth
-  const totalAssets = assets.reduce((s, a) => s + a.amount, 0);
-  const totalDebts  = debts.reduce((s, d) => s + d.current_balance, 0);
-  const netWorth    = totalAssets - totalDebts;
+  // The same net worth as Home shows
+  const { netWorth, owned: totalAssets, debts: totalDebts } = calculateNetWorth({
+    assets,
+    accounts: accountRes.data ?? [],
+    debts,
+    transactions: allTransactions,
+  });
 
   // Recent transactions (last 5)
   const recent = transactions.slice(0, 5).map(t =>
-    `${t.transaction_date} ${t.type === 'income' ? '+' : '-'}${t.amount} AED (${t.category}${t.description ? ': ' + t.description : ''})`
+    `${t.transaction_date} ${t.type === 'income' ? '+' : '-'}${t.amount} ${t.currency || 'AED'} (${t.category}${t.description ? ': ' + t.description : ''})`
   );
 
   const lines: string[] = [

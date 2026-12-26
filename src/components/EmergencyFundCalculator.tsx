@@ -7,47 +7,29 @@ import { useAssets } from '@/hooks/useAssets';
 import { useExpenses } from '@/hooks/useTransactions';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Link } from 'react-router-dom';
+import { convertToAED } from '@/lib/currencyUtils';
+import { averageMonthlySpending } from '@/lib/finance';
+import { useNetWorth } from '@/hooks/useNetWorth';
 
 export function EmergencyFundCalculator() {
   const { assets, isLoading: assetsLoading } = useAssets();
+  const { accountsBalance } = useNetWorth();
   const { transactions: expenses, isLoading: expensesLoading } = useExpenses();
   const [targetMonths, setTargetMonths] = useState(6);
   const { formatAmount } = useFormattedCurrency();
 
   const isLoading = assetsLoading || expensesLoading;
 
-  // Calculate monthly expenses from real transactions
-  const calculateMonthlyExpenses = () => {
-    const now = new Date();
-    const currentMonth = now.getMonth();
-    const currentYear = now.getFullYear();
-    
-    const thisMonthExpenses = expenses.filter(e => {
-      const date = new Date(e.transaction_date);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-    });
-    
-    const total = thisMonthExpenses.reduce((sum, e) => sum + e.amount, 0);
-    
-    // If no current month data, calculate average from all expenses
-    if (total === 0 && expenses.length > 0) {
-      const avgTotal = expenses.reduce((sum, e) => sum + e.amount, 0);
-      // Rough monthly average
-      return avgTotal / Math.max(1, Math.ceil(expenses.length / 10));
-    }
-    
-    return total;
-  };
-
   // Calculate liquid assets based on real portfolio
   const calculateLiquidAssets = () => {
-    let instantlyLiquid = 0;
+    // Bank accounts and cash can be used right away
+    let instantlyLiquid = accountsBalance;
     let shortTermLiquid = 0;
     let mediumTermLiquid = 0;
-    let totalAssets = 0;
+    let totalAssets = accountsBalance;
 
     assets.forEach(asset => {
-      const valueAED = asset.amount;
+      const valueAED = convertToAED(asset.amount, asset.currency);
       totalAssets += valueAED;
 
       const level = asset.liquidity_level || 'L2';
@@ -82,7 +64,7 @@ export function EmergencyFundCalculator() {
     );
   }
 
-  const monthlyExpenses = calculateMonthlyExpenses();
+  const monthlyExpenses = averageMonthlySpending(expenses);
   const liquidAssets = calculateLiquidAssets();
 
   // Handle case when no data

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, CreditCard, Car, Home, Wallet, GraduationCap, MoreHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
+import { Plus, CreditCard, Car, Home, Wallet, GraduationCap, MoreHorizontal, ChevronDown, ChevronUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -9,11 +9,14 @@ import { Progress } from '@/components/ui/progress';
 import { Debt, DEBT_TYPES, getDebtTypeInfo, calculatePayoffProjection, getMonthsToPayoff } from '@/lib/debtData';
 import { Currency } from '@/lib/portfolioData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
+import { FormError } from '@/components/FormError';
+import { localToday } from '@/lib/finance';
 
 interface DebtListProps {
   debts: Debt[];
-  onAddDebt: (debt: Omit<Debt, 'id'>) => void;
-  onDeleteDebt: (id: string) => void;
+  onAddDebt: (debt: Omit<Debt, 'id'>) => Promise<void>;
+  onDeleteDebt: (id: string) => Promise<void>;
   onSelectDebt: (debt: Debt) => void;
   externalDialogOpen?: boolean;
   onExternalDialogOpenChange?: (open: boolean) => void;
@@ -40,6 +43,8 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
       setInternalOpen(value);
     }
   };
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { formatAmount } = useFormattedCurrency();
   const [formData, setFormData] = useState({
@@ -54,20 +59,32 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
     currency: 'AED' as Currency,
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    onAddDebt({
-      name: formData.name,
-      type: formData.type,
-      principal: parseFloat(formData.principal),
-      currentBalance: parseFloat(formData.currentBalance),
-      interestRate: parseFloat(formData.interestRate),
-      minimumPayment: parseFloat(formData.minimumPayment),
-      monthlyPayment: parseFloat(formData.monthlyPayment),
-      startDate: new Date().toISOString().split('T')[0],
-      currency: formData.currency,
-      lender: formData.lender,
-    });
+    const balance = Number(formData.currentBalance);
+    if (!(balance > 0)) return setError('Enter how much you still owe, above zero.');
+    setError(null);
+    setSaving(true);
+
+    try {
+      await onAddDebt({
+        name: formData.name,
+        type: formData.type,
+        principal: Number(formData.principal) || balance,
+        currentBalance: balance,
+        interestRate: Number(formData.interestRate) || 0,
+        minimumPayment: Number(formData.minimumPayment) || 0,
+        monthlyPayment: Number(formData.monthlyPayment) || 0,
+        startDate: localToday(),
+        currency: formData.currency,
+        lender: formData.lender,
+      });
+    } catch {
+      // The page already shows an error message; keep what was typed.
+      return;
+    } finally {
+      setSaving(false);
+    }
     setFormData({
       name: '',
       type: 'credit_card',
@@ -198,7 +215,10 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                 </div>
               </div>
               
-              <Button type="submit" className="w-full">Add Debt</Button>
+              <FormError message={error} />
+              <Button type="submit" className="w-full" disabled={saving}>
+                {saving ? 'Adding...' : 'Add Debt'}
+              </Button>
             </form>
           </DialogContent>
         </Dialog>
@@ -295,14 +315,10 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                     >
                       View Payoff Plan
                     </Button>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => onDeleteDebt(debt.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <ConfirmDeleteButton
+                      itemName={`${debt.name}, ${formatAmount(debt.currentBalance, debt.currency)}`}
+                      onConfirm={() => onDeleteDebt(debt.id)}
+                    />
                   </div>
                 </div>
               )}

@@ -3,17 +3,38 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUserProfile } from './useUserProfile';
 import { toast } from '@/hooks/use-toast';
 import { Tables, TablesInsert, TablesUpdate } from '@/integrations/supabase/types';
-import { convertToAED } from '@/lib/currencyUtils';
+import { incomeInMonth, monthlyAmountInAED } from '@/lib/finance';
 
 export type IncomeSource = Tables<'income_sources'>;
 export type IncomeSourceInsert = TablesInsert<'income_sources'>;
 export type IncomeSourceUpdate = TablesUpdate<'income_sources'>;
 
+/** The person's first earner, created as "Me" when there is none yet: every income source needs one. */
+async function findOrCreateEarner(userId: string): Promise<string> {
+  const { data: existing, error } = await supabase
+    .from('partners')
+    .select('id')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .order('created_at', { ascending: true })
+    .limit(1);
+  if (error) throw error;
+  if (existing?.[0]) return existing[0].id;
+
+  const { data: created, error: createError } = await supabase
+    .from('partners')
+    .insert({ name: 'Me', role: 'Primary', user_id: userId })
+    .select('id')
+    .single();
+  if (createError) throw createError;
+  return created.id;
+}
+
 export function useIncomes() {
   const { user } = useUserProfile();
   const queryClient = useQueryClient();
 
-  const { data: incomes = [], isLoading, error, refetch } = useQuery({
+  const { data: incomes = [], isLoading, error, isLoadingError, refetch } = useQuery({
     queryKey: ['incomes', user?.id],
     queryFn: async () => {
       console.log('[useIncomes] Fetching incomes for user:', user?.id);
@@ -33,12 +54,13 @@ export function useIncomes() {
   });
 
   const addIncome = useMutation({
-    mutationFn: async (income: Omit<IncomeSourceInsert, 'user_id'>) => {
+    mutationFn: async (income: Omit<IncomeSourceInsert, 'user_id' | 'partner_id'> & { partner_id?: string }) => {
       if (!user?.id) throw new Error('User not authenticated');
       
+      const partner_id = income.partner_id || await findOrCreateEarner(user.id);
       const { data, error } = await supabase
         .from('income_sources')
-        .insert({ ...income, user_id: user.id })
+        .insert({ ...income, partner_id, user_id: user.id })
         .select()
         .single();
       
@@ -47,6 +69,7 @@ export function useIncomes() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incomes'] });
+      queryClient.invalidateQueries({ queryKey: ['partners'] });
       toast({ title: 'Income added', description: 'Your income source has been added successfully.' });
     },
     onError: (error) => {
@@ -93,27 +116,23 @@ export function useIncomes() {
     },
   });
 
-  // Calculate totals with currency conversion
-  const totalMonthlyIncome = incomes.reduce((sum, income) => {
-    const amountInAED = convertToAED(income.amount || 0, income.currency || 'AED');
-    switch (income.frequency) {
-      case 'weekly': return sum + amountInAED * 4;
-      case 'bi-weekly': return sum + amountInAED * 2;
-      case 'monthly': return sum + amountInAED;
-      case 'quarterly': return sum + amountInAED / 3;
-      case 'annually': return sum + amountInAED / 12;
-      default: return sum + amountInAED;
-    }
-  }, 0);
+  // This month's income in AED. One-time income counts only in the month it was added.
+  const totalMonthlyIncome = incomes.reduce(
+    (sum, income) => sum + incomeInMonth({ ...income, date: income.created_at }), 0);
+
+  // Only what repeats, for planning ahead.
+  const recurringMonthlyIncome = incomes.reduce((sum, income) => sum + monthlyAmountInAED(income), 0);
 
   return {
     incomes,
     isLoading,
     error,
+    isLoadingError,
     refetch,
     addIncome,
     updateIncome,
     deleteIncome,
     totalMonthlyIncome,
+    recurringMonthlyIncome,
   };
 }

@@ -8,7 +8,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { QuickTransactionInput } from '@/components/QuickTransactionInput';
+import { QuickEntry } from '@/components/QuickEntry';
 import { QuickAssetInput } from '@/components/QuickAssetInput';
 import { QuickIncomeInput } from '@/components/QuickIncomeInput';
 import { cn } from '@/lib/utils';
@@ -76,10 +76,8 @@ export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
   }, []);
 
   const handleSuccess = useCallback(() => {
-    // Close after a short delay to show success state
-    setTimeout(() => {
-      setIsOpen(false);
-    }, 1500);
+    // Each form confirms the save itself before calling this.
+    setIsOpen(false);
   }, []);
 
   // Handler for when transaction input detects asset-like input
@@ -136,8 +134,7 @@ export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
             <TabsList className="grid w-full grid-cols-3 mb-4">
               <TabsTrigger value="transaction" className="gap-1.5 text-xs sm:text-sm">
                 <Receipt className="h-4 w-4" />
-                <span className="hidden sm:inline">Transaction</span>
-                <span className="sm:hidden">Txn</span>
+                In or out
               </TabsTrigger>
               <TabsTrigger value="asset" className="gap-1.5 text-xs sm:text-sm">
                 <Briefcase className="h-4 w-4" />
@@ -145,12 +142,12 @@ export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
               </TabsTrigger>
               <TabsTrigger value="income" className="gap-1.5 text-xs sm:text-sm">
                 <Wallet className="h-4 w-4" />
-                Income
+                Salary
               </TabsTrigger>
             </TabsList>
             
             <TabsContent value="transaction" className="max-w-md mx-auto">
-              <QuickTransactionInput onSwitchToAsset={handleSwitchToAsset} />
+              <QuickEntry onSuccess={handleSuccess} onSwitchToAsset={handleSwitchToAsset} />
             </TabsContent>
             
             <TabsContent value="asset" className="max-w-md mx-auto">

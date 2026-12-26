@@ -2,6 +2,7 @@ import { useEffect, useRef, useCallback } from 'react';
 import { toast } from '@/hooks/use-toast';
 import { Budget, Expense } from '@/lib/expenseData';
 import { formatCurrency } from '@/lib/portfolioData';
+import { convertToAED } from '@/lib/currencyUtils';
 
 export interface BudgetAlert {
   id: string;
@@ -33,7 +34,7 @@ export function useBudgetAlerts({ budgets, expenses, onAlertTriggered }: UseBudg
       return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
     })
     .reduce((acc, e) => {
-      acc[e.category] = (acc[e.category] || 0) + e.amount;
+      acc[e.category] = (acc[e.category] || 0) + convertToAED(e.amount, e.currency);
       return acc;
     }, {} as Record<string, number>);
 
@@ -43,7 +44,7 @@ export function useBudgetAlerts({ budgets, expenses, onAlertTriggered }: UseBudg
     
     budgets.forEach(budget => {
       const spent = monthlySpending[budget.category] || 0;
-      const percentage = (spent / budget.limit) * 100;
+      const percentage = budget.limit > 0 ? (spent / budget.limit) * 100 : spent > 0 ? 100 : 0;
       
       thresholds.forEach(threshold => {
         const alertKey = `${budget.category}-${threshold}-${currentMonth}-${currentYear}`;
@@ -105,7 +106,7 @@ export function useBudgetAlerts({ budgets, expenses, onAlertTriggered }: UseBudg
   const getBudgetStatuses = useCallback(() => {
     return budgets.map(budget => {
       const spent = monthlySpending[budget.category] || 0;
-      const percentage = (spent / budget.limit) * 100;
+      const percentage = budget.limit > 0 ? (spent / budget.limit) * 100 : spent > 0 ? 100 : 0;
       
       let status: 'safe' | 'warning' | 'critical' | 'exceeded' = 'safe';
       if (percentage >= 100) status = 'exceeded';

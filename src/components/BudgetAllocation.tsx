@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Slider } from '@/components/ui/slider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -8,73 +9,69 @@ import { PieChart, Wallet, Save, RotateCcw, Plus } from 'lucide-react';
 import { Budget, EXPENSE_CATEGORIES, getCategoryColor } from '@/lib/expenseData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
+import { FormError } from '@/components/FormError';
 
 interface BudgetAllocationProps {
   monthlyIncome: number;
   budgets: Budget[];
-  onUpdateBudgets: (budgets: Budget[]) => void;
-  onAddBudget: (budget: Omit<Budget, 'id'>) => void;
+  onUpdateBudgets: (budgets: Budget[]) => Promise<void>;
+  onAddBudget: (budget: Omit<Budget, 'id'>) => Promise<void>;
 }
 
 export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAddBudget }: BudgetAllocationProps) {
   const { formatAmount } = useFormattedCurrency();
-  const [allocations, setAllocations] = useState<Record<string, number>>(() => {
-    const initial: Record<string, number> = {};
-    budgets.forEach(b => {
-      initial[b.category] = b.limit;
-    });
-    return initial;
-  });
+  // Only the sliders that were moved and not saved yet; everything else shows its saved limit.
+  const [changes, setChanges] = useState<Record<string, number>>({});
+  const [saving, setSaving] = useState(false);
   
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [newCategory, setNewCategory] = useState('');
   const [newLimit, setNewLimit] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const { markBudgetCreated } = useOnboardingProgress();
   
-  const totalAllocated = Object.values(allocations).reduce((sum, val) => sum + val, 0);
+  const allocationFor = (budget: Budget) => changes[budget.id] ?? budget.limit;
+  const totalAllocated = budgets.reduce((sum, budget) => sum + allocationFor(budget), 0);
+  const hasIncome = monthlyIncome > 0;
   const unallocated = monthlyIncome - totalAllocated;
-  const allocationPercentage = (totalAllocated / monthlyIncome) * 100;
+  /** Share of income, or null while no income is known */
+  const shareOfIncome = (amount: number) => (hasIncome ? (amount / monthlyIncome) * 100 : null);
+  const allocationPercentage = shareOfIncome(totalAllocated);
   
-  const handleSliderChange = (category: string, value: number[]) => {
-    setAllocations(prev => ({
-      ...prev,
-      [category]: value[0],
-    }));
+  const handleSliderChange = (id: string, value: number[]) => {
+    setChanges(prev => ({ ...prev, [id]: value[0] }));
   };
   
-  const handleSaveAllocations = () => {
-    const updatedBudgets = budgets.map(budget => ({
-      ...budget,
-      limit: allocations[budget.category] || budget.limit,
-    }));
-    onUpdateBudgets(updatedBudgets);
+  const handleSaveAllocations = async () => {
+    setSaving(true);
+    try {
+      await onUpdateBudgets(budgets.map(budget => ({ ...budget, limit: allocationFor(budget) })));
+      setChanges({});
+    } catch {
+      // The page already shows an error message; keep the unsaved changes.
+    } finally {
+      setSaving(false);
+    }
   };
   
-  const handleResetAllocations = () => {
-    const initial: Record<string, number> = {};
-    budgets.forEach(b => {
-      initial[b.category] = b.limit;
-    });
-    setAllocations(initial);
-  };
-  
-  const handleAddCategory = () => {
-    if (!newCategory || !newLimit) return;
+  const handleAddCategory = async () => {
+    const limit = Number(newLimit);
+    if (!newCategory) return setError('Choose a category.');
+    if (!(limit > 0)) return setError('Enter a monthly limit above zero.');
+    setError(null);
+    setSaving(true);
     
-    onAddBudget({
-      category: newCategory,
-      limit: parseFloat(newLimit),
-      currency: 'AED',
-      period: 'monthly',
-    });
+    try {
+      await onAddBudget({ category: newCategory, limit, currency: 'AED', period: 'monthly' });
+    } catch {
+      // The page already shows an error message; keep what was typed.
+      return;
+    } finally {
+      setSaving(false);
+    }
     
     // Track onboarding progress
     markBudgetCreated();
-    
-    setAllocations(prev => ({
-      ...prev,
-      [newCategory]: parseFloat(newLimit),
-    }));
     
     setNewCategory('');
     setNewLimit('');
@@ -98,11 +95,11 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
           </div>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" onClick={handleResetAllocations}>
+          <Button variant="outline" size="sm" onClick={() => setChanges({})}>
             <RotateCcw className="w-4 h-4 mr-2" />
             Reset
           </Button>
-          <Button size="sm" onClick={handleSaveAllocations}>
+          <Button size="sm" onClick={handleSaveAllocations} disabled={saving}>
             <Save className="w-4 h-4 mr-2" />
             Save
           </Button>
@@ -113,7 +110,11 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
       <div className="grid grid-cols-3 gap-4 mb-6 p-4 rounded-lg bg-muted/50">
         <div className="text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Monthly Income</p>
-          <p className="text-lg font-bold font-mono">{formatAmount(monthlyIncome)}</p>
+          {hasIncome ? (
+            <p className="text-lg font-bold font-mono">{formatAmount(monthlyIncome)}</p>
+          ) : (
+            <Link to="/income" className="text-sm font-medium text-primary hover:underline underline-offset-4">Add income</Link>
+          )}
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Allocated</p>
@@ -121,8 +122,8 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
         </div>
         <div className="text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Unallocated</p>
-          <p className={`text-lg font-bold font-mono ${unallocated < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
-            {formatAmount(unallocated)}
+          <p className={`text-lg font-bold font-mono ${!hasIncome ? '' : unallocated < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
+            {hasIncome ? formatAmount(unallocated) : '–'}
           </p>
         </div>
       </div>
@@ -131,16 +132,20 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
       <div className="mb-6">
         <div className="flex justify-between text-sm mb-2">
           <span className="text-muted-foreground">Budget Allocation</span>
-          <span className={`font-mono ${allocationPercentage > 100 ? 'text-destructive' : ''}`}>
-            {allocationPercentage.toFixed(0)}%
-          </span>
+          {allocationPercentage === null ? (
+            <span className="text-muted-foreground">Add income to see this</span>
+          ) : (
+            <span className={`font-mono ${allocationPercentage > 100 ? 'text-destructive' : ''}`}>
+              {allocationPercentage.toFixed(0)}%
+            </span>
+          )}
         </div>
         <div className="h-3 bg-muted rounded-full overflow-hidden flex">
-          {budgets.map((budget, index) => {
-            const width = (allocations[budget.category] || 0) / monthlyIncome * 100;
+          {budgets.map(budget => {
+            const width = shareOfIncome(allocationFor(budget)) ?? 0;
             return (
               <div
-                key={budget.category}
+                key={budget.id}
                 className="h-full transition-all duration-300"
                 style={{
                   width: `${width}%`,
@@ -155,8 +160,8 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
       {/* Category Sliders */}
       <div className="space-y-6 max-h-[400px] overflow-y-auto pr-2">
         {budgets.map(budget => {
-          const allocation = allocations[budget.category] || 0;
-          const percentage = (allocation / monthlyIncome) * 100;
+          const allocation = allocationFor(budget);
+          const percentage = shareOfIncome(allocation);
           const color = getCategoryColor(budget.category);
           
           return (
@@ -171,15 +176,18 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
                 </div>
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-mono">{formatAmount(allocation)}</span>
-                  <span className="text-xs text-muted-foreground">({percentage.toFixed(0)}%)</span>
+                  {percentage !== null && (
+                    <span className="text-xs text-muted-foreground">({percentage.toFixed(0)}%)</span>
+                  )}
                 </div>
               </div>
               <Slider
                 value={[allocation]}
                 min={0}
-                max={monthlyIncome * 0.5}
+                max={Math.ceil(Math.max(monthlyIncome * 0.5, budget.limit * 2, 1000) / 100) * 100}
+                aria-label={`${budget.category} monthly limit`}
                 step={100}
-                onValueChange={(value) => handleSliderChange(budget.category, value)}
+                onValueChange={(value) => handleSliderChange(budget.id, value)}
                 className="cursor-pointer"
               />
             </div>
@@ -224,7 +232,8 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
                   className="font-mono"
                 />
               </div>
-              <Button onClick={handleAddCategory} className="w-full">
+              <FormError message={error} />
+              <Button onClick={handleAddCategory} className="w-full" disabled={saving}>
                 Add to Budget
               </Button>
             </div>

@@ -10,7 +10,34 @@ export type TransactionUpdate = TablesUpdate<'transactions'>;
 
 interface UseTransactionsOptions {
   type?: 'income' | 'expense';
+  /** Only the latest few. Leave out for anything that adds up amounts. */
   limit?: number;
+}
+
+/** The database returns at most this many rows per request. */
+const PAGE_SIZE = 1000;
+
+/** Newest first. Without a limit, keeps asking until every transaction is loaded. */
+export async function fetchTransactions({ type, limit }: UseTransactionsOptions = {}): Promise<Transaction[]> {
+  const rows: Transaction[] = [];
+  for (;;) {
+    const size = limit ? Math.min(PAGE_SIZE, limit - rows.length) : PAGE_SIZE;
+    let query = supabase
+      .from('transactions')
+      .select('*')
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(rows.length, rows.length + size - 1);
+
+    if (type) query = query.eq('type', type);
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    rows.push(...(data as Transaction[]));
+    if (data.length < size || (limit && rows.length >= limit)) return rows;
+  }
 }
 
 export function useTransactions(options: UseTransactionsOptions = {}) {
@@ -18,32 +45,9 @@ export function useTransactions(options: UseTransactionsOptions = {}) {
   const queryClient = useQueryClient();
   const { type, limit } = options;
 
-  const { data: transactions = [], isLoading, error, refetch } = useQuery({
+  const { data: transactions = [], isLoading, error, isLoadingError, refetch } = useQuery({
     queryKey: ['transactions', user?.id, type, limit],
-    queryFn: async () => {
-      console.log('[useTransactions] Fetching transactions for user:', user?.id, { type, limit });
-      let query = supabase
-        .from('transactions')
-        .select('*')
-        .order('transaction_date', { ascending: false });
-      
-      if (type) {
-        query = query.eq('type', type);
-      }
-      
-      if (limit) {
-        query = query.limit(limit);
-      }
-      
-      const { data, error } = await query;
-      
-      if (error) {
-        console.error('[useTransactions] Fetch error:', error);
-        throw error;
-      }
-      console.log('[useTransactions] Fetched:', data?.length, 'transactions');
-      return data as Transaction[];
-    },
+    queryFn: () => fetchTransactions({ type, limit }),
     enabled: !!user?.id,
   });
 
@@ -118,6 +122,7 @@ export function useTransactions(options: UseTransactionsOptions = {}) {
     transactions,
     isLoading,
     error,
+    isLoadingError,
     refetch,
     addTransaction,
     updateTransaction,

@@ -34,6 +34,7 @@ import { ExpenseFormContent } from '@/components/ExpenseFormContent';
 import { QuickSplitExpenseInput } from '@/components/QuickSplitExpenseInput';
 import { ParsedSplitExpense } from '@/hooks/useSplitExpenseParser';
 import { useSwipeableTabs } from '@/hooks/useSwipeableTabs';
+import { localToday, localDate } from '@/lib/finance';
 
 const TAB_VALUES = ['balances', 'expenses', 'settlements', 'members'] as const;
 type TabValue = typeof TAB_VALUES[number];
@@ -88,7 +89,7 @@ export default function SplitGroupDetail() {
     description: '',
     amount: '',
     splitType: 'equal' as 'equal' | 'percentage' | 'custom',
-    expenseDate: new Date().toISOString().split('T')[0],
+    expenseDate: localToday(),
     notes: '',
   });
   const [payerEntries, setPayerEntries] = useState<PayerFormEntry[]>([]);
@@ -97,7 +98,7 @@ export default function SplitGroupDetail() {
     fromMemberId: '',
     toMemberId: '',
     amount: '',
-    settlementDate: new Date().toISOString().split('T')[0],
+    settlementDate: localToday(),
   });
   const [groupSettings, setGroupSettings] = useState({
     name: '',
@@ -231,7 +232,10 @@ export default function SplitGroupDetail() {
   };
 
   const handleAddExpense = async () => {
-    if (!newExpense.description.trim() || !newExpense.amount) return;
+    if (!newExpense.description.trim() || !(Number(newExpense.amount) > 0)) {
+      toast({ title: 'Almost there', description: 'Say what it was for and enter an amount above zero.', variant: 'destructive' });
+      return;
+    }
     
     if (!validatePayers()) return;
     if (newExpense.splitType !== 'equal' && !validateSplits()) return;
@@ -274,7 +278,7 @@ export default function SplitGroupDetail() {
       notes: newExpense.notes || undefined,
     });
     setIsAddExpenseOpen(false);
-    setNewExpense({ description: '', amount: '', splitType: 'equal', expenseDate: new Date().toISOString().split('T')[0], notes: '' });
+    setNewExpense({ description: '', amount: '', splitType: 'equal', expenseDate: localToday(), notes: '' });
   };
 
   const handleEditExpense = async () => {
@@ -323,7 +327,7 @@ export default function SplitGroupDetail() {
     });
     setIsEditExpenseOpen(false);
     setEditingExpense(null);
-    setNewExpense({ description: '', amount: '', splitType: 'equal', expenseDate: new Date().toISOString().split('T')[0], notes: '' });
+    setNewExpense({ description: '', amount: '', splitType: 'equal', expenseDate: localToday(), notes: '' });
   };
 
   const openEditExpense = (expense: ExpenseGroupExpense) => {
@@ -339,7 +343,10 @@ export default function SplitGroupDetail() {
   };
 
   const handleSettle = async () => {
-    if (!settlement.fromMemberId || !settlement.toMemberId || !settlement.amount) return;
+    if (!settlement.fromMemberId || !settlement.toMemberId || !(Number(settlement.amount) > 0)) {
+      toast({ title: 'Almost there', description: 'Choose who paid whom and enter an amount above zero.', variant: 'destructive' });
+      return;
+    }
     await settleUp.mutateAsync({
       fromMemberId: settlement.fromMemberId,
       toMemberId: settlement.toMemberId,
@@ -347,7 +354,7 @@ export default function SplitGroupDetail() {
       settlementDate: settlement.settlementDate,
     });
     setIsSettleOpen(false);
-    setSettlement({ fromMemberId: '', toMemberId: '', amount: '', settlementDate: new Date().toISOString().split('T')[0] });
+    setSettlement({ fromMemberId: '', toMemberId: '', amount: '', settlementDate: localToday() });
   };
 
   const handleUpdateSettings = async () => {
@@ -464,7 +471,7 @@ export default function SplitGroupDetail() {
     });
     setIsEditSettlementOpen(false);
     setEditingSettlement(null);
-    setSettlement({ fromMemberId: '', toMemberId: '', amount: '', settlementDate: new Date().toISOString().split('T')[0] });
+    setSettlement({ fromMemberId: '', toMemberId: '', amount: '', settlementDate: localToday() });
   };
 
   const clearExpenseFilters = () => {
@@ -827,7 +834,7 @@ export default function SplitGroupDetail() {
                           amount: data.amount,
                           splitType: data.splitType,
                           notes: data.notes,
-                          expenseDate: new Date().toISOString().split('T')[0],
+                          expenseDate: localToday(),
                           customSplits,
                           payers: [{ memberId: data.paidByMemberId, amount: data.amount }]
                         });
@@ -843,7 +850,7 @@ export default function SplitGroupDetail() {
                         description: parsed.description,
                         amount: parsed.amount.toString(),
                         splitType: parsed.split_type,
-                        expenseDate: new Date().toISOString().split('T')[0],
+                        expenseDate: localToday(),
                         notes: parsed.notes || '',
                       });
                       
@@ -871,7 +878,7 @@ export default function SplitGroupDetail() {
             setIsEditExpenseOpen(open);
             if (!open) {
               setEditingExpense(null);
-              setNewExpense({ description: '', amount: '', splitType: 'equal', expenseDate: new Date().toISOString().split('T')[0], notes: '' });
+              setNewExpense({ description: '', amount: '', splitType: 'equal', expenseDate: localToday(), notes: '' });
             }
           }}>
             <DialogContent className="max-h-[90vh] overflow-y-auto">
@@ -954,7 +961,7 @@ export default function SplitGroupDetail() {
                       <Calendar
                         mode="single"
                         selected={settlement.settlementDate ? new Date(settlement.settlementDate) : undefined}
-                        onSelect={(date) => setSettlement({ ...settlement, settlementDate: date ? date.toISOString().split('T')[0] : '' })}
+                        onSelect={(date) => setSettlement({ ...settlement, settlementDate: date ? localDate(date) : '' })}
                         initialFocus
                         className="p-3 pointer-events-auto"
                       />
@@ -973,7 +980,7 @@ export default function SplitGroupDetail() {
             setIsEditSettlementOpen(open);
             if (!open) {
               setEditingSettlement(null);
-              setSettlement({ fromMemberId: '', toMemberId: '', amount: '', settlementDate: new Date().toISOString().split('T')[0] });
+              setSettlement({ fromMemberId: '', toMemberId: '', amount: '', settlementDate: localToday() });
             }
           }}>
             <DialogContent>
@@ -1046,7 +1053,7 @@ export default function SplitGroupDetail() {
                       <Calendar
                         mode="single"
                         selected={settlement.settlementDate ? new Date(settlement.settlementDate) : undefined}
-                        onSelect={(date) => setSettlement({ ...settlement, settlementDate: date ? date.toISOString().split('T')[0] : '' })}
+                        onSelect={(date) => setSettlement({ ...settlement, settlementDate: date ? localDate(date) : '' })}
                         initialFocus
                         className="p-3 pointer-events-auto"
                       />
@@ -1199,7 +1206,7 @@ export default function SplitGroupDetail() {
                                     fromMemberId: suggestion.fromMemberId,
                                     toMemberId: suggestion.toMemberId,
                                     amount: suggestion.amount.toString(),
-                                    settlementDate: new Date().toISOString().split('T')[0],
+                                    settlementDate: localToday(),
                                   });
                                   setIsSettleOpen(true);
                                 }}
@@ -1237,7 +1244,7 @@ export default function SplitGroupDetail() {
                     amount: data.amount,
                     splitType: data.splitType,
                     notes: data.notes,
-                    expenseDate: new Date().toISOString().split('T')[0],
+                    expenseDate: localToday(),
                     customSplits,
                     payers: [{ memberId: data.paidByMemberId, amount: data.amount }]
                   });
@@ -1252,7 +1259,7 @@ export default function SplitGroupDetail() {
                   description: parsed.description,
                   amount: parsed.amount.toString(),
                   splitType: parsed.split_type,
-                  expenseDate: new Date().toISOString().split('T')[0],
+                  expenseDate: localToday(),
                   notes: parsed.notes || '',
                 });
                 
