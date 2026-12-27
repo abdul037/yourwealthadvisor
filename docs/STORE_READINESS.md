@@ -102,8 +102,8 @@ Emails go through Resend and need `RESEND_API_KEY`, plus `EMAIL_FROM` and `PUBLI
 Without a key the app says the feature isn't set up; it no longer reports success.
 
 ### Daily limits per person
-Each AI request and invite email is counted before it is made (`supabase/functions/_shared/limits.ts`,
-migration `20261227085505`). The limits are rows in the `usage_limits` table: change `daily_limit`
+Each AI request, invite email and reply email is counted before it is made
+(`supabase/functions/_shared/limits.ts`, migrations `20261227085505` and `20261227175217`). The limits are rows in the `usage_limits` table: change `daily_limit`
 in the Supabase Table Editor and it applies at once; 0 turns the feature off. The count restarts at
 midnight UAE time. Calls that fail because the AI or email service is down are not counted.
 
@@ -113,10 +113,12 @@ midnight UAE time. Calls that fail because the AI or email service is down are n
 | `ai_chat` | 40 | questions to Nayla, including her tips during setup |
 | `ai_insights` | 10 | AI insights, challenge suggestions |
 | `invite_email` | 20 | group and friend invites |
+| `reply_email` | 20 | emails to the author of a Social post, counted for the person who replies |
 
 These cap one account, not the total: also set a monthly spend limit in the Claude Console.
-Emails about replies in Social have no limit yet.
-Deploy the migration before the functions: without it, AI and invites refuse every request.
+Past the reply limit the reply still posts and the author still sees it in the app; only the email is
+left out. Deploy the migrations before the functions: without them, AI and invites refuse every request
+and reply emails are not sent.
 
 ## Needs you (accounts, credentials, decisions)
 

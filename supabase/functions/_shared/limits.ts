@@ -6,7 +6,7 @@
 
 import { getAdminClient } from './guard.ts';
 
-export type Allowance = 'ai_entry' | 'ai_chat' | 'ai_insights' | 'invite_email';
+export type Allowance = 'ai_entry' | 'ai_chat' | 'ai_insights' | 'invite_email' | 'reply_email';
 
 /** Counts one use. False when this person has reached today's limit. */
 export async function takeFromAllowance(userId: string, kind: Allowance): Promise<boolean> {

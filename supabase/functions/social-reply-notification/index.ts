@@ -1,5 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { escapeHtml } from '../_shared/email.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -195,7 +196,8 @@ Deno.serve(async (req) => {
     if (resendApiKey) {
       const { data: recipientUser } = await supabase.auth.admin.getUserById(post.author_id);
       const recipientEmail = recipientUser?.user?.email;
-      if (recipientEmail) {
+      // Past the daily limit the author still gets the notification in the app, just no email.
+      if (recipientEmail && (await takeFromAllowance(user.id, 'reply_email'))) {
         const recipientName = recipientUser?.user?.user_metadata?.full_name || 'there';
         const html = buildReplyEmail({
           recipientName,
@@ -203,13 +205,18 @@ Deno.serve(async (req) => {
           snippet,
           actionUrl: `${Deno.env.get('PUBLIC_SITE_URL') || 'https://tharwanet.com'}${actionUrl}`,
         });
-        await sendEmail({
-          apiKey: resendApiKey,
-          from: emailFrom,
-          to: recipientEmail,
-          subject: 'New reply on your post',
-          html,
-        });
+        try {
+          await sendEmail({
+            apiKey: resendApiKey,
+            from: emailFrom,
+            to: recipientEmail,
+            subject: 'New reply on your post',
+            html,
+          });
+        } catch (error) {
+          await returnToAllowance(user.id, 'reply_email');
+          throw error;
+        }
       }
     }
 
