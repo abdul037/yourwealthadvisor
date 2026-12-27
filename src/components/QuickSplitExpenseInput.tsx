@@ -7,6 +7,8 @@ import { Sparkles, Mic, MicOff, Send, Check, Pencil, X, Loader2 } from 'lucide-r
 import { useSplitExpenseParser, ParsedSplitExpense } from '@/hooks/useSplitExpenseParser';
 import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { cn } from '@/lib/utils';
+import { localToday } from '@/lib/finance';
+import { format, parseISO } from 'date-fns';
 
 interface ExpenseGroupMember {
   id: string;
@@ -24,6 +26,7 @@ interface QuickSplitExpenseInputProps {
     paidByMemberId: string;
     splitType: 'equal' | 'percentage' | 'custom';
     notes?: string;
+    expenseDate: string;
   }) => void;
   onEditExpense: (data: ParsedSplitExpense, paidByMemberId: string | null) => void;
 }
@@ -90,7 +93,8 @@ export function QuickSplitExpenseInput({
       amount: result.amount,
       paidByMemberId,
       splitType: result.split_type,
-      notes: result.notes || undefined
+      notes: result.notes || undefined,
+      expenseDate: result.date || localToday()
     });
 
     setShowSuccess(true);
@@ -167,6 +171,10 @@ export function QuickSplitExpenseInput({
               <span className="text-muted-foreground">Split:</span>
               <Badge variant="outline" className="capitalize">{result.split_type}</Badge>
             </div>
+            <div>
+              <span className="text-muted-foreground">Date:</span>
+              <p className="font-medium">{format(parseISO(result.date || localToday()), 'PPP')}</p>
+            </div>
           </div>
           
           {result.notes && (
@@ -176,7 +184,7 @@ export function QuickSplitExpenseInput({
             </div>
           )}
 
-          <div className="flex gap-2 pt-2">
+          <div className="flex flex-wrap gap-2 pt-2">
             <Button variant="outline" size="sm" onClick={handleCancel}>
               <X className="h-3.5 w-3.5 mr-1" />
               Cancel

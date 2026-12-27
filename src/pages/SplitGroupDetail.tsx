@@ -834,7 +834,7 @@ export default function SplitGroupDetail() {
                           amount: data.amount,
                           splitType: data.splitType,
                           notes: data.notes,
-                          expenseDate: localToday(),
+                          expenseDate: data.expenseDate,
                           customSplits,
                           payers: [{ memberId: data.paidByMemberId, amount: data.amount }]
                         });
@@ -850,7 +850,7 @@ export default function SplitGroupDetail() {
                         description: parsed.description,
                         amount: parsed.amount.toString(),
                         splitType: parsed.split_type,
-                        expenseDate: localToday(),
+                        expenseDate: parsed.date || localToday(),
                         notes: parsed.notes || '',
                       });
                       
@@ -1244,7 +1244,7 @@ export default function SplitGroupDetail() {
                     amount: data.amount,
                     splitType: data.splitType,
                     notes: data.notes,
-                    expenseDate: localToday(),
+                    expenseDate: data.expenseDate,
                     customSplits,
                     payers: [{ memberId: data.paidByMemberId, amount: data.amount }]
                   });
@@ -1259,7 +1259,7 @@ export default function SplitGroupDetail() {
                   description: parsed.description,
                   amount: parsed.amount.toString(),
                   splitType: parsed.split_type,
-                  expenseDate: localToday(),
+                  expenseDate: parsed.date || localToday(),
                   notes: parsed.notes || '',
                 });
                 
@@ -1271,6 +1271,7 @@ export default function SplitGroupDetail() {
                 }));
                 setPayerEntries(newPayers);
                 
+                setExpenseInputMode('manual');
                 setIsAddExpenseOpen(true);
               }}
             />

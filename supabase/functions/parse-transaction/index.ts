@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { readJson, requireUser } from '../_shared/guard.ts';
 import { aiErrorResponse, askForJson } from '../_shared/ai.ts';
+import { cleanDate, DATE_PROPERTY, dateRules, resolveToday } from '../_shared/dates.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -49,8 +50,9 @@ const TRANSACTION_SCHEMA = {
       type: "string",
       description: "Brief description extracted from the input (e.g., merchant name, purpose, asset name)",
     },
+    date: DATE_PROPERTY,
   },
-  required: ["type", "amount", "currency", "category", "description"],
+  required: ["type", "amount", "currency", "category", "description", "date"],
   additionalProperties: false,
 };
 
@@ -64,7 +66,7 @@ serve(async (req) => {
   if (auth.error) return auth.error;
 
   try {
-    const body = await readJson<{ text?: unknown }>(req, 8 * 1024);
+    const body = await readJson<{ text?: unknown; today?: unknown }>(req, 8 * 1024);
     if (body instanceof Response) return body;
     const { text } = body;
 
@@ -75,16 +77,17 @@ serve(async (req) => {
       );
     }
 
-    const parsed = await askForJson({
+    const today = resolveToday(body.today);
+    const parsed = await askForJson<Record<string, unknown>>({
       userId: auth.user.id,
       allowance: 'ai_entry',
-      system: SYSTEM_PROMPT,
+      system: `${SYSTEM_PROMPT}\n\n${dateRules(today)}`,
       prompt: `Parse this transaction: "${text}"`,
       schema: TRANSACTION_SCHEMA,
     });
 
     return new Response(
-      JSON.stringify({ success: true, transaction: parsed }),
+      JSON.stringify({ success: true, transaction: { ...parsed, date: cleanDate(parsed.date, today) } }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {

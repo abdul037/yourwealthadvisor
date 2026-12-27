@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getFunctionErrorMessage } from '@/lib/functionError';
+import { localToday } from '@/lib/finance';
 
 export interface ParsedSplitExpense {
   description: string;
@@ -8,6 +9,8 @@ export interface ParsedSplitExpense {
   paid_by: string | null;
   split_type: 'equal' | 'percentage' | 'custom';
   notes: string | null;
+  /** yyyy-MM-dd, when the text says when it happened. */
+  date?: string | null;
 }
 
 interface UseSplitExpenseParserReturn {
@@ -39,7 +42,7 @@ export function useSplitExpenseParser(
 
     try {
       const { data, error: invokeError } = await supabase.functions.invoke('parse-split-expense', {
-        body: { text, memberNames, currency, currentUserName }
+        body: { text, memberNames, currency, currentUserName, today: localToday() }
       });
 
       if (invokeError) {

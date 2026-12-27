@@ -14,7 +14,7 @@ import { useVoiceInput } from '@/hooks/useVoiceInput';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
 import { toast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { format } from 'date-fns';
+import { format, parseISO } from 'date-fns';
 import {
   Tooltip,
   TooltipContent,
@@ -132,8 +132,8 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
       const detectedAssetKeyword = ASSET_KEYWORDS.some(kw => lowerInput.includes(kw));
       // Only suggest asset tab for expenses that look like holdings (gold, stocks, etc.)
       setMightBeAsset(detectedAssetKeyword && parsed.type === 'expense');
-      // Reset date to today for new preview
-      setTransactionDate(new Date());
+      // The day the text mentions ('yesterday'), otherwise today
+      setTransactionDate(parsed.date ? parseISO(parsed.date) : new Date());
       setIsRecurring(false);
       setNotes('');
     }
@@ -305,6 +305,7 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
               <Calendar
                 mode="single"
                 selected={transactionDate}
+                defaultMonth={transactionDate}
                 onSelect={(date) => date && setTransactionDate(date)}
                 initialFocus
               />

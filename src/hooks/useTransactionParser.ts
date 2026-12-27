@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { getFunctionErrorMessage } from '@/lib/functionError';
+import { localToday } from '@/lib/finance';
 
 export interface ParsedTransaction {
   type: 'income' | 'expense';
@@ -8,6 +9,8 @@ export interface ParsedTransaction {
   currency: string;
   category: string;
   description: string;
+  /** yyyy-MM-dd, when the text says when it happened. */
+  date?: string | null;
 }
 
 interface UseTransactionParserReturn {
@@ -31,7 +34,7 @@ export function useTransactionParser(): UseTransactionParserReturn {
 
     try {
       const { data, error: fnError } = await supabase.functions.invoke('parse-transaction', {
-        body: { text: text.trim() }
+        body: { text: text.trim(), today: localToday() }
       });
 
       if (fnError) {
