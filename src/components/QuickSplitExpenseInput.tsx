@@ -193,7 +193,7 @@ export function QuickSplitExpenseInput({
               <Pencil className="h-3.5 w-3.5 mr-1" />
               Edit Details
             </Button>
-            <Button size="sm" onClick={handleConfirm} className="ml-auto">
+            <Button size="sm" onClick={handleConfirm} className="sm:ml-auto">
               <Check className="h-3.5 w-3.5 mr-1" />
               Add Expense
             </Button>
