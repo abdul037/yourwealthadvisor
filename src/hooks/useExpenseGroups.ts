@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { getFunctionErrorMessage } from '@/lib/functionError';
 import { toast } from '@/hooks/use-toast';
 import { localToday } from '@/lib/finance';
+import { getCurrentUser } from '@/lib/session';
 
 export interface ExpenseGroup {
   id: string;
@@ -111,7 +112,7 @@ export function useExpenseGroups() {
 
   const createGroup = useMutation({
     mutationFn: async (group: { name: string; description?: string; category?: string; currency?: string }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { data: profile } = await supabase
@@ -343,7 +344,7 @@ export function useExpenseGroup(groupId: string | undefined) {
   const { data: currentUser } = useQuery({
     queryKey: ['current-user'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       return user;
     },
   });
@@ -642,7 +643,7 @@ export function useExpenseGroup(groupId: string | undefined) {
     mutationFn: async ({ fromMemberId, toMemberId, amount, settlementDate }: { fromMemberId: string; toMemberId: string; amount: number; settlementDate?: string }) => {
       if (!groupId || !group) throw new Error('No group ID');
       
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const fromMember = members.find(m => m.id === fromMemberId);

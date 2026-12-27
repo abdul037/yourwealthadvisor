@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { toast } from '@/hooks/use-toast';
+import { signOut } from '@/lib/session';
 
 const CONFIRM_WORD = 'DELETE';
 
@@ -57,7 +58,7 @@ export function DeleteAccount() {
       }
 
       // The account no longer exists; clear the local session and leave the app.
-      await supabase.auth.signOut().catch(() => undefined);
+      await signOut();
       toast({
         title: 'Account deleted',
         description: 'Your account and data have been removed.',

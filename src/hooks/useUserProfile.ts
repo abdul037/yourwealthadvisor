@@ -2,6 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { Tables } from '@/integrations/supabase/types';
+import { getCurrentUser } from '@/lib/session';
 
 export type Profile = Tables<'profiles'>;
 
@@ -37,7 +38,7 @@ const loadProfile = async (userId: string) => {
     console.error('Error fetching profile:', error);
   } else if (!profile) {
     // Profile row missing (trigger race or first OAuth login) — create it now.
-    const { data: { user: authUser } } = await supabase.auth.getUser();
+    const authUser = await getCurrentUser();
     const { data: created } = await supabase
       .from('profiles')
       .upsert({

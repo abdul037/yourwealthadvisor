@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { getCurrentUser } from '@/lib/session';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -52,7 +53,7 @@ export function useChallengeLeaderboard(challengeId: string | null) {
   const { data: currentUser } = useQuery({
     queryKey: ['current-user'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       return user;
     },
   });

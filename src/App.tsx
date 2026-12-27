@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { CurrencyProvider } from "@/components/CurrencyConverter";
@@ -37,6 +37,8 @@ import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import { NativeAppBridge } from "@/components/NativeAppBridge";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useMoveOldVacationPlans } from '@/hooks/useVacationPlans';
+import { clearPrivateDataOnSignOut, queryClient } from '@/lib/session';
 
 // Protected route wrapper — redirects unauthenticated users to welcome,
 // and funnels new users through /onboarding before reaching the app.
@@ -70,7 +72,12 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
-const queryClient = new QueryClient();
+clearPrivateDataOnSignOut();
+
+function MoveOldVacationPlans() {
+  useMoveOldVacationPlans();
+  return null;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -81,6 +88,7 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <NativeAppBridge />
+            <MoveOldVacationPlans />
             <Routes>
               {/* Public pages without layout */}
               <Route path="/welcome" element={<Welcome />} />

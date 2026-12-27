@@ -15,6 +15,8 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
+import { preferencesWithoutVacationPlans } from '@/hooks/useVacationPlans';
 
 interface ClearProgress {
   step: string;
@@ -45,7 +47,7 @@ export function ClearDemoData() {
     setIsComplete(false);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       // 1. Clear transactions
@@ -106,11 +108,12 @@ export function ClearDemoData() {
             bank_connected: false,
           },
           onboarding_completed: false,
+          preferences: preferencesWithoutVacationPlans(),
         })
         .eq('id', user.id);
       updateProgress('Resetting progress', 100, true);
 
-      // Clear localStorage vacation data
+      // Clear what is kept on this device
       localStorage.removeItem('tharwa-vacation-plans');
       localStorage.removeItem('tharwa-checklist-dismissed');
 

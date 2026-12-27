@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { format, subDays, subMonths } from 'date-fns';
+import { getCurrentUser } from '@/lib/session';
 
 interface SeedProgress {
   step: string;
@@ -104,7 +105,7 @@ export function DemoDataSeeder() {
     setIsComplete(false);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       // 1. Create a partner for income sources

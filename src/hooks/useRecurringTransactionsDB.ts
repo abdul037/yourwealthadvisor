@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { localDate, localToday, monthlyAmountInAED } from '@/lib/finance';
+import { getCurrentUser } from '@/lib/session';
 
 export interface RecurringTransaction {
   id: string;
@@ -52,7 +53,7 @@ export function useRecurringTransactionsDB() {
 
   const fetchTransactions = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         setTransactions([]);
         setLoading(false);
@@ -86,7 +87,7 @@ export function useRecurringTransactionsDB() {
 
   const addTransaction = async (transaction: CreateRecurringTransaction) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         toast({
           title: "Error",
@@ -191,7 +192,7 @@ export function useRecurringTransactionsDB() {
 
   const generateTransaction = async (recurringId: string) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return;
 
       const recurring = transactions.find(t => t.id === recurringId);

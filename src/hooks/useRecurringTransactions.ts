@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
 
 export interface RecurringTransaction {
   id: string;
@@ -34,7 +35,7 @@ export function useRecurringTransactions() {
 
   const fetchRecurringTransactions = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         setRecurringTransactions([]);
         setLoading(false);
@@ -63,7 +64,7 @@ export function useRecurringTransactions() {
 
   const addRecurringTransaction = async (transaction: RecurringTransactionInsert) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { data, error } = await supabase

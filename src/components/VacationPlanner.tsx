@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,24 +22,8 @@ import {
 } from 'lucide-react';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { format, differenceInDays, differenceInMonths } from 'date-fns';
-
-interface VacationExpense {
-  id: string;
-  category: 'flights' | 'accommodation' | 'food' | 'activities' | 'transport' | 'other';
-  description: string;
-  estimatedCost: number;
-}
-
-interface Vacation {
-  id: string;
-  destination: string;
-  startDate: string;
-  endDate: string;
-  targetBudget: number;
-  savedAmount: number;
-  monthlySavings: number;
-  expenses: VacationExpense[];
-}
+import { FormError } from '@/components/FormError';
+import { useVacationPlans, type Vacation, type VacationExpense } from '@/hooks/useVacationPlans';
 
 const categoryIcons = {
   flights: Plane,
@@ -59,31 +43,11 @@ const categoryColors = {
   other: 'bg-gray-500/20 text-gray-400',
 };
 
-const STORAGE_KEY = 'tharwa-vacation-plans';
-
-// Load vacations from localStorage
-const loadVacations = (): Vacation[] => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
-};
-
-// Save vacations to localStorage
-const saveVacations = (vacations: Vacation[]) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(vacations));
-};
-
 export function VacationPlanner() {
   const { formatAmount } = useFormattedCurrency();
-  const [vacations, setVacations] = useState<Vacation[]>(() => loadVacations());
-  
-  // Persist vacations to localStorage
-  useEffect(() => {
-    saveVacations(vacations);
-  }, [vacations]);
+  const { vacations, changeVacations, isSaving } = useVacationPlans();
+  const [selectedId, setSelectedId] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   const [newVacation, setNewVacation] = useState({
     destination: '',
@@ -99,8 +63,12 @@ export function VacationPlanner() {
     estimatedCost: 0,
   });
 
-  const handleAddVacation = () => {
-    if (!newVacation.destination || !newVacation.startDate || !newVacation.targetBudget) return;
+  const handleAddVacation = async () => {
+    if (!newVacation.destination.trim() || !newVacation.startDate || !(newVacation.targetBudget > 0)) {
+      setError('Enter a destination, a start date and a target budget above zero.');
+      return;
+    }
+    setError(null);
     
     const vacation: Vacation = {
       id: crypto.randomUUID(),
@@ -109,12 +77,13 @@ export function VacationPlanner() {
       expenses: [],
     };
     
-    setVacations(prev => [...prev, vacation]);
+    if (!(await changeVacations(prev => [...prev, vacation]))) return;
+    setSelectedId(vacation.id);
     setNewVacation({ destination: '', startDate: '', endDate: '', targetBudget: 0, monthlySavings: 0 });
     setShowAddForm(false);
   };
 
-  const handleAddExpense = (vacationId: string) => {
+  const handleAddExpense = async (vacationId: string) => {
     if (!newExpense.description || !newExpense.estimatedCost) return;
     
     const expense: VacationExpense = {
@@ -124,20 +93,21 @@ export function VacationPlanner() {
       estimatedCost: newExpense.estimatedCost,
     };
     
-    setVacations(prev => prev.map(v => 
+    const saved = await changeVacations(prev => prev.map(v => 
       v.id === vacationId 
         ? { ...v, expenses: [...v.expenses, expense] }
         : v
     ));
+    if (!saved) return;
     setNewExpense({ vacationId: '', category: 'other', description: '', estimatedCost: 0 });
   };
 
   const handleDeleteVacation = (id: string) => {
-    setVacations(prev => prev.filter(v => v.id !== id));
+    void changeVacations(prev => prev.filter(v => v.id !== id));
   };
 
   const handleDeleteExpense = (vacationId: string, expenseId: string) => {
-    setVacations(prev => prev.map(v => 
+    void changeVacations(prev => prev.map(v => 
       v.id === vacationId 
         ? { ...v, expenses: v.expenses.filter(e => e.id !== expenseId) }
         : v
@@ -241,14 +211,19 @@ export function VacationPlanner() {
                 />
               </div>
             </div>
-            <Button onClick={handleAddVacation} className="w-full sm:w-auto">
-              Create Vacation Plan
+            <FormError message={error} />
+            <Button onClick={handleAddVacation} className="w-full sm:w-auto" disabled={isSaving}>
+              {isSaving ? 'Saving...' : 'Create Vacation Plan'}
             </Button>
           </div>
         )}
 
         {/* Vacation List */}
-        <Tabs defaultValue={vacations[0]?.id || 'empty'} className="w-full">
+        <Tabs
+          value={vacations.some(v => v.id === selectedId) ? selectedId : vacations[0]?.id ?? 'empty'}
+          onValueChange={setSelectedId}
+          className="w-full"
+        >
           <TabsList className="w-full flex-wrap h-auto gap-1 bg-muted/50 p-1">
             {vacations.map(vacation => (
               <TabsTrigger 
@@ -399,7 +374,7 @@ export function VacationPlanner() {
                       <Button 
                         size="icon" 
                         onClick={() => handleAddExpense(vacation.id)}
-                        disabled={!newExpense.description || !newExpense.estimatedCost}
+                        disabled={isSaving || !newExpense.description || !newExpense.estimatedCost}
                       >
                         <Plus className="w-4 h-4" />
                       </Button>

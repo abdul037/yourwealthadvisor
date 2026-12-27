@@ -27,6 +27,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { signOut } from '@/lib/session';
 
 export function AppHeader() {
   const navigate = useNavigate();
@@ -48,7 +49,7 @@ export function AppHeader() {
   }, []);
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await signOut();
     toast({ title: 'Signed out', description: 'You have been signed out.' });
     setShowLogoutDialog(false);
     navigate('/auth');

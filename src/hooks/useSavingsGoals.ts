@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNotifications } from '@/hooks/useNotifications';
+import { getCurrentUser } from '@/lib/session';
 
 export interface SavingsGoal {
   id: string;
@@ -38,7 +39,7 @@ export function useSavingsGoals() {
 
   const fetchGoals = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         setGoals([]);
         setLoading(false);
@@ -86,7 +87,7 @@ export function useSavingsGoals() {
 
   const addGoal = async (goal: CreateSavingsGoal) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         toast({
           title: "Error",

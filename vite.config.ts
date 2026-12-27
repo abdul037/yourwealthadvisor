@@ -66,7 +66,8 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
         runtimeCaching: [
           {
-            urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,
+            // Never the sign-in service. The copies are deleted at sign-out (src/lib/session.ts).
+            urlPattern: /^https:\/\/[^/]+\.supabase\.co\/(?!auth\/).*/i,
             handler: "NetworkFirst",
             options: {
               cacheName: "supabase-cache",

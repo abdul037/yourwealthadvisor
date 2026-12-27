@@ -18,6 +18,7 @@ import {
   Shield, Download, Headphones, Box, Plus, Trash2, ChevronDown,
   History, AlertCircle
 } from 'lucide-react';
+import { getCurrentUser } from '@/lib/session';
 
 const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
   LayoutDashboard,
@@ -138,7 +139,7 @@ export function ModuleManager() {
     changes: Record<string, unknown>
   ) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       const insertData = {
         module_id: moduleId,
         module_name: moduleName,

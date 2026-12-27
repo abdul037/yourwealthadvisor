@@ -103,7 +103,7 @@ async function runDemoSeed(userId: string) {
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 export default function Onboarding() {
-  const { user, displayName, completeOnboarding } = useUserProfile();
+  const { user, profile, displayName, completeOnboarding } = useUserProfile();
 
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -127,7 +127,7 @@ export default function Onboarding() {
 
   const handleStep1Next = async () => {
     if (user) {
-      await supabase.from('profiles').update({ preferences: preferences as any }).eq('id', user.id);
+      await supabase.from('profiles').update({ preferences: { ...(profile?.preferences as object | null), ...preferences } }).eq('id', user.id);
     }
     if (HAS_CONNECT_STEP) {
       setStep(1);

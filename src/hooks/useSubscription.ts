@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { DEMO_FLOWS } from '@/lib/buildFlags';
+import { getCurrentUser } from '@/lib/session';
 
 /**
  * Whether a paid plan can be bought in this build. The only checkout that exists
@@ -84,7 +85,7 @@ export function useSubscription() {
   const { data: subscription, isLoading: subscriptionLoading } = useQuery({
     queryKey: ['user-subscription'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return null;
 
       const { data, error } = await supabase

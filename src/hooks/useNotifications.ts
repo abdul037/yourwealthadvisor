@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
 
 export interface Notification {
   id: string;
@@ -28,7 +29,7 @@ export function useNotifications() {
 
   const fetchNotifications = useCallback(async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         setNotifications([]);
         setLoading(false);
@@ -56,7 +57,7 @@ export function useNotifications() {
 
   const createNotification = async (notification: NotificationInsert) => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { data, error } = await supabase
@@ -99,7 +100,7 @@ export function useNotifications() {
 
   const markAllAsRead = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return;
 
       const { error } = await supabase
@@ -144,7 +145,7 @@ export function useNotifications() {
 
   const clearAll = async () => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return;
 
       const { error } = await supabase
@@ -171,7 +172,7 @@ export function useNotifications() {
 
     // Subscribe to real-time notifications
     const setupRealtime = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return;
 
       const channel = supabase

@@ -33,6 +33,7 @@ import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import { getCurrentUser } from '@/lib/session';
 
 export function FriendsTab() {
   const { 
@@ -64,7 +65,7 @@ export function FriendsTab() {
   const { data: suggestedFriends = [], isLoading: suggestionsLoading } = useQuery({
     queryKey: ['friend-suggestions', acceptedFriends, pendingReceived, pendingSent],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return [];
       const { data, error } = await supabase
         .from('profiles')

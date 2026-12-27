@@ -44,6 +44,7 @@ const Auth = () => {
   const initialTab = searchParams.get('mode') === 'signup' ? 'signup' : 'signin';
   const referralCode = searchParams.get('ref');
   
+  const [tab, setTab] = useState(initialTab);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -51,6 +52,8 @@ const Auth = () => {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  // Set after sign-up, while the person still has to open the link we emailed.
+  const [confirmEmail, setConfirmEmail] = useState<string | null>(null);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -307,7 +310,7 @@ const Auth = () => {
     try {
       const redirectUrl = getAuthRedirectUrl('/');
       
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
@@ -325,6 +328,12 @@ const Auth = () => {
             description: 'This email is already registered. Please sign in instead.',
             variant: 'destructive',
           });
+        } else if (error.code === 'email_address_not_authorized' || error.code === 'over_email_send_rate_limit') {
+          toast({
+            title: 'We could not send your confirmation email',
+            description: 'Your account is not ready yet. Please try again later.',
+            variant: 'destructive',
+          });
         } else {
           toast({
             title: 'Error',
@@ -332,11 +341,14 @@ const Auth = () => {
             variant: 'destructive',
           });
         }
-      } else {
+      } else if (data.session) {
         toast({
           title: 'Account Created',
           description: 'Welcome to Tharwa Net! You are now signed in.',
         });
+      } else {
+        // Not signed in yet: the link in the email has to be opened first.
+        setConfirmEmail(email.trim());
       }
     } catch (error) {
       toast({
@@ -448,7 +460,30 @@ const Auth = () => {
         </div>
 
         <Card className="border-border/50 shadow-xl">
-          <Tabs defaultValue={initialTab} className="w-full">
+          {confirmEmail ? (
+            <CardContent className="space-y-4 pt-6 text-center" role="status">
+              <Mail className="w-10 h-10 mx-auto text-primary" />
+              <h1 className="text-lg font-semibold">Check your email</h1>
+              <p className="text-sm text-muted-foreground">
+                We sent a link to <span className="font-medium text-foreground break-words">{confirmEmail}</span>.
+                Open it to finish creating your account.
+              </p>
+              <p className="text-sm text-muted-foreground">
+                Nothing after a few minutes? Check your spam folder. If you already have an account with this
+                email, sign in instead.
+              </p>
+              <Button
+                className="w-full"
+                onClick={() => {
+                  setConfirmEmail(null);
+                  setTab('signin');
+                }}
+              >
+                Go to sign in
+              </Button>
+            </CardContent>
+          ) : (
+          <Tabs value={tab} onValueChange={setTab} className="w-full">
             <CardHeader className="pb-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -681,6 +716,7 @@ const Auth = () => {
               </TabsContent>
             </CardContent>
           </Tabs>
+          )}
         </Card>
 
         <p className="text-center text-xs text-muted-foreground mt-6">

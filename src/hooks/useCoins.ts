@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
 
 export interface CoinBalance {
   user_id: string;
@@ -27,7 +28,7 @@ export function useCoins() {
   const { data: balance, isLoading: balanceLoading } = useQuery({
     queryKey: ['coin-balance'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return null;
 
       const { data, error } = await supabase
@@ -58,7 +59,7 @@ export function useCoins() {
   const { data: transactions = [], isLoading: transactionsLoading } = useQuery({
     queryKey: ['coin-transactions'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return [];
 
       const { data, error } = await supabase

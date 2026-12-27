@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
+import { getCurrentUser } from '@/lib/session';
 
 export interface Post {
   id: string;
@@ -54,7 +55,7 @@ export function usePosts(circleId?: string) {
     queryFn: async () => {
       if (!circleId) return [];
 
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
 
       const { data: postsData, error } = await supabase
         .from('posts')
@@ -102,7 +103,7 @@ export function usePosts(circleId?: string) {
       content: string;
       is_anonymous?: boolean;
     }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase
@@ -127,7 +128,7 @@ export function usePosts(circleId?: string) {
   // Toggle upvote on a post
   const toggleUpvote = useMutation({
     mutationFn: async ({ postId, hasUpvoted }: { postId: string; hasUpvoted: boolean }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       if (hasUpvoted) {
@@ -199,7 +200,7 @@ export function useComments(postId?: string) {
       is_anonymous?: boolean;
       parent_comment_id?: string;
     }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase

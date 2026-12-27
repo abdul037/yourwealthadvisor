@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
 
 export interface LinkedAccount {
   id: string;
@@ -48,7 +49,7 @@ export function useLinkedAccounts() {
   const { data: accounts = [], isLoading, error, isLoadingError } = useQuery({
     queryKey: ['linked-accounts'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return [];
 
       const { data, error } = await supabase
@@ -64,7 +65,7 @@ export function useLinkedAccounts() {
 
   const createAccount = useMutation({
     mutationFn: async (input: CreateLinkedAccountInput) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { data, error } = await supabase
