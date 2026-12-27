@@ -1,5 +1,6 @@
 import { corsHeaders, getAdminClient, jsonResponse, readJson, requireUser } from '../_shared/guard.ts';
 import { emailIsSetUp, escapeHtml, sendEmail, siteUrl } from '../_shared/email.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
 interface SocialInviteRequest {
   recipientEmail?: unknown;
@@ -69,11 +70,19 @@ Deno.serve(async (req) => {
     const redirect = encodeURIComponent('/social');
     const inviteLink = `${siteUrl()}/auth?mode=signup&redirect=${redirect}&ref=${auth.user.id}`;
 
-    await sendEmail({
-      to: recipientEmail,
-      subject: `${senderName} invited you to Tharwa Net`,
-      html: buildInviteEmail({ senderName, inviteLink }),
-    });
+    if (!(await takeFromAllowance(auth.user.id, 'invite_email'))) {
+      return jsonResponse({ error: "You've reached today's limit for invite emails. You can send more tomorrow." }, 429);
+    }
+    try {
+      await sendEmail({
+        to: recipientEmail,
+        subject: `${senderName} invited you to Tharwa Net`,
+        html: buildInviteEmail({ senderName, inviteLink }),
+      });
+    } catch (error) {
+      await returnToAllowance(auth.user.id, 'invite_email');
+      throw error;
+    }
 
     return jsonResponse({ success: true });
   } catch (error) {

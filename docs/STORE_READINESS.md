@@ -101,6 +101,23 @@ All AI functions call Claude through `supabase/functions/_shared/ai.ts` and need
 Emails go through Resend and need `RESEND_API_KEY`, plus `EMAIL_FROM` and `PUBLIC_SITE_URL`.
 Without a key the app says the feature isn't set up; it no longer reports success.
 
+### Daily limits per person
+Each AI request and invite email is counted before it is made (`supabase/functions/_shared/limits.ts`,
+migration `20261227085505`). The limits are rows in the `usage_limits` table: change `daily_limit`
+in the Supabase Table Editor and it applies at once; 0 turns the feature off. The count restarts at
+midnight UAE time. Calls that fail because the AI or email service is down are not counted.
+
+| `kind` | Per person per day | Covers |
+|---|---|---|
+| `ai_entry` | 50 | typed or spoken entries, AI categorising |
+| `ai_chat` | 40 | questions to Nayla, including her tips during setup |
+| `ai_insights` | 10 | AI insights, challenge suggestions |
+| `invite_email` | 20 | group and friend invites |
+
+These cap one account, not the total: also set a monthly spend limit in the Claude Console.
+Emails about replies in Social have no limit yet.
+Deploy the migration before the functions: without it, AI and invites refuse every request.
+
 ## Needs you (accounts, credentials, decisions)
 
 ### Backend

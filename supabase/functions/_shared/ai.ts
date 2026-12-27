@@ -8,6 +8,7 @@
 
 import Anthropic from 'npm:@anthropic-ai/sdk@1.25.0';
 import { jsonResponse } from './guard.ts';
+import { returnToAllowance, takeFromAllowance } from './limits.ts';
 
 const DEFAULT_MODEL = 'claude-opus-5-6';
 
@@ -35,7 +36,15 @@ export const aiErrorResponse = (error: unknown): Response => {
 
 export type JsonSchema = Record<string, unknown>;
 
+const LIMIT_MESSAGES = {
+  ai_entry: "You've reached today's limit for AI entries. It resets at midnight UAE time.",
+  ai_insights: "You've reached today's limit for AI insights and suggestions. It resets at midnight UAE time.",
+};
+
 export interface AskForJsonOptions {
+  /** Who is asking, and which of their daily limits this counts towards. */
+  userId: string;
+  allowance: keyof typeof LIMIT_MESSAGES;
   /** Instructions for the model. */
   system: string;
   /** The request itself, including any user text. */
@@ -71,6 +80,7 @@ const toAiError = (error: unknown): AiError => {
 
 /**
  * Asks Claude for one JSON object matching `schema` and returns it parsed.
+ * Counts towards the person's daily limit, unless the AI service never answered.
  * Throws AiError (status + user-safe message) on any failure.
  */
 export async function askForJson<T>(options: AskForJsonOptions): Promise<T> {
@@ -79,6 +89,20 @@ export async function askForJson<T>(options: AskForJsonOptions): Promise<T> {
     throw new AiError(503, 'The AI service is not set up yet. Please try again later.');
   }
 
+  if (!(await takeFromAllowance(options.userId, options.allowance))) {
+    throw new AiError(429, LIMIT_MESSAGES[options.allowance]);
+  }
+  try {
+    return await requestJson<T>(options);
+  } catch (error) {
+    if (error instanceof AiError && (error.status === 429 || error.status === 503)) {
+      await returnToAllowance(options.userId, options.allowance);
+    }
+    throw error;
+  }
+}
+
+async function requestJson<T>(options: AskForJsonOptions): Promise<T> {
   const model = Deno.env.get('ANTHROPIC_MODEL') || DEFAULT_MODEL;
 
   // One retry covers the rare answer that never matched the schema.

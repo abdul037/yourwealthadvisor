@@ -76,6 +76,8 @@ serve(async (req) => {
     }
 
     const parsed = await askForJson({
+      userId: auth.user.id,
+      allowance: 'ai_entry',
       system: SYSTEM_PROMPT,
       prompt: `Parse this transaction: "${text}"`,
       schema: TRANSACTION_SCHEMA,

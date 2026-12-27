@@ -78,6 +78,8 @@ Return one entry per transaction, using its index.`;
     const { categorizations } = await askForJson<{
       categorizations: { index: number; category: string; confidence: number; reasoning: string }[];
     }>({
+      userId: auth.user.id,
+      allowance: 'ai_entry',
       system: "You are a precise financial categorization assistant.",
       prompt,
       schema: {

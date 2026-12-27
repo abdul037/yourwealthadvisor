@@ -230,7 +230,8 @@ export default function Onboarding() {
 
         if (error) throw error;
 
-        const reply = typeof data?.reply === 'string' ? data.reply.trim() : '';
+        // Past the daily limit the reply only says so: show the built-in tip instead.
+        const reply = typeof data?.reply === 'string' && !data.limited ? data.reply.trim() : '';
         const isSetupError = /ANTHROPIC_API_KEY|not fully set up|invalid.*api key/i.test(reply);
 
         if (!cancelled) {

@@ -83,6 +83,8 @@ Examples with current user "${currentUserName || 'Me'}":
 - "Netflix 55 me" → description: "Netflix", amount: 55, paid_by: "${currentUserName || 'Me'}", split_type: "equal"`;
 
     const parsed = await askForJson<ParsedExpense>({
+      userId: auth.user.id,
+      allowance: 'ai_entry',
       system: systemPrompt,
       prompt: text,
       schema: EXPENSE_SCHEMA,

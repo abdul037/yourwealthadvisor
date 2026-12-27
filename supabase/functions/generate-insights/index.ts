@@ -112,6 +112,8 @@ Focus on:
     let insights;
     try {
       insights = await askForJson<Record<string, unknown>>({
+        userId: auth.user.id,
+        allowance: 'ai_insights',
         system: "You are a precise financial analyst.",
         prompt,
         schema: INSIGHTS_SCHEMA,

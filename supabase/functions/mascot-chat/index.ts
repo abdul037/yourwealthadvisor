@@ -1,4 +1,5 @@
 import { readJson, requireUser } from '../_shared/guard.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -47,6 +48,10 @@ Deno.serve(async (req) => {
     if (!apiKey) {
       console.error("ANTHROPIC_API_KEY secret is not set");
       return ok({ reply: "I'm not fully set up yet — please ask an admin to add the ANTHROPIC_API_KEY secret. 🙏" });
+    }
+
+    if (!(await takeFromAllowance(auth.user.id, 'ai_chat'))) {
+      return ok({ limited: true, reply: "That's all the questions I can answer today. Ask me again tomorrow! 😊" });
     }
 
     const pageLabels: Record<string, string> = {
@@ -131,6 +136,7 @@ Reply in plain conversational text only.`;
       const status = response.status;
       const body = await response.text();
       console.error("Anthropic API error:", status, body);
+      await returnToAllowance(auth.user.id, 'ai_chat');
 
       if (status === 401 || status === 403) return ok({ reply: "My API key seems invalid — ask an admin to check the ANTHROPIC_API_KEY secret. 🔑" });
       if (status === 429)                    return ok({ reply: "I'm thinking a little too hard right now — give me a moment and try again! 🙏" });

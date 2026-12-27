@@ -183,6 +183,8 @@ Challenge types available:
 ${JSON.stringify(financialContext, null, 2)}`;
 
     const recommendations = await askForJson({
+      userId: user.id,
+      allowance: 'ai_insights',
       system: systemPrompt,
       prompt: userPrompt,
       schema: RECOMMENDATIONS_SCHEMA,

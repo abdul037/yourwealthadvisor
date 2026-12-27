@@ -1,5 +1,6 @@
 import { corsHeaders, getAdminClient, jsonResponse, readJson, requireUser } from '../_shared/guard.ts';
 import { emailIsSetUp, escapeHtml, sendEmail, siteUrl } from '../_shared/email.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
 // Emails a split-group invite to someone the group's creator added by email.
 // The address comes from the member record, never from the request, so this cannot be
@@ -93,16 +94,24 @@ Deno.serve(async (req) => {
       .maybeSingle();
     const senderName = profile?.full_name || auth.user.email?.split('@')[0] || 'Someone';
 
-    await sendEmail({
-      to: member.email,
-      subject: `Join "${group.name}" on Tharwa Net`,
-      html: buildInviteEmail({
-        senderName,
-        recipientName: member.name,
-        groupName: group.name,
-        inviteUrl: `${siteUrl()}/split/join/${encodeURIComponent(group.invite_code)}`,
-      }),
-    });
+    if (!(await takeFromAllowance(auth.user.id, 'invite_email'))) {
+      return jsonResponse({ error: "You've reached today's limit for invite emails. Please share the invite link instead." }, 429);
+    }
+    try {
+      await sendEmail({
+        to: member.email,
+        subject: `Join "${group.name}" on Tharwa Net`,
+        html: buildInviteEmail({
+          senderName,
+          recipientName: member.name,
+          groupName: group.name,
+          inviteUrl: `${siteUrl()}/split/join/${encodeURIComponent(group.invite_code)}`,
+        }),
+      });
+    } catch (error) {
+      await returnToAllowance(auth.user.id, 'invite_email');
+      throw error;
+    }
 
     return jsonResponse({ success: true });
   } catch (error) {

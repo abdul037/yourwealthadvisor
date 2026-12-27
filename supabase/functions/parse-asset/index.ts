@@ -87,6 +87,8 @@ serve(async (req) => {
     }
 
     const parsedAsset = await askForJson({
+      userId: auth.user.id,
+      allowance: 'ai_entry',
       system: SYSTEM_PROMPT,
       prompt: `Parse this asset description: "${text}"`,
       schema: ASSET_SCHEMA,
