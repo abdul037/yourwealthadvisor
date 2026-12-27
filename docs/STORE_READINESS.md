@@ -25,6 +25,29 @@ needs an account, a credential or a decision. Update this file as items close.
 | Profile loaded once | `useUserProfile` keeps one shared copy. Before, every part of a page loaded the profile itself, so Home was still loading after 7 seconds on the new backend. | Home ready in 5.4 seconds with one profile request. |
 | Challenge trigger bug | `update_challenge_progress()` read a non-existent `date` column, so anyone in an active challenge could not add, edit or delete a transaction. Fixed in migration `20261122085900`. | Reproduced and fixed on local Postgres. |
 
+## Sections hidden in the first release
+
+Social, Partners, Trends and AI Tools are left out of the first release. Trends and AI Tools
+need a paid plan nobody can buy yet; Social and Partners need people and partners first.
+Nothing was deleted: the pages, functions and tables are all still there.
+
+One list decides it: `HIDDEN_SECTIONS` in `src/lib/navigation.ts`. The menus, search,
+shortcuts on Home, tips, My Access and Nayla's "Take me there" links all follow it, and the
+old addresses open Home. It applies to every build and to admins.
+
+To bring a section back:
+
+1. Delete its line from `HIDDEN_SECTIONS`.
+2. Add its page to the lists in `supabase/functions/mascot-chat/index.ts` and deploy that
+   function, so Nayla knows about it.
+3. For Trends or AI Tools, make sure people can get it: either paid plans work, or the
+   section's row in `app_modules` has `required_tier = 'free'`.
+4. Mention it on the welcome page (`src/pages/Welcome.tsx`) if it is worth advertising.
+
+While hidden: the weekly Social email stays scheduled but sends nothing, because it only goes
+to members of circles with new posts. Admins cannot start reminders by hand (that button is
+in AI Tools); they still run every day.
+
 ## How the figures work
 
 One set of rules in `src/lib/finance.ts`, used by every screen:
@@ -71,9 +94,9 @@ the website's environment and set `ALLOW_MOCK_CHECKOUT=true` on the backend. Sto
 builds ignore the first setting.
 
 Still open, because they are product decisions:
-- Features locked to a paid plan have no way to be unlocked while there is no real
-  checkout. Before a store release, either set those modules to the free plan or
-  finish in-app purchase.
+- ~~Features locked to a paid plan have no way to be unlocked while there is no real
+  checkout.~~ Closed: Trends and AI Tools are hidden (see "Sections hidden in the first
+  release").
 - ~~Bank accounts added through the simulated connection had no screen to edit them
   when the switch is off.~~ Closed: Money → Accounts lists, edits and removes every
   account, connected or added by hand.
@@ -87,7 +110,7 @@ only from:
 - the database's own schedule, using a secret it generates and keeps in Vault, or
 - a scheduler sending `Authorization: Bearer <service role key>`, or the header
   `x-cron-secret` equal to a `CRON_SECRET` function secret you set on the project, or
-- a signed-in admin (Settings → AI Tools → Notifications runs reminders by hand).
+- a signed-in admin (AI Tools → Notifications runs reminders by hand; hidden in the first release).
 
 The migration `20261226100000_schedule_background_jobs` sets the schedule: reminders daily
 at 04:50 UTC (08:50 in Dubai), the digest on Mondays at 05:10 UTC. It does nothing until the
@@ -151,7 +174,7 @@ project (`kfxfgqiplyshhfeoppbk`). Migrations, functions and `project_url` are do
 
 ### Product decisions before submission
 - [x] Demo bank connection ("any 6-digit OTP") and mock checkout are left out of store builds (see "Demo flows").
-- [ ] Decide what paid-plan-only features do until real billing exists (see "Demo flows").
+- [x] Paid-plan-only features (Trends, AI Tools) are hidden until real billing exists (see "Sections hidden in the first release").
 - [ ] Voice input uses the browser speech API, which in-app web views generally lack. Needs a native speech plugin, the microphone/speech purpose strings on iOS and `RECORD_AUDIO` on Android.
 - [ ] Replace `src/assets/logo-icon.png` with 1024px+ artwork and re-run `scripts/generate-native-assets.sh`.
 

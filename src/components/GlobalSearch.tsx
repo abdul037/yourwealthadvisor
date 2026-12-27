@@ -27,6 +27,7 @@ import { useAssets } from '@/hooks/useAssets';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useDebts } from '@/hooks/useDebts';
 import { useMilestones } from '@/hooks/useMilestones';
+import { isHiddenSection } from '@/lib/navigation';
 
 const navigationItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard, keywords: ['home', 'overview'] },
@@ -38,7 +39,7 @@ const navigationItems = [
   { name: 'Savings Goals', path: '/savings', icon: Target, keywords: ['goals', 'targets', 'milestones'] },
   { name: 'AI Tools', path: '/ai-tools', icon: Sparkles, keywords: ['ai', 'insights', 'categorizer'] },
   { name: 'Settings', path: '/admin', icon: Settings, keywords: ['admin', 'preferences', 'configuration'] },
-];
+].filter(item => !isHiddenSection(item.path));
 
 interface GlobalSearchProps {
   onExportClick?: () => void;

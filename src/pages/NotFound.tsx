@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Home, ArrowLeft, Search, FileQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TharwaLogo } from "@/components/TharwaLogo";
+import { isHiddenSection } from "@/lib/navigation";
 
 const NotFound = () => {
   const location = useLocation();
@@ -73,9 +74,11 @@ const NotFound = () => {
             <Link to="/debt">
               <Button variant="ghost" size="sm">Debt</Button>
             </Link>
-            <Link to="/trends">
-              <Button variant="ghost" size="sm">Trends</Button>
-            </Link>
+            {!isHiddenSection('/trends') && (
+              <Link to="/trends">
+                <Button variant="ghost" size="sm">Trends</Button>
+              </Link>
+            )}
           </div>
         </div>
       </div>

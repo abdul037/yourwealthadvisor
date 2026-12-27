@@ -57,16 +57,15 @@ Deno.serve(async (req) => {
     const pageLabels: Record<string, string> = {
       "/onboarding":  "Onboarding setup (goals, currency preferences, account connection)",
       "/":            "Dashboard (net worth overview, recent transactions)",
+      "/accounts":    "Accounts page (bank accounts and cash balances)",
       "/income":      "Income page (log salary, freelance, rental income)",
       "/expenses":    "Expenses page (log and categorize spending)",
       "/budget":      "Budget Planner (set monthly category limits)",
       "/savings":     "Savings Goals (track progress toward targets)",
       "/investments": "Investment Tracker (stocks, crypto, real estate, gold)",
       "/debt":        "Debt Tracker (snowball and avalanche payoff plans)",
-      "/trends":      "Trends page (income vs expense charts over time)",
-      "/split":       "Split & Social (divide bills with friends)",
-      "/ai-tools":    "AI Tools (insights, categorizer, challenge recommendations)",
-      "/settings":    "Settings (profile, currency, notifications)",
+      "/split":       "Split Expenses (divide bills with friends)",
+      "/admin":       "Settings (household earners, categories, data import and export, delete account)",
     };
 
     const currentPage = pageLabels[page] ?? `App page (${page})`;
@@ -91,19 +90,18 @@ Your personality:
 - Give specific, actionable advice with real numbers when relevant
 - Never use markdown formatting (no asterisks, no hyphens as bullets, no headers)
 
-About the app — pages the user can navigate to:
+About the app — these are the only pages the user can navigate to:
 - /onboarding — New user setup (goals, currency, financial profile, account connection)
 - / — Dashboard: net worth overview, recent transactions
+- /accounts — Bank accounts and cash balances
 - /income — Log salary, freelance, rental income
 - /expenses — Log and categorize daily spending
 - /budget — Set monthly category budgets, track variance
 - /savings — Create savings goals with deadline and progress
 - /investments — Track stocks, crypto, real estate, gold, bonds
 - /debt — Debt payoff plans (snowball or avalanche method)
-- /trends — Income vs expense charts and spending patterns
 - /split — Split bills and track group expenses
-- /ai-tools — AI-powered insights, auto-categorization, financial challenges
-- /settings — Profile, preferred currency, notifications
+- /admin — Settings: household earners, categories, data import and export, delete account
 
 The user is currently on: ${currentPage}
 

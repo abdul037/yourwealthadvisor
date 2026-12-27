@@ -7,6 +7,7 @@ import { Period, getPeriodComparisonLabel, getSimulatedChange } from '@/lib/peri
 import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { DashboardPeriodSelector } from '@/components/DashboardPeriodSelector';
 import type { NetWorthSummary } from '@/lib/finance';
+import { isHiddenSection } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 interface NetWorthCardProps {
@@ -66,12 +67,14 @@ export function NetWorthCard({ summary, monthExpenses, period, onPeriodChange }:
             )}
           </div>
 
-          <Link to="/trends">
-            <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground hover:text-foreground">
-              <span className="hidden sm:inline">What changed?</span>
-              <ExternalLink className="w-4 h-4" />
-            </Button>
-          </Link>
+          {!isHiddenSection('/trends') && (
+            <Link to="/trends">
+              <Button variant="ghost" size="sm" className="gap-1 text-muted-foreground hover:text-foreground">
+                <span className="hidden sm:inline">What changed?</span>
+                <ExternalLink className="w-4 h-4" />
+              </Button>
+            </Link>
+          )}
         </div>
 
         {nothingYet ? (

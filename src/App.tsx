@@ -8,6 +8,7 @@ import { CurrencyProvider } from "@/components/CurrencyConverter";
 import { AppLayout } from "@/components/AppLayout";
 import { AdminRoute } from "@/components/AdminRoute";
 import { ModuleGate } from "@/components/ModuleGate";
+import { isHiddenSection } from "@/lib/navigation";
 import Index from "./pages/Index";
 import Income from "./pages/Income";
 import Accounts from "./pages/Accounts";
@@ -66,6 +67,11 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 
   // Prevent re-entering onboarding once it's complete.
   if (profile?.onboarding_completed && location.pathname === '/onboarding') {
+    return <Navigate to="/" replace />;
+  }
+
+  // Old links and bookmarks to a section that is not in this release open Home.
+  if (isHiddenSection(location.pathname)) {
     return <Navigate to="/" replace />;
   }
 

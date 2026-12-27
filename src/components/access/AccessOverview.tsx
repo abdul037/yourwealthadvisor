@@ -5,13 +5,14 @@ import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { useAppModules } from '@/hooks/useAppModules';
 import { useSubscription } from '@/hooks/useSubscription';
+import { isHiddenSection } from '@/lib/navigation';
 import { Check, Lock, Crown, ArrowRight, Sparkles } from 'lucide-react';
 
 export function AccessOverview() {
   const { getModulesWithAccess, loading } = useAppModules();
   const { currentTier } = useSubscription();
 
-  const modulesWithAccess = getModulesWithAccess();
+  const modulesWithAccess = getModulesWithAccess().filter(m => !m.route || !isHiddenSection(m.route));
   const accessibleModules = modulesWithAccess.filter(m => m.hasAccess && m.is_live);
   const lockedModules = modulesWithAccess.filter(m => !m.hasAccess && m.is_live);
   const draftModules = modulesWithAccess.filter(m => !m.is_live);

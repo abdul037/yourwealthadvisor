@@ -266,7 +266,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
                 <p className="text-lg font-bold font-mono">{formatAmount(investmentTotalAED)}</p>
               </div>
             </div>
-            <Link to="/trends">
+            <Link to="/investments">
               <Button variant="ghost" size="icon" className="w-8 h-8">
                 <ExternalLink className="w-4 h-4" />
               </Button>

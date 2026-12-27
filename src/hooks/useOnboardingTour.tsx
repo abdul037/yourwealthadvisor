@@ -39,7 +39,7 @@ const TOUR_STEPS: TourStep[] = [
     id: 'sidebar',
     target: '[data-tour="sidebar"]',
     title: 'Step 3: Full Navigation',
-    description: 'Access all sections including Trends analysis, Savings Goals, and AI Tools from the sidebar.',
+    description: 'Everything else is in the menu: Accounts, Debt, Split Expenses, Savings Goals and Investments.',
     position: 'right',
   },
   {

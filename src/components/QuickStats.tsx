@@ -58,8 +58,7 @@ export function QuickStats({ assets, linkedAccountsBalance = 0, period = '1W' }:
       color: 'text-asset-land',
       bg: 'bg-asset-land/20',
       percentage: pct(landValue),
-      change: categoryChanges.land,
-      link: '/trends'
+      change: categoryChanges.land
     },
     { 
       label: 'Stocks & Equities', 
@@ -68,8 +67,7 @@ export function QuickStats({ assets, linkedAccountsBalance = 0, period = '1W' }:
       color: 'text-asset-stocks',
       bg: 'bg-asset-stocks/20',
       percentage: pct(stocksValue),
-      change: categoryChanges.stocks,
-      link: '/trends'
+      change: categoryChanges.stocks
     },
     { 
       label: 'Gold Holdings', 
@@ -78,8 +76,7 @@ export function QuickStats({ assets, linkedAccountsBalance = 0, period = '1W' }:
       color: 'text-asset-gold',
       bg: 'bg-asset-gold/20',
       percentage: pct(goldValue),
-      change: categoryChanges.gold,
-      link: '/trends'
+      change: categoryChanges.gold
     },
   ];
   
@@ -108,7 +105,7 @@ export function QuickStats({ assets, linkedAccountsBalance = 0, period = '1W' }:
               </div>
             </div>
           </div>
-          <Link to={stat.link}>
+          <Link to="/investments" aria-label={`Open ${stat.label} in Investments`}>
             <Button variant="ghost" size="icon" className="w-8 h-8">
               <ExternalLink className="w-4 h-4" />
             </Button>

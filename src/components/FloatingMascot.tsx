@@ -9,6 +9,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { fetchTransactions } from '@/hooks/useTransactions';
 import { convertToAED } from '@/lib/currencyUtils';
 import { calculateNetWorth, isInMonth, sumInAED } from '@/lib/finance';
+import { isHiddenSection } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 
@@ -257,7 +258,8 @@ export function FloatingMascot() {
         body: { messages: apiMessages, page: location.pathname, financialContext },
       });
       if (error) throw error;
-      setMessages(prev => [...prev, { id: ++msgId, from: 'nayla', text: data.reply, path: data.path }]);
+      const path = data.path && !isHiddenSection(data.path) ? data.path : undefined;
+      setMessages(prev => [...prev, { id: ++msgId, from: 'nayla', text: data.reply, path }]);
       setMascotState('talking');
     } catch {
       setMessages(prev => [...prev, {

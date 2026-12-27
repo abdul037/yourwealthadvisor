@@ -42,8 +42,24 @@ export type SettingsNavItem = NavItem & {
 /** The single primary destination, always visible. */
 export const HOME_ITEM: NavItem = { path: '/', label: 'Home', icon: LayoutDashboard, module: 'dashboard' };
 
-/** Everything else, grouped into a few clear sections. */
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+/**
+ * Sections left out of the first release. Their pages are still in the code, but no
+ * menu, search or shortcut offers them and their addresses open Home instead.
+ *
+ * To bring one back, delete its line here. See docs/STORE_READINESS.md
+ * ("Sections hidden in the first release") for what else to check.
+ */
+const HIDDEN_SECTIONS = ['/social', '/partners', '/trends', '/ai-tools'];
+
+/** Whether an address belongs to a hidden section (ignores ?query and a trailing slash). */
+export function isHiddenSection(path: string): boolean {
+  const page = path.split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
+  return HIDDEN_SECTIONS.includes(page);
+}
+
+type NavGroup = { label: string; items: NavItem[] };
+
+const ALL_NAV_GROUPS: NavGroup[] = [
   {
     label: 'Money',
     items: [
@@ -52,6 +68,7 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { path: '/expenses', label: 'Expenses', icon: Receipt, module: 'expenses' },
       { path: '/budget', label: 'Budget', icon: Wallet, module: 'budget' },
       { path: '/debt', label: 'Debt', icon: TrendingDown, module: 'debt' },
+      { path: '/split', label: 'Split Expenses', icon: Split, module: 'split' },
     ],
   },
   {
@@ -66,7 +83,6 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: 'Community',
     items: [
       { path: '/social', label: 'Social', icon: Users, module: 'social' },
-      { path: '/split', label: 'Split Expenses', icon: Split, module: 'split' },
       { path: '/partners', label: 'Partners', icon: Handshake, module: 'partners' },
     ],
   },
@@ -79,6 +95,11 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   },
 ];
 
+/** Everything else, grouped into a few clear sections. */
+export const NAV_GROUPS: NavGroup[] = ALL_NAV_GROUPS
+  .map(group => ({ ...group, items: group.items.filter(item => !isHiddenSection(item.path)) }))
+  .filter(group => group.items.length > 0);
+
 export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
   { path: '/my-access', label: 'My Access', icon: Eye, module: 'my_access', adminOnly: false },
   { path: '/users', label: 'User Management', icon: Users, module: 'users', adminOnly: true },
@@ -90,4 +111,4 @@ export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
  * Paths pinned as tabs in the mobile bottom bar (besides Home).
  * Everything else appears, grouped, in the bar's "More" menu.
  */
-export const MOBILE_TAB_PATHS = ['/income', '/expenses', '/social'];
+export const MOBILE_TAB_PATHS = ['/income', '/expenses', '/budget'];
