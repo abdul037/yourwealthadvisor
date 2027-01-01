@@ -28,8 +28,14 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { signOut } from '@/lib/session';
+import { NaylaMascot } from '@/components/NaylaMascot';
 
-export function AppHeader() {
+interface AppHeaderProps {
+  naylaOpen: boolean;
+  onNaylaClick: () => void;
+}
+
+export function AppHeader({ naylaOpen, onNaylaClick }: AppHeaderProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
@@ -58,12 +64,24 @@ export function AppHeader() {
   return (
     <>
       <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40">
-        <div className="flex items-center justify-between h-14 px-4">
+        <div className="flex items-center justify-between gap-2 h-14 px-3 sm:px-4">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="text-muted-foreground" />
+            {/* Phones only; wider screens have Nayla in the corner (FloatingMascot). */}
+            <button
+              type="button"
+              onClick={onNaylaClick}
+              aria-label="Ask Nayla"
+              aria-haspopup="dialog"
+              aria-expanded={naylaOpen}
+              className="tap-area md:hidden flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 p-0.5 min-[375px]:pr-3 text-sm font-medium text-primary transition-transform active:scale-95"
+            >
+              <NaylaMascot size="xs" className="h-8 w-8" />
+              <span className="hidden min-[375px]:inline">Nayla</span>
+            </button>
           </div>
           
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5 min-[375px]:gap-1 sm:gap-2">
             {/* Global Search */}
             <GlobalSearch onExportClick={() => setShowExportDialog(true)} />
             
@@ -83,7 +101,7 @@ export function AppHeader() {
             
             {user ? (
               <>
-                <div className="w-8 h-8 shrink-0 rounded-full bg-primary dark:bg-gradient-to-br dark:from-primary dark:to-accent flex items-center justify-center text-sm font-semibold text-primary-foreground">
+                <div className="hidden sm:flex w-8 h-8 shrink-0 rounded-full bg-primary dark:bg-gradient-to-br dark:from-primary dark:to-accent items-center justify-center text-sm font-semibold text-primary-foreground">
                   {user.email?.[0].toUpperCase() || 'U'}
                 </div>
                 <Tooltip>

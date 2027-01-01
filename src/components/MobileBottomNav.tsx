@@ -1,5 +1,5 @@
 import { Fragment, useMemo } from 'react';
-import { MoreHorizontal } from 'lucide-react';
+import { MoreHorizontal, Plus } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/lib/utils';
 import {
@@ -17,9 +17,10 @@ import { isNativeApp } from '@/lib/native';
 
 /**
  * Phone navigation: Home + three pinned tabs, and a "More" menu that mirrors
- * the desktop sidebar's sections so every destination is reachable.
+ * the desktop sidebar's sections so every destination is reachable. The + for a quick
+ * entry sits at the end of the bar rather than floating over the page.
  */
-export function MobileBottomNav() {
+export function MobileBottomNav({ onQuickAdd }: { onQuickAdd: () => void }) {
   const location = useLocation();
   const { isAdmin } = useUserRole();
   const { modules } = useAppModules();
@@ -61,13 +62,13 @@ export function MobileBottomNav() {
 
   const tabClass = (active: boolean) =>
     cn(
-      'flex flex-col items-center justify-center gap-1 px-3 py-2 rounded-lg transition-colors min-w-[60px]',
+      'flex flex-col items-center justify-center gap-1 py-2 rounded-lg transition-colors min-w-0 flex-1',
       active ? 'text-primary bg-primary/10' : 'text-muted-foreground hover:text-foreground'
     );
 
   return (
     <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border md:hidden pb-[env(safe-area-inset-bottom)]">
-      <div className="flex items-center justify-around h-16 px-2">
+      <div className="flex items-center h-16 pl-1 pr-2">
         {tabs.map((item) => (
           <Link
             key={item.path}
@@ -116,6 +117,18 @@ export function MobileBottomNav() {
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
+
+        <button
+          type="button"
+          onClick={() => {
+            navigator.vibrate?.(10);
+            onQuickAdd();
+          }}
+          aria-label="Quick add"
+          className="ml-1 flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-md transition-transform active:scale-95"
+        >
+          <Plus className="h-6 w-6" strokeWidth={2.5} />
+        </button>
       </div>
     </nav>
   );

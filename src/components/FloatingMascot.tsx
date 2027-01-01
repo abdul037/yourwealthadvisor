@@ -174,14 +174,22 @@ interface ChatMessage {
 let msgId = 0;
 
 // ─── Component ─────────────────────────────────────────────────────────────────
-export function FloatingMascot() {
+interface FloatingMascotProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+/**
+ * The chat with Nayla, and the round button that opens it on wider screens.
+ * On phones the button is in the top bar (AppHeader), so it never covers the page.
+ */
+export function FloatingMascot({ open: chatOpen, onOpenChange: setChatOpen }: FloatingMascotProps) {
   const { isActive: tourActive } = useOnboardingTour();
   const { progress } = useOnboardingProgress();
   const { user } = useUserProfile();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [chatOpen, setChatOpen]             = useState(false);
   const [hovered, setHovered]               = useState(false);
   // Slide away while scrolling down (with the + button) so neither covers content.
   const hiddenByScroll = useHideOnScroll(!chatOpen);
@@ -193,6 +201,7 @@ export function FloatingMascot() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef       = useRef<HTMLInputElement>(null);
+  const panelRef       = useRef<HTMLDivElement>(null);
 
   // Pre-fetch financial context as soon as we have a user (runs once)
   const fetchFinancialContext = useCallback(async () => {
@@ -209,11 +218,12 @@ export function FloatingMascot() {
     fetchFinancialContext();
   }, [fetchFinancialContext]);
 
-  // Initial wave greeting → idle after 2.5 s
+  // Waving and talking last a moment, then Nayla rests.
   useEffect(() => {
-    const timer = setTimeout(() => setMascotState('idle'), 2500);
+    if (mascotState !== 'waving' && mascotState !== 'talking') return;
+    const timer = setTimeout(() => setMascotState('idle'), 3000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [mascotState]);
 
   // Scroll to latest message
   useEffect(() => {
@@ -227,13 +237,28 @@ export function FloatingMascot() {
     const greeting = PAGE_GREETINGS[page] ?? "Hi! How can I help with your finances? 😊";
     setMessages([{ id: ++msgId, from: 'nayla', text: greeting }]);
     setMascotState('talking');
-    inputRef.current?.focus();
   }, [chatOpen, location.pathname]);
 
-  // When chat closes, reset mascot
+  // Start typing straight away with a keyboard. On a touch screen that would pop the
+  // on-screen keyboard over the suggestions, so focus the panel itself there.
+  // Closing puts the focus back on the button that opened it.
   useEffect(() => {
-    if (!chatOpen) setMascotState('idle');
+    if (!chatOpen) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    (touch ? panelRef : inputRef).current?.focus();
+    return () => opener?.focus?.();
   }, [chatOpen]);
+
+  // Esc closes the chat, unless it was meant for a menu or sheet on top of it.
+  useEffect(() => {
+    if (!chatOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) setChatOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [chatOpen, setChatOpen]);
 
   const handleSend = async (text: string) => {
     const trimmed = text.trim();
@@ -290,22 +315,26 @@ export function FloatingMascot() {
       {/* ── Chat panel ──────────────────────────────────────────────── */}
       {chatOpen && (
         <div
-          className="fixed z-[60] left-4 right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] sm:left-auto sm:w-80 md:bottom-24 md:right-6 flex flex-col bg-card border border-border/80 rounded-2xl shadow-2xl overflow-hidden"
+          ref={panelRef}
+          role="dialog"
+          aria-label="Chat with Nayla"
+          tabIndex={-1}
+          className="fixed z-[60] inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] rounded-t-2xl sm:left-auto sm:right-4 sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:w-96 sm:rounded-2xl md:bottom-24 md:right-6 flex flex-col bg-card border border-border/80 shadow-2xl overflow-hidden outline-none"
           style={{ animation: 'mascot-enter 0.2s ease-out forwards', maxHeight: '70vh' }}
         >
           {/* Header */}
-          <div className="flex items-center gap-2.5 px-4 py-3 border-b border-border/50 bg-muted/30 flex-shrink-0">
+          <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border/50 bg-primary/5 flex-shrink-0">
             <NaylaMascot state={mascotState} size="sm" />
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold leading-none">Nayla</p>
-              <p className={cn("text-xs mt-0.5", thinking ? "text-amber-400" : "text-wealth-positive")}>
-                {thinking ? "thinking..." : "● Online"}
+              <p className="font-semibold leading-tight">Nayla</p>
+              <p className="text-xs text-muted-foreground mt-0.5" aria-live="polite">
+                {thinking ? 'Thinking…' : 'Ask me about your money'}
               </p>
             </div>
             <button
               onClick={() => setChatOpen(false)}
-              className="text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
-              aria-label="Close"
+              className="tap-area p-2 -mr-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+              aria-label="Close chat"
             >
               <X className="w-4 h-4" />
             </button>
@@ -320,7 +349,7 @@ export function FloatingMascot() {
               >
                 <div
                   className={cn(
-                    'rounded-2xl px-3 py-2 text-xs leading-relaxed max-w-[82%]',
+                    'rounded-2xl px-3 py-2 text-sm leading-relaxed max-w-[85%]',
                     msg.from === 'user'
                       ? 'bg-primary text-primary-foreground rounded-br-none'
                       : 'bg-muted rounded-bl-none',
@@ -391,23 +420,19 @@ export function FloatingMascot() {
         </div>
       )}
 
-      {/* ── Floating launcher ────────────────────────────────────────
-          Phones: a small round button centred directly above the + button
-          (FloatingQuickAdd: 56px wide at right-4), so the two share one narrow column.
-          Desktop: it sits to the left of the + button on the same line (the + is
-          56px at right-6 / bottom-6), so the pair takes one short strip, not a column. */}
+      {/* ── Round button, wider screens only ──────────────────────
+          Left of the + button (56px at right-6 / bottom-6), on the same line. */}
       <div
         className={cn(
-          'fixed z-50 right-5 bottom-[calc(9.25rem+env(safe-area-inset-bottom))] md:right-24 md:bottom-7',
-          'transition-all duration-300',
-          hiddenByScroll && !chatOpen && 'translate-y-[calc(100%+10rem)] opacity-0 pointer-events-none',
+          'hidden md:block fixed z-50 right-24 bottom-6 transition-all duration-300',
+          hiddenByScroll && !chatOpen && 'translate-y-[calc(100%+6rem)] opacity-0 pointer-events-none',
         )}
         onMouseEnter={() => { if (!chatOpen) setHovered(true); }}
         onMouseLeave={() => setHovered(false)}
       >
         {/* Hover tip bubble (shows when not in chat) */}
         {hovered && !chatOpen && (
-          <div className="absolute bottom-full mb-3 right-0 w-52 bg-card border border-border/80 rounded-2xl rounded-br-none shadow-lg px-3 py-2.5"
+          <div className="absolute bottom-full mb-3 right-0 w-56 bg-card border border-border/80 rounded-2xl rounded-br-none shadow-lg px-3 py-2.5"
             style={{ animation: 'mascot-enter 0.15s ease-out forwards' }}>
             <p className="text-xs text-muted-foreground leading-relaxed">{hoverTip}</p>
             <p className="text-xs text-primary mt-1 font-medium">Click to chat →</p>
@@ -415,33 +440,14 @@ export function FloatingMascot() {
         )}
 
         <button
-          onClick={() => { setChatOpen(v => !v); setHovered(false); }}
-          aria-label={chatOpen ? 'Close Nayla' : 'Chat with Nayla'}
-          className={cn(
-            'relative block h-12 w-12 rounded-full shadow-lg ring-2 transition-transform',
-            'hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4',
-            chatOpen ? 'ring-primary' : 'ring-primary/50',
-          )}
+          type="button"
+          onClick={() => { setChatOpen(!chatOpen); setHovered(false); }}
+          aria-label={chatOpen ? 'Close Nayla' : 'Ask Nayla'}
+          aria-haspopup="dialog"
+          aria-expanded={chatOpen}
+          className="block rounded-full drop-shadow-lg transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
         >
-          {/* Nayla's face, cropped from the full figure */}
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-muted"
-            style={{
-              backgroundImage: 'url(/nayla.jpg)',
-              backgroundSize: '240%',
-              backgroundPosition: '50% 14%',
-            }}
-          />
-          {chatOpen ? (
-            <span className="absolute -top-1 -right-1 w-4 h-4 bg-card rounded-full ring-2 ring-background flex items-center justify-center">
-              <X className="w-2.5 h-2.5 text-muted-foreground" />
-            </span>
-          ) : (
-            <span aria-hidden="true" className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full ring-2 ring-background flex items-center justify-center">
-              <span className="text-[11px] leading-none text-primary-foreground font-bold">?</span>
-            </span>
-          )}
+          <NaylaMascot state={chatOpen ? 'idle' : mascotState} size="sm" />
         </button>
       </div>
     </>

@@ -15,16 +15,11 @@ import { cn } from '@/lib/utils';
 import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 import { useLocation } from 'react-router-dom';
 
-// Trigger haptic feedback on supported devices
-const triggerHaptic = () => {
-  if ('vibrate' in navigator) {
-    navigator.vibrate(10);
-  }
-};
-
 type TabType = 'transaction' | 'asset' | 'income';
 
 interface FloatingQuickAddProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   defaultTab?: TabType;
 }
 
@@ -39,8 +34,11 @@ const ROUTE_TAB_MAP: Record<string, TabType> = {
   '/savings': 'transaction',
 };
 
-export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
-  const [isOpen, setIsOpen] = useState(false);
+/**
+ * The Quick Add sheet, and the round + button that opens it on wider screens.
+ * On phones the + is part of the bottom menu (MobileBottomNav).
+ */
+export function FloatingQuickAdd({ open: isOpen, onOpenChange: setIsOpen, defaultTab }: FloatingQuickAddProps) {
   // Slide away while the user scrolls down so the button doesn't sit on top of content.
   const hiddenByScroll = useHideOnScroll(!isOpen);
   const location = useLocation();
@@ -70,15 +68,10 @@ export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
     }
   }, [isOpen]);
 
-  const handleClick = useCallback(() => {
-    triggerHaptic();
-    setIsOpen(true);
-  }, []);
-
   const handleSuccess = useCallback(() => {
     // Each form confirms the save itself before calling this.
     setIsOpen(false);
-  }, []);
+  }, [setIsOpen]);
 
   // Handler for when transaction input detects asset-like input
   const handleSwitchToAsset = useCallback((inputText: string) => {
@@ -95,17 +88,15 @@ export function FloatingQuickAdd({ defaultTab }: FloatingQuickAddProps) {
 
   return (
     <>
-      {/* Floating Action Button - bottom right, above mobile nav.
-          Nayla's launcher sits directly above it in the same column (FloatingMascot). */}
       <div
         className={cn(
-          "fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 z-50 md:bottom-6 md:right-6",
+          "hidden md:block fixed bottom-6 right-6 z-50",
           "transition-all duration-300",
           hiddenByScroll && "translate-y-[calc(100%+6rem)] opacity-0 pointer-events-none",
         )}
       >
         <Button
-          onClick={handleClick}
+          onClick={() => setIsOpen(true)}
           size="icon"
           aria-label="Quick add"
           className={cn(
