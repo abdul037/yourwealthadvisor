@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { LogIn, LogOut } from 'lucide-react';
+import { LogIn, LogOut, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Link, useNavigate } from 'react-router-dom';
 import { CurrencyConverter, CurrencySelector } from '@/components/CurrencyConverter';
@@ -28,14 +28,15 @@ import {
   TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { signOut } from '@/lib/session';
-import { NaylaMascot } from '@/components/NaylaMascot';
+import { NaylaButton } from '@/components/NaylaChat';
 
 interface AppHeaderProps {
   naylaOpen: boolean;
   onNaylaClick: () => void;
+  onQuickAdd: () => void;
 }
 
-export function AppHeader({ naylaOpen, onNaylaClick }: AppHeaderProps) {
+export function AppHeader({ naylaOpen, onNaylaClick, onQuickAdd }: AppHeaderProps) {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [user, setUser] = useState<User | null>(null);
@@ -63,22 +64,16 @@ export function AppHeader({ naylaOpen, onNaylaClick }: AppHeaderProps) {
 
   return (
     <>
-      <header className="border-b border-border bg-card/80 backdrop-blur-sm sticky top-0 z-40">
+      <header className="border-b border-border bg-card/90 backdrop-blur-sm top-bar z-40">
         <div className="flex items-center justify-between gap-2 h-14 px-3 sm:px-4">
           <div className="flex items-center gap-2">
             <SidebarTrigger className="text-muted-foreground" />
-            {/* Phones only; wider screens have Nayla in the corner (FloatingMascot). */}
-            <button
-              type="button"
-              onClick={onNaylaClick}
-              aria-label="Ask Nayla"
-              aria-haspopup="dialog"
-              aria-expanded={naylaOpen}
-              className="tap-area md:hidden flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 p-0.5 min-[375px]:pr-3 text-sm font-medium text-primary transition-transform active:scale-95"
-            >
-              <NaylaMascot size="xs" className="h-8 w-8" />
-              <span className="hidden min-[375px]:inline">Nayla</span>
-            </button>
+            <NaylaButton open={naylaOpen} onClick={onNaylaClick} />
+            {/* Phones have the + in the bottom menu (MobileBottomNav). */}
+            <Button size="sm" onClick={onQuickAdd} aria-label="Quick add" className="hidden md:inline-flex gap-1 rounded-full px-3">
+              <Plus className="h-4 w-4" />
+              Add
+            </Button>
           </div>
           
           <div className="flex items-center gap-0.5 min-[375px]:gap-1 sm:gap-2">

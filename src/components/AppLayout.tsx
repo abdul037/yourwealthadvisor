@@ -6,8 +6,8 @@ import { AppHeader } from '@/components/AppHeader';
 import { MobileBottomNav } from '@/components/MobileBottomNav';
 import { OnboardingTour } from '@/components/OnboardingTour';
 import { TourProvider } from '@/hooks/useOnboardingTour';
-import { FloatingQuickAdd } from '@/components/FloatingQuickAdd';
-import { FloatingMascot } from '@/components/FloatingMascot';
+import { QuickAddSheet } from '@/components/QuickAddSheet';
+import { NaylaChat } from '@/components/NaylaChat';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -16,8 +16,7 @@ interface AppLayoutProps {
 export function AppLayout({ children }: AppLayoutProps) {
   const location = useLocation();
   const isInvestmentsPage = location.pathname === '/investments';
-  // On phones both are opened from the fixed bars (+ in the bottom menu, Nayla in the
-  // top bar), so nothing floats over the page. Wider screens have round buttons instead.
+  // Both are opened from the fixed bars, so no button floats over the page.
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [naylaOpen, setNaylaOpen] = useState(false);
 
@@ -26,21 +25,27 @@ export function AppLayout({ children }: AppLayoutProps) {
       <SidebarProvider defaultOpen={true}>
         <div className="min-h-screen flex w-full">
           <AppSidebar />
-          <SidebarInset className="min-w-0 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-24">
-            <AppHeader naylaOpen={naylaOpen} onNaylaClick={() => setNaylaOpen(open => !open)} />
+          <SidebarInset className="min-w-0 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-0">
+            <AppHeader
+              naylaOpen={naylaOpen}
+              onNaylaClick={() => setNaylaOpen(open => !open)}
+              onQuickAdd={() => setQuickAddOpen(true)}
+            />
+            <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top,0px))] z-50 h-0">
+              <NaylaChat open={naylaOpen} onOpenChange={setNaylaOpen} />
+            </div>
             <main className="flex-1">
               {children}
             </main>
           </SidebarInset>
           <MobileBottomNav onQuickAdd={() => setQuickAddOpen(true)} />
-          <FloatingQuickAdd
+          <QuickAddSheet
             open={quickAddOpen}
             onOpenChange={setQuickAddOpen}
             defaultTab={isInvestmentsPage ? 'asset' : 'transaction'}
           />
         </div>
         <OnboardingTour />
-        <FloatingMascot open={naylaOpen} onOpenChange={setNaylaOpen} />
       </SidebarProvider>
     </TourProvider>
   );

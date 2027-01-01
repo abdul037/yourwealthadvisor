@@ -1,15 +1,25 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
 html, body {
-  overflow-x: hidden;
   width: 100%;
+}
+
+/* No sideways scrolling. Only body may say "hidden" (the browser applies that to the
+   window), and #root says "clip": "hidden" there, or on html as well, makes a second
+   scroll box and the top bar would no longer stay in place. */
+html {
+  scroll-padding-top: calc(4rem + env(safe-area-inset-top, 0px));
+}
+
+body {
+  overflow-x: hidden;
 }
 
 #root {
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   min-height: 100dvh;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 @tailwind base;
 @tailwind components;
@@ -156,6 +166,22 @@ html, body {
 }
 
 @layer components {
+  /* A bar that stays at the top, below the phone's notch or clock. The strip above it
+     is filled in, so the page does not show through behind the clock. */
+  .top-bar {
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+  }
+  .top-bar::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 100%;
+    height: env(safe-area-inset-top, 0px);
+    background: hsl(var(--card));
+  }
+
   /* Fingers need about 44px. .tap-area widens what a small button reacts to without
      changing how it looks; .tap-height makes fields and main buttons that tall. */
   @media (pointer: coarse) {

@@ -11,7 +11,6 @@ import { convertToAED } from '@/lib/currencyUtils';
 import { calculateNetWorth, isInMonth, sumInAED } from '@/lib/finance';
 import { isHiddenSection } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
-import { useHideOnScroll } from '@/hooks/useHideOnScroll';
 
 // ─── Financial context builder ────────────────────────────────────────────────
 async function buildFinancialContext(userId: string): Promise<string> {
@@ -174,32 +173,63 @@ interface ChatMessage {
 let msgId = 0;
 
 // ─── Component ─────────────────────────────────────────────────────────────────
-interface FloatingMascotProps {
+/** Opens the chat. It lives in the top bar so that it never covers the page. */
+export function NaylaButton({ open, onClick }: { open: boolean; onClick: () => void }) {
+  const { progress } = useOnboardingProgress();
+  const { pathname } = useLocation();
+  const [hovered, setHovered] = useState(false);
+
+  return (
+    <div className="relative" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+      <button
+        type="button"
+        onClick={() => { setHovered(false); onClick(); }}
+        aria-label="Ask Nayla"
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        className="tap-area flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 p-0.5 min-[375px]:pr-3 text-sm font-medium text-primary transition hover:bg-primary/20 active:scale-95"
+      >
+        <NaylaMascot size="xs" className="h-8 w-8" />
+        <span className="hidden whitespace-nowrap min-[375px]:inline"><span className="hidden lg:inline">Ask </span>Nayla</span>
+      </button>
+
+      {/* A tip for the page, under the mouse only */}
+      {hovered && !open && (
+        <div
+          aria-hidden="true"
+          className="hidden md:block absolute top-full left-0 mt-2 w-60 rounded-2xl rounded-tl-none border border-border/80 bg-card px-3 py-2.5 shadow-lg"
+          style={{ animation: 'mascot-enter 0.15s ease-out forwards' }}
+        >
+          <p className="text-xs text-muted-foreground leading-relaxed">{getHoverTip(progress, pathname)}</p>
+          <p className="text-xs text-primary mt-1 font-medium">Click to chat →</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+interface NaylaChatProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
 /**
- * The chat with Nayla, and the round button that opens it on wider screens.
- * On phones the button is in the top bar (AppHeader), so it never covers the page.
+ * The chat with Nayla: a sheet on the bottom menu on phones, a panel under the button
+ * (NaylaButton) on wider screens. AppLayout keeps it right below the top bar.
  */
-export function FloatingMascot({ open: chatOpen, onOpenChange: setChatOpen }: FloatingMascotProps) {
+export function NaylaChat({ open: chatOpen, onOpenChange: setChatOpen }: NaylaChatProps) {
   const { isActive: tourActive } = useOnboardingTour();
-  const { progress } = useOnboardingProgress();
   const { user } = useUserProfile();
   const location = useLocation();
   const navigate = useNavigate();
 
-  const [hovered, setHovered]               = useState(false);
-  // Slide away while scrolling down (with the + button) so neither covers content.
-  const hiddenByScroll = useHideOnScroll(!chatOpen);
-  const [mascotState, setMascotState]       = useState<MascotState>('waving');
+  const [mascotState, setMascotState]       = useState<MascotState>('idle');
   const [input, setInput]                   = useState('');
   const [thinking, setThinking]             = useState(false);
   const [messages, setMessages]             = useState<ChatMessage[]>([]);
   const [financialContext, setFinancialContext] = useState<string | null>(null);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesRef    = useRef<HTMLDivElement>(null);
   const inputRef       = useRef<HTMLInputElement>(null);
   const panelRef       = useRef<HTMLDivElement>(null);
 
@@ -218,16 +248,18 @@ export function FloatingMascot({ open: chatOpen, onOpenChange: setChatOpen }: Fl
     fetchFinancialContext();
   }, [fetchFinancialContext]);
 
-  // Waving and talking last a moment, then Nayla rests.
+  // Talking lasts a moment, then Nayla rests.
   useEffect(() => {
-    if (mascotState !== 'waving' && mascotState !== 'talking') return;
+    if (mascotState !== 'talking') return;
     const timer = setTimeout(() => setMascotState('idle'), 3000);
     return () => clearTimeout(timer);
   }, [mascotState]);
 
   // Scroll to latest message
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    // Only the list: scrollIntoView would move the page behind the chat as well.
+    const list = messagesRef.current;
+    list?.scrollTo({ top: list.scrollHeight, behavior: 'smooth' });
   }, [messages]);
 
   // Seed greeting when chat opens
@@ -246,8 +278,8 @@ export function FloatingMascot({ open: chatOpen, onOpenChange: setChatOpen }: Fl
     if (!chatOpen) return;
     const opener = document.activeElement as HTMLElement | null;
     const touch = window.matchMedia('(pointer: coarse)').matches;
-    (touch ? panelRef : inputRef).current?.focus();
-    return () => opener?.focus?.();
+    (touch ? panelRef : inputRef).current?.focus({ preventScroll: true });
+    return () => opener?.focus?.({ preventScroll: true });
   }, [chatOpen]);
 
   // Esc closes the chat, unless it was meant for a menu or sheet on top of it.
@@ -304,152 +336,113 @@ export function FloatingMascot({ open: chatOpen, onOpenChange: setChatOpen }: Fl
 
   const page        = location.pathname;
   const suggestions = PAGE_SUGGESTIONS[page] ?? DEFAULT_SUGGESTIONS;
-  const hoverTip    = getHoverTip(progress, page);
 
-
-  // Hide when tour is running (tour has its own mascot)
-  if (tourActive) return null;
+  // The guided tour shows Nayla itself.
+  if (tourActive || !chatOpen) return null;
 
   return (
-    <>
-      {/* ── Chat panel ──────────────────────────────────────────────── */}
-      {chatOpen && (
-        <div
-          ref={panelRef}
-          role="dialog"
-          aria-label="Chat with Nayla"
-          tabIndex={-1}
-          className="fixed z-[60] inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] rounded-t-2xl sm:left-auto sm:right-4 sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:w-96 sm:rounded-2xl md:bottom-24 md:right-6 flex flex-col bg-card border border-border/80 shadow-2xl overflow-hidden outline-none"
-          style={{ animation: 'mascot-enter 0.2s ease-out forwards', maxHeight: '70vh' }}
-        >
-          {/* Header */}
-          <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border/50 bg-primary/5 flex-shrink-0">
-            <NaylaMascot state={mascotState} size="sm" />
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold leading-tight">Nayla</p>
-              <p className="text-xs text-muted-foreground mt-0.5" aria-live="polite">
-                {thinking ? 'Thinking…' : 'Ask me about your money'}
-              </p>
-            </div>
-            <button
-              onClick={() => setChatOpen(false)}
-              className="tap-area p-2 -mr-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
-              aria-label="Close chat"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto p-3 space-y-2.5" style={{ minHeight: 160 }}>
-            {messages.map(msg => (
-              <div
-                key={msg.id}
-                className={cn('flex', msg.from === 'user' ? 'justify-end' : 'justify-start')}
-              >
-                <div
-                  className={cn(
-                    'rounded-2xl px-3 py-2 text-sm leading-relaxed max-w-[85%]',
-                    msg.from === 'user'
-                      ? 'bg-primary text-primary-foreground rounded-br-none'
-                      : 'bg-muted rounded-bl-none',
-                  )}
-                >
-                  {msg.text}
-                  {msg.path && (
-                    <button
-                      onClick={() => handleNavigate(msg.path!)}
-                      className="flex items-center gap-1 mt-1.5 text-primary font-medium hover:underline"
-                    >
-                      Take me there <ChevronRight className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-            {/* Typing indicator */}
-            {thinking && (
-              <div className="flex justify-start">
-                <div className="bg-muted rounded-2xl rounded-bl-none px-4 py-2.5 flex gap-1 items-center">
-                  {[0, 1, 2].map(i => (
-                    <span
-                      key={i}
-                      className="w-1.5 h-1.5 rounded-full bg-muted-foreground"
-                      style={{ animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
-
-          {/* Quick suggestions */}
-          <div className="px-3 pt-2 pb-1 flex flex-wrap gap-1.5 border-t border-border/50 flex-shrink-0">
-            {suggestions.slice(0, 3).map(s => (
-              <button
-                key={s}
-                onClick={() => handleSend(s)}
-                className="tap-area text-xs px-2.5 py-1 bg-muted hover:bg-primary/10 hover:text-primary rounded-full transition-colors border border-border/50"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          {/* Input */}
-          <div className="flex items-center gap-2 px-3 py-2.5 border-t border-border/50 flex-shrink-0">
-            <input
-              ref={inputRef}
-              value={input}
-              onChange={e => setInput(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(input); } }}
-              placeholder="Ask Nayla anything..."
-              aria-label="Ask Nayla"
-              className="tap-height min-w-0 flex-1 text-base sm:text-sm bg-muted rounded-lg px-3 py-2 outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
-            />
-            <button
-              onClick={() => handleSend(input)}
-              disabled={!input.trim() || thinking}
-              className="tap-area p-2 text-primary disabled:opacity-50 hover:text-primary/80 transition-colors"
-              aria-label="Send"
-            >
-              <Send className="w-4 h-4" />
-            </button>
-          </div>
+    <div
+      ref={panelRef}
+      role="dialog"
+      aria-label="Chat with Nayla"
+      tabIndex={-1}
+      className="fixed z-[60] inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] rounded-t-2xl sm:left-auto sm:right-4 sm:bottom-[calc(4.75rem+env(safe-area-inset-bottom))] sm:w-96 sm:rounded-2xl md:absolute md:right-auto md:bottom-auto md:left-[3.25rem] md:top-2 flex flex-col bg-card border border-border/80 shadow-2xl overflow-hidden outline-none"
+      style={{ animation: 'mascot-enter 0.2s ease-out forwards', maxHeight: '70vh' }}
+    >
+      {/* Header */}
+      <div className="flex items-center gap-3 px-4 py-2.5 border-b border-border/50 bg-primary/5 flex-shrink-0">
+        <NaylaMascot state={mascotState} size="sm" />
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold leading-tight">Nayla</p>
+          <p className="text-xs text-muted-foreground mt-0.5" aria-live="polite">
+            {thinking ? 'Thinking…' : 'Ask me about your money'}
+          </p>
         </div>
-      )}
-
-      {/* ── Round button, wider screens only ──────────────────────
-          Left of the + button (56px at right-6 / bottom-6), on the same line. */}
-      <div
-        className={cn(
-          'hidden md:block fixed z-50 right-24 bottom-6 transition-all duration-300',
-          hiddenByScroll && !chatOpen && 'translate-y-[calc(100%+6rem)] opacity-0 pointer-events-none',
-        )}
-        onMouseEnter={() => { if (!chatOpen) setHovered(true); }}
-        onMouseLeave={() => setHovered(false)}
-      >
-        {/* Hover tip bubble (shows when not in chat) */}
-        {hovered && !chatOpen && (
-          <div className="absolute bottom-full mb-3 right-0 w-56 bg-card border border-border/80 rounded-2xl rounded-br-none shadow-lg px-3 py-2.5"
-            style={{ animation: 'mascot-enter 0.15s ease-out forwards' }}>
-            <p className="text-xs text-muted-foreground leading-relaxed">{hoverTip}</p>
-            <p className="text-xs text-primary mt-1 font-medium">Click to chat →</p>
-          </div>
-        )}
-
         <button
-          type="button"
-          onClick={() => { setChatOpen(!chatOpen); setHovered(false); }}
-          aria-label={chatOpen ? 'Close Nayla' : 'Ask Nayla'}
-          aria-haspopup="dialog"
-          aria-expanded={chatOpen}
-          className="block rounded-full drop-shadow-lg transition-transform hover:scale-105 active:scale-95 focus:outline-none focus-visible:ring-4 focus-visible:ring-primary/60"
+          onClick={() => setChatOpen(false)}
+          className="tap-area p-2 -mr-2 rounded-lg text-muted-foreground hover:text-foreground transition-colors flex-shrink-0"
+          aria-label="Close chat"
         >
-          <NaylaMascot state={chatOpen ? 'idle' : mascotState} size="sm" />
+          <X className="w-4 h-4" />
         </button>
       </div>
-    </>
+
+      {/* Messages */}
+      <div ref={messagesRef} className="flex-1 overflow-y-auto overscroll-contain p-3 space-y-2.5" style={{ minHeight: 160 }}>
+        {messages.map(msg => (
+          <div
+            key={msg.id}
+            className={cn('flex', msg.from === 'user' ? 'justify-end' : 'justify-start')}
+          >
+            <div
+              className={cn(
+                'rounded-2xl px-3 py-2 text-sm leading-relaxed max-w-[85%]',
+                msg.from === 'user'
+                  ? 'bg-primary text-primary-foreground rounded-br-none'
+                  : 'bg-muted rounded-bl-none',
+              )}
+            >
+              {msg.text}
+              {msg.path && (
+                <button
+                  onClick={() => handleNavigate(msg.path!)}
+                  className="flex items-center gap-1 mt-1.5 text-primary font-medium hover:underline"
+                >
+                  Take me there <ChevronRight className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+          </div>
+        ))}
+        {/* Typing indicator */}
+        {thinking && (
+          <div className="flex justify-start">
+            <div className="bg-muted rounded-2xl rounded-bl-none px-4 py-2.5 flex gap-1 items-center">
+              {[0, 1, 2].map(i => (
+                <span
+                  key={i}
+                  className="w-1.5 h-1.5 rounded-full bg-muted-foreground"
+                  style={{ animation: `pulse 1.2s ease-in-out ${i * 0.2}s infinite` }}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Quick suggestions */}
+      <div className="px-3 pt-2 pb-1 flex flex-wrap gap-1.5 border-t border-border/50 flex-shrink-0">
+        {suggestions.slice(0, 3).map(s => (
+          <button
+            key={s}
+            onClick={() => handleSend(s)}
+            className="tap-area text-xs px-2.5 py-1 bg-muted hover:bg-primary/10 hover:text-primary rounded-full transition-colors border border-border/50"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
+      {/* Input */}
+      <div className="flex items-center gap-2 px-3 py-2.5 border-t border-border/50 flex-shrink-0">
+        <input
+          ref={inputRef}
+          value={input}
+          onChange={e => setInput(e.target.value)}
+          onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(input); } }}
+          placeholder="Ask Nayla anything..."
+          aria-label="Ask Nayla"
+          className="tap-height min-w-0 flex-1 text-base sm:text-sm bg-muted rounded-lg px-3 py-2 outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
+        />
+        <button
+          onClick={() => handleSend(input)}
+          disabled={!input.trim() || thinking}
+          className="tap-area p-2 text-primary disabled:opacity-50 hover:text-primary/80 transition-colors"
+          aria-label="Send"
+        >
+          <Send className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
   );
 }
