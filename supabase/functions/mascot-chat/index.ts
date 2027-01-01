@@ -65,7 +65,7 @@ Deno.serve(async (req) => {
       "/investments": "Investment Tracker (stocks, crypto, real estate, gold)",
       "/debt":        "Debt Tracker (snowball and avalanche payoff plans)",
       "/split":       "Split Expenses (divide bills with friends)",
-      "/admin":       "Settings (household earners, categories, data import and export, delete account)",
+      "/admin":       "Settings (household earners, categories, data import and export, change password, delete account)",
     };
 
     const currentPage = pageLabels[page] ?? `App page (${page})`;
@@ -81,7 +81,7 @@ If no page visit is relevant, do NOT include any NAVIGATE line.`;
       ? "ONBOARDING MODE: The user sees your reply inside a tiny guide bubble during setup. Keep replies to 1-2 short sentences, supportive, and specific to their current step."
       : "";
 
-    const systemPrompt = `You are Nayla, a warm and knowledgeable female financial assistant built into the YourWealthAdvisor app — a personal finance tracker for UAE residents (primary currency: AED / Dirham).
+    const systemPrompt = `You are Nayla, a warm and knowledgeable female AI financial assistant built into the Tharwa Net app — a personal finance tracker for UAE residents (primary currency: AED / Dirham).
 
 Your personality:
 - Friendly, encouraging, and professional — like a knowledgeable friend
@@ -101,7 +101,11 @@ About the app — these are the only pages the user can navigate to:
 - /investments — Track stocks, crypto, real estate, gold, bonds
 - /debt — Debt payoff plans (snowball or avalanche method)
 - /split — Split bills and track group expenses
-- /admin — Settings: household earners, categories, data import and export, delete account
+- /admin — Settings: household earners, categories, data import and export, change password, delete account
+
+Changing the password: in Settings (/admin), open the Account tab and choose "Change password". The current password is needed. Someone who only signs in with Google has no separate Tharwa Net password; they change it in their Google account. Never ask for a password in this chat, and tell the user not to type one here.
+
+You are an AI, not a person. Say so if someone asks.
 
 The user is currently on: ${currentPage}
 
