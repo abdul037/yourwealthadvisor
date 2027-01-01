@@ -121,7 +121,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Debt Name</Label>
-                  <Input 
+                  <Input aria-label="Debt Name" 
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     placeholder="e.g., Car Loan"
@@ -134,7 +134,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                     value={formData.type} 
                     onValueChange={(v) => setFormData({...formData, type: v as Debt['type']})}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -149,7 +149,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Original Amount</Label>
-                  <Input 
+                  <Input aria-label="Original Amount" 
                     type="number"
                     value={formData.principal}
                     onChange={(e) => setFormData({...formData, principal: e.target.value})}
@@ -159,7 +159,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                 </div>
                 <div className="space-y-2">
                   <Label>Current Balance</Label>
-                  <Input 
+                  <Input aria-label="Current Balance" 
                     type="number"
                     value={formData.currentBalance}
                     onChange={(e) => setFormData({...formData, currentBalance: e.target.value})}
@@ -172,7 +172,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Interest Rate (%)</Label>
-                  <Input 
+                  <Input aria-label="Interest Rate (%)" 
                     type="number"
                     step="0.01"
                     value={formData.interestRate}
@@ -183,7 +183,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                 </div>
                 <div className="space-y-2">
                   <Label>Lender</Label>
-                  <Input 
+                  <Input aria-label="Lender" 
                     value={formData.lender}
                     onChange={(e) => setFormData({...formData, lender: e.target.value})}
                     placeholder="e.g., Emirates NBD"
@@ -195,7 +195,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Minimum Payment</Label>
-                  <Input 
+                  <Input aria-label="Minimum Payment" 
                     type="number"
                     value={formData.minimumPayment}
                     onChange={(e) => setFormData({...formData, minimumPayment: e.target.value})}
@@ -205,7 +205,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                 </div>
                 <div className="space-y-2">
                   <Label>Monthly Payment</Label>
-                  <Input 
+                  <Input aria-label="Monthly Payment" 
                     type="number"
                     value={formData.monthlyPayment}
                     onChange={(e) => setFormData({...formData, monthlyPayment: e.target.value})}
@@ -224,7 +224,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
         </Dialog>
       </div>
       
-      <div className="space-y-3 max-h-[500px] overflow-y-auto">
+      <div className="space-y-3 sm:max-h-[500px] sm:overflow-y-auto" tabIndex={0} role="group" aria-label="Your debts">
         {sortedDebts.map(debt => {
           const typeInfo = getDebtTypeInfo(debt.type);
           const Icon = ICON_MAP[debt.type] || MoreHorizontal;
@@ -238,37 +238,29 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
               key={debt.id}
               className="p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors group"
             >
-              <div className="flex items-start justify-between">
-                <div className="flex items-start gap-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="flex min-w-0 flex-1 items-start gap-3">
                   <div 
-                    className="w-10 h-10 rounded-lg flex items-center justify-center mt-1"
+                    className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center mt-1"
                     style={{ backgroundColor: `${typeInfo.color}20` }}
                   >
                     <Icon className="w-5 h-5" style={{ color: typeInfo.color }} />
                   </div>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="font-medium">{debt.name}</p>
                       {debt.interestRate > 20 && (
-                        <span className="px-1.5 py-0.5 text-xs rounded bg-destructive/20 text-destructive">
+                        <span className="whitespace-nowrap px-1.5 py-0.5 text-xs rounded bg-destructive/10 text-destructive">
                           High APR
                         </span>
                       )}
                     </div>
                     <p className="text-sm text-muted-foreground">{debt.lender}</p>
-                    
-                    <div className="mt-3">
-                      <div className="flex justify-between text-sm mb-1">
-                        <span className="text-muted-foreground">Paid off</span>
-                        <span className="font-mono">{paidPercent.toFixed(0)}%</span>
-                      </div>
-                      <Progress value={paidPercent} className="h-2" indicatorColor="bg-wealth-positive" />
-                    </div>
                   </div>
                 </div>
                 
-                <div className="text-right">
-                  <p className="font-mono font-bold text-destructive">
+                <div className="shrink-0 text-right">
+                  <p className="text-sm font-mono font-bold text-destructive sm:text-base">
                     {formatAmount(debt.currentBalance, debt.currency)}
                   </p>
                   <p className="text-sm text-muted-foreground">
@@ -279,11 +271,20 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
                   </p>
                 </div>
               </div>
+
+              <div className="mt-3">
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-muted-foreground">Paid off</span>
+                  <span className="font-mono">{paidPercent.toFixed(0)}%</span>
+                </div>
+                <Progress value={paidPercent} className="h-2" indicatorColor="bg-wealth-positive" aria-label={`${debt.name} paid off`} />
+              </div>
               
               {/* Expandable details */}
               <button
                 onClick={() => setExpandedId(isExpanded ? null : debt.id)}
-                className="w-full mt-3 pt-3 border-t border-border flex items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                aria-expanded={isExpanded}
+                className="tap-area w-full mt-3 pt-3 border-t border-border flex items-center justify-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
                 {isExpanded ? 'Hide Details' : 'Show Details'}
                 {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
@@ -291,7 +292,7 @@ export function DebtList({ debts, onAddDebt, onDeleteDebt, onSelectDebt, externa
               
               {isExpanded && (
                 <div className="mt-3 pt-3 border-t border-border space-y-3">
-                  <div className="grid grid-cols-3 gap-3 text-sm">
+                  <div className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
                     <div>
                       <p className="text-muted-foreground">Original</p>
                       <p className="font-mono">{formatAmount(debt.principal, debt.currency)}</p>

@@ -189,7 +189,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
       <div className="wealth-card">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center">
               <BarChart3 className="w-6 h-6 text-primary" />
             </div>
             <div>
@@ -197,11 +197,9 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
               <p className="text-xs text-muted-foreground">No investments tracked yet</p>
             </div>
           </div>
-          <Link to="/admin">
-            <Button variant="outline" size="sm" className="gap-1">
+          <Button asChild variant="outline" size="sm" className="gap-1"><Link to="/admin">
               Add Assets <ExternalLink className="w-3 h-3" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
         <div className="text-center py-8 text-muted-foreground">
           <BarChart3 className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -220,7 +218,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
         <div className="relative">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-primary/20 flex items-center justify-center">
+              <div className="w-12 h-12 shrink-0 rounded-xl bg-primary/20 flex items-center justify-center">
                 <BarChart3 className="w-6 h-6 text-primary" />
               </div>
               <div>
@@ -258,7 +256,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
         <div className="wealth-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-asset-stocks/20 flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-asset-stocks/20 flex items-center justify-center">
                 <TrendingUp className="w-4 h-4 text-asset-stocks" />
               </div>
               <div>
@@ -266,11 +264,9 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
                 <p className="text-lg font-bold font-mono">{formatAmount(investmentTotalAED)}</p>
               </div>
             </div>
-            <Link to="/investments">
-              <Button variant="ghost" size="icon" className="w-8 h-8">
+            <Button asChild variant="ghost" size="icon" className="w-8 h-8"><Link to="/investments" aria-label="Open investments">
                 <ExternalLink className="w-4 h-4" />
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
           <div className="space-y-2 max-h-[200px] overflow-y-auto">
             {investmentSummaries.length === 0 ? (
@@ -299,7 +295,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
         {/* Crypto */}
         <div className="wealth-card">
           <div className="flex items-center gap-2 mb-4">
-            <div className="w-8 h-8 rounded-lg bg-asset-crypto/20 flex items-center justify-center">
+            <div className="w-8 h-8 shrink-0 rounded-lg bg-asset-crypto/20 flex items-center justify-center">
               <Coins className="w-4 h-4 text-asset-crypto" />
             </div>
             <div>
@@ -330,7 +326,7 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
         <div className="wealth-card">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-accent/20 flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-accent/20 flex items-center justify-center">
                 <Zap className="w-4 h-4 text-accent" />
               </div>
               <div>
@@ -338,11 +334,9 @@ export function PortfolioAggregation({ connectedAccounts = [], period = '1W' }: 
                 <p className="text-lg font-bold font-mono text-accent">{formatAmount(utilityDueAED)}</p>
               </div>
             </div>
-            <Link to="/expenses">
-              <Button variant="ghost" size="icon" className="w-8 h-8">
+            <Button asChild variant="ghost" size="icon" className="w-8 h-8"><Link to="/expenses" aria-label="Open expenses">
                 <ExternalLink className="w-4 h-4" />
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
           <div className="space-y-2">
             {connectedUtilities.filter(a => a.balance < 0).length === 0 ? (

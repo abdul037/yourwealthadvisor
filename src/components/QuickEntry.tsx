@@ -18,7 +18,7 @@ export function QuickEntry({ onSuccess, onSwitchToAsset }: QuickEntryProps) {
     <div className="space-y-2">
       <TransactionForm onSuccess={onSuccess} />
       <Collapsible open={aiOpen} onOpenChange={setAiOpen} className="border-t border-border/60 pt-2">
-        <CollapsibleTrigger className="flex h-10 w-full items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
+        <CollapsibleTrigger className="tap-height flex h-10 w-full items-center justify-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <Sparkles className="h-4 w-4 text-primary" />
           Or type it in your own words
           <ChevronDown className={cn('h-4 w-4 transition-transform', aiOpen && 'rotate-180')} />

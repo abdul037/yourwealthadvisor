@@ -110,17 +110,17 @@ export interface Transaction {
 
 export function formatCurrency(amount: number, currency: Currency | string = 'AED'): string {
   const symbols: Record<string, string> = {
-    'AED': 'AED ',
+    'AED': 'AED\u00a0',
     'USD': '$',
     'INR': '₹',
     'PND': '£',
-    'KWD': 'KWD ',
-    'OMR': 'OMR ',
-    'JOR': 'JOD ',
-    'SAR': 'SAR ',
+    'KWD': 'KWD\u00a0',
+    'OMR': 'OMR\u00a0',
+    'JOR': 'JOD\u00a0',
+    'SAR': 'SAR\u00a0',
   };
   
-  return `${symbols[currency] ?? `${currency} `}${amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  return `${symbols[currency] ?? `${currency}\u00a0`}${amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 }
 
 export function formatCompact(amount: number): string {

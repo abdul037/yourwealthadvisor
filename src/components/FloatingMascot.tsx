@@ -361,7 +361,7 @@ export function FloatingMascot() {
               <button
                 key={s}
                 onClick={() => handleSend(s)}
-                className="text-[11px] px-2.5 py-1 bg-muted hover:bg-primary/10 hover:text-primary rounded-full transition-colors border border-border/50"
+                className="tap-area text-xs px-2.5 py-1 bg-muted hover:bg-primary/10 hover:text-primary rounded-full transition-colors border border-border/50"
               >
                 {s}
               </button>
@@ -376,12 +376,13 @@ export function FloatingMascot() {
               onChange={e => setInput(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSend(input); } }}
               placeholder="Ask Nayla anything..."
-              className="flex-1 text-xs bg-muted rounded-lg px-3 py-2 outline-none placeholder:text-muted-foreground focus:ring-1 focus:ring-primary/50"
+              aria-label="Ask Nayla"
+              className="tap-height min-w-0 flex-1 text-base sm:text-sm bg-muted rounded-lg px-3 py-2 outline-none placeholder:text-muted-foreground focus:ring-2 focus:ring-primary"
             />
             <button
               onClick={() => handleSend(input)}
               disabled={!input.trim() || thinking}
-              className="text-primary disabled:opacity-40 hover:text-primary/80 transition-colors"
+              className="tap-area p-2 text-primary disabled:opacity-50 hover:text-primary/80 transition-colors"
               aria-label="Send"
             >
               <Send className="w-4 h-4" />
@@ -409,7 +410,7 @@ export function FloatingMascot() {
           <div className="absolute bottom-full mb-3 right-0 w-52 bg-card border border-border/80 rounded-2xl rounded-br-none shadow-lg px-3 py-2.5"
             style={{ animation: 'mascot-enter 0.15s ease-out forwards' }}>
             <p className="text-xs text-muted-foreground leading-relaxed">{hoverTip}</p>
-            <p className="text-[11px] text-primary mt-1 font-medium">Click to chat →</p>
+            <p className="text-xs text-primary mt-1 font-medium">Click to chat →</p>
           </div>
         )}
 
@@ -437,8 +438,8 @@ export function FloatingMascot() {
               <X className="w-2.5 h-2.5 text-muted-foreground" />
             </span>
           ) : (
-            <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-primary rounded-full ring-2 ring-background flex items-center justify-center">
-              <span className="text-[8px] text-primary-foreground font-bold">?</span>
+            <span aria-hidden="true" className="absolute -top-1 -right-1 w-4 h-4 bg-primary rounded-full ring-2 ring-background flex items-center justify-center">
+              <span className="text-[11px] leading-none text-primary-foreground font-bold">?</span>
             </span>
           )}
         </button>

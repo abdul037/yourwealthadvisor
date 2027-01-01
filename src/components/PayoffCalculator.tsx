@@ -19,7 +19,7 @@ export function PayoffCalculator({ debt, onClose }: PayoffCalculatorProps) {
     return (
       <div className="wealth-card">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
             <Calculator className="w-5 h-5 text-primary" />
           </div>
           <div>
@@ -86,7 +86,7 @@ export function PayoffCalculator({ debt, onClose }: PayoffCalculatorProps) {
     <div className="wealth-card">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
             <Calculator className="w-5 h-5 text-primary" />
           </div>
           <div>
@@ -110,7 +110,7 @@ export function PayoffCalculator({ debt, onClose }: PayoffCalculatorProps) {
             +{formatAmount(extraPayment)}
           </span>
         </div>
-        <Slider
+        <Slider aria-label="Extra monthly payment"
           value={[extraPayment]}
           min={0}
           max={5000}
@@ -182,7 +182,7 @@ export function PayoffCalculator({ debt, onClose }: PayoffCalculatorProps) {
             <YAxis 
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
               axisLine={{ stroke: 'hsl(var(--border))' }}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
+              tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}K`}
             />
             <Tooltip content={<CustomTooltip />} />
             {extraPayment > 0 && (

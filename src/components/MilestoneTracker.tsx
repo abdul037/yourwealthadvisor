@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Target, Check, Calendar, Plus, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Progress } from '@/components/ui/progress';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -62,7 +63,7 @@ export function MilestoneTracker({
     <div className="wealth-card">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-accent/20 flex items-center justify-center">
             <Target className="w-5 h-5 text-accent" />
           </div>
           <div>
@@ -84,7 +85,7 @@ export function MilestoneTracker({
             <form onSubmit={handleSubmit} className="space-y-4">
               <div className="space-y-2">
                 <Label>Goal Name</Label>
-                <Input 
+                <Input aria-label="Goal Name" 
                   value={formData.name}
                   onChange={(e) => setFormData({...formData, name: e.target.value})}
                   placeholder="e.g., Villa Down Payment"
@@ -93,7 +94,7 @@ export function MilestoneTracker({
               </div>
               <div className="space-y-2">
                 <Label>Target Amount (AED)</Label>
-                <Input 
+                <Input aria-label="Target Amount (AED)" 
                   type="number"
                   value={formData.targetAmount}
                   onChange={(e) => setFormData({...formData, targetAmount: e.target.value})}
@@ -103,7 +104,7 @@ export function MilestoneTracker({
               </div>
               <div className="space-y-2">
                 <Label>Target Date (Optional)</Label>
-                <Input 
+                <Input aria-label="Target Date (Optional)" 
                   type="date"
                   value={formData.targetDate}
                   onChange={(e) => setFormData({...formData, targetDate: e.target.value})}
@@ -115,7 +116,7 @@ export function MilestoneTracker({
         </Dialog>
       </div>
       
-      <div className="space-y-4 max-h-[400px] overflow-y-auto">
+      <div className="space-y-4 sm:max-h-[400px] sm:overflow-y-auto">
         {sortedMilestones.map(milestone => {
           const progress = Math.min((currentNetWorth / milestone.targetAmount) * 100, 100);
           const isOnTrack = milestone.targetDate 
@@ -138,23 +139,19 @@ export function MilestoneTracker({
                       <Check className="w-4 h-4 text-wealth-positive" />
                     </div>
                   ) : (
-                    <button
+                    <button aria-label="Mark as reached"
                       onClick={() => onToggleAchieved(milestone.id)}
-                      className="w-6 h-6 rounded-full border-2 border-muted-foreground/30 hover:border-wealth-positive transition-colors"
+                      className="tap-area w-6 h-6 rounded-full border-2 border-muted-foreground hover:border-wealth-positive transition-colors"
                     />
                   )}
                   <span className={`font-medium ${milestone.achieved ? 'line-through text-muted-foreground' : ''}`}>
                     {milestone.name}
                   </span>
                 </div>
-                <Button 
-                  variant="ghost" 
-                  size="icon"
-                  className="opacity-0 group-hover:opacity-100 transition-opacity h-6 w-6 text-destructive hover:text-destructive"
-                  onClick={() => onDeleteMilestone(milestone.id)}
-                >
-                  <Trash2 className="w-3 h-3" />
-                </Button>
+                <ConfirmDeleteButton
+                  itemName={`The milestone "${milestone.name}"`}
+                  onConfirm={() => onDeleteMilestone(milestone.id)}
+                />
               </div>
               
               <div className="ml-8">
@@ -171,7 +168,7 @@ export function MilestoneTracker({
                   </span>
                 </div>
                 
-                <Progress 
+                <Progress aria-label="Milestone progress" 
                   value={progress} 
                   className="h-2"
                   indicatorColor={milestone.achieved ? 'bg-wealth-positive' : undefined}

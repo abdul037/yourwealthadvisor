@@ -159,7 +159,7 @@ export function CirclesTab({ initialCircleSlug }: { initialCircleSlug?: string |
               />
             </div>
             <Select value={sortBy} onValueChange={(value) => setSortBy(value as typeof sortBy)}>
-              <SelectTrigger className="w-[160px]">
+              <SelectTrigger aria-label="Sort circles" className="w-[160px]">
                 <SelectValue placeholder="Sort by" />
               </SelectTrigger>
               <SelectContent>
@@ -169,7 +169,7 @@ export function CirclesTab({ initialCircleSlug }: { initialCircleSlug?: string |
               </SelectContent>
             </Select>
             <Select value={filterBy} onValueChange={(value) => setFilterBy(value as typeof filterBy)}>
-              <SelectTrigger className="w-[150px]">
+              <SelectTrigger aria-label="Filter circles" className="w-[150px]">
                 <SelectValue placeholder="Filter" />
               </SelectTrigger>
               <SelectContent>

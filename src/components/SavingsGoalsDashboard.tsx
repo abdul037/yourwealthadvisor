@@ -15,6 +15,7 @@ import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
 import { FormError } from '@/components/FormError';
+import { StatValue } from '@/components/StatValue';
 
 const GOAL_CATEGORIES = [
   'Emergency Fund',
@@ -107,47 +108,47 @@ export function SavingsGoalsDashboard() {
   return (
     <div className="space-y-6">
       {/* Stats Overview */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <div className="p-4 rounded-xl bg-card border border-border">
+      <div className="stat-grid">
+        <div className="stat-box p-3 sm:p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
               <Target className="w-5 h-5 text-primary" />
             </div>
             <span className="text-sm text-muted-foreground">Total Goals</span>
           </div>
-          <p className="text-2xl font-bold">{goals.length}</p>
+          <StatValue className="font-bold [--stat-max:1.5rem]">{goals.length}</StatValue>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border">
+        <div className="stat-box p-3 sm:p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-wealth-positive/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-wealth-positive/10 flex items-center justify-center">
               <PiggyBank className="w-5 h-5 text-wealth-positive" />
             </div>
             <span className="text-sm text-muted-foreground">Total Saved</span>
           </div>
-          <p className="text-2xl font-bold font-mono text-wealth-positive">
+          <StatValue className="font-bold font-mono [--stat-max:1.5rem] text-wealth-positive">
             {formatAmount(totalSavedAmount)}
-          </p>
+          </StatValue>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border">
+        <div className="stat-box p-3 sm:p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-accent/10 flex items-center justify-center">
               <Wallet className="w-5 h-5 text-accent" />
             </div>
             <span className="text-sm text-muted-foreground">Target Total</span>
           </div>
-          <p className="text-2xl font-bold font-mono">{formatAmount(totalTargetAmount)}</p>
+          <StatValue className="font-bold font-mono [--stat-max:1.5rem]">{formatAmount(totalTargetAmount)}</StatValue>
         </div>
 
-        <div className="p-4 rounded-xl bg-card border border-border">
+        <div className="stat-box p-3 sm:p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-yellow-500/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-yellow-500/10 flex items-center justify-center">
               <Trophy className="w-5 h-5 text-yellow-500" />
             </div>
             <span className="text-sm text-muted-foreground">Achieved</span>
           </div>
-          <p className="text-2xl font-bold">{achievedGoals.length}</p>
+          <StatValue className="font-bold [--stat-max:1.5rem]">{achievedGoals.length}</StatValue>
         </div>
       </div>
 
@@ -165,6 +166,7 @@ export function SavingsGoalsDashboard() {
         <Progress 
           value={overallProgress} 
           className="h-4"
+          aria-label="Saved towards all goals"
           indicatorColor={
             overallProgress >= 75 ? 'hsl(142, 76%, 36%)' :
             overallProgress >= 50 ? 'hsl(45, 93%, 47%)' :
@@ -180,7 +182,7 @@ export function SavingsGoalsDashboard() {
 
       {/* Goals Tabs */}
       <Tabs defaultValue="active" className="w-full">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <TabsList>
             <TabsTrigger value="active">Active ({activeGoals.length})</TabsTrigger>
             <TabsTrigger value="achieved">Achieved ({achievedGoals.length})</TabsTrigger>
@@ -201,7 +203,7 @@ export function SavingsGoalsDashboard() {
               <form onSubmit={handleSubmit} className="space-y-4" noValidate>
                 <div className="space-y-2">
                   <Label>Goal Name *</Label>
-                  <Input 
+                  <Input aria-label="Goal Name" 
                     value={formData.name}
                     onChange={(e) => setFormData({...formData, name: e.target.value})}
                     placeholder="e.g., Emergency Fund, Vacation"
@@ -212,7 +214,7 @@ export function SavingsGoalsDashboard() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Target Amount (AED) *</Label>
-                    <Input 
+                    <Input aria-label="Target Amount (AED)" 
                       type="number"
                       value={formData.target_amount || ''}
                       onChange={(e) => setFormData({...formData, target_amount: parseFloat(e.target.value) || 0})}
@@ -224,7 +226,7 @@ export function SavingsGoalsDashboard() {
                   </div>
                   <div className="space-y-2">
                     <Label>Starting Amount (AED)</Label>
-                    <Input 
+                    <Input aria-label="Starting Amount (AED)" 
                       type="number"
                       value={formData.current_amount || ''}
                       onChange={(e) => setFormData({...formData, current_amount: parseFloat(e.target.value) || 0})}
@@ -242,7 +244,7 @@ export function SavingsGoalsDashboard() {
                       value={formData.category} 
                       onValueChange={(value) => setFormData({...formData, category: value})}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Category">
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
@@ -258,7 +260,7 @@ export function SavingsGoalsDashboard() {
                       value={formData.priority} 
                       onValueChange={(value) => setFormData({...formData, priority: value as 'low' | 'medium' | 'high'})}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Priority">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -272,7 +274,7 @@ export function SavingsGoalsDashboard() {
 
                 <div className="space-y-2">
                   <Label>Target Date</Label>
-                  <Input 
+                  <Input aria-label="Target Date" 
                     type="date"
                     value={formData.target_date}
                     onChange={(e) => setFormData({...formData, target_date: e.target.value})}
@@ -281,7 +283,7 @@ export function SavingsGoalsDashboard() {
 
                 <div className="space-y-2">
                   <Label>Notes</Label>
-                  <Textarea 
+                  <Textarea aria-label="Notes" 
                     value={formData.notes}
                     onChange={(e) => setFormData({...formData, notes: e.target.value})}
                     placeholder="Any additional notes..."

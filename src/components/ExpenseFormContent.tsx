@@ -310,7 +310,7 @@ export function ExpenseFormContent({
             
             return (
               <div key={member.id} className="flex items-center gap-3">
-                <Checkbox
+                <Checkbox aria-label={`${member.name} paid`}
                   checked={entry?.selected || false}
                   onCheckedChange={(checked) => updatePayerEntry(member.id, 'selected', checked as boolean)}
                 />
@@ -328,6 +328,7 @@ export function ExpenseFormContent({
                     <span className="text-muted-foreground text-xs">{currency}</span>
                     <Input
                       type="number"
+                      aria-label={`Amount ${member.name} paid`}
                       className="w-20 h-7 text-right text-sm"
                       value={entry?.amount || ''}
                       onChange={(e) => updatePayerEntry(member.id, 'amount', e.target.value)}
@@ -443,6 +444,7 @@ export function ExpenseFormContent({
                   <div className="flex items-center gap-1">
                     <Input
                       type="number"
+                      aria-label={`Percentage for ${member.name}`}
                       className="w-16 h-7 text-right text-sm"
                       value={split?.percentage || ''}
                       onChange={(e) => updateCustomSplit(member.id, 'percentage', e.target.value)}
@@ -487,6 +489,7 @@ export function ExpenseFormContent({
                     <span className="text-muted-foreground text-sm">{currency}</span>
                     <Input
                       type="number"
+                      aria-label={`Amount for ${member.name}`}
                       className="w-20 h-7 text-right text-sm"
                       value={split?.amount || ''}
                       onChange={(e) => updateCustomSplit(member.id, 'amount', e.target.value)}

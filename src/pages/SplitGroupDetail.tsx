@@ -537,7 +537,7 @@ export default function SplitGroupDetail() {
       <div className="container py-4 sm:py-6 px-3 sm:px-4 space-y-4 sm:space-y-6">
         {/* Header */}
         <div className="flex items-start gap-3 sm:gap-4">
-          <Button variant="ghost" size="icon" className="shrink-0 mt-0.5" onClick={() => navigate('/split')}>
+          <Button aria-label="Back to all groups" variant="ghost" size="icon" className="shrink-0 mt-0.5" onClick={() => navigate('/split')}>
             <ArrowLeft className="h-5 w-5" />
           </Button>
           <div className="flex-1 min-w-0">
@@ -557,10 +557,10 @@ export default function SplitGroupDetail() {
           <div className="flex gap-1 sm:gap-2 shrink-0">
             {/* Mobile: Icon-only buttons */}
             <div className="flex gap-1 sm:hidden">
-              <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleCopyInvite}>
+              <Button aria-label="Copy invite link" variant="outline" size="icon" className="h-8 w-8" onClick={handleCopyInvite}>
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </Button>
-              <Button variant="outline" size="icon" className="h-8 w-8" onClick={handleCopyEmailInvite}>
+              <Button aria-label="Copy invite message" variant="outline" size="icon" className="h-8 w-8" onClick={handleCopyEmailInvite}>
                 <Mail className="h-4 w-4" />
               </Button>
             </div>
@@ -577,7 +577,7 @@ export default function SplitGroupDetail() {
             </div>
             <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
               <DialogTrigger asChild>
-                <Button variant="outline" size="icon">
+                <Button aria-label="Group settings" variant="outline" size="icon">
                   <Settings className="h-4 w-4" />
                 </Button>
               </DialogTrigger>
@@ -591,14 +591,14 @@ export default function SplitGroupDetail() {
                     <>
                       <div className="space-y-2">
                         <Label>Group Name</Label>
-                        <Input
+                        <Input aria-label="Group Name"
                           value={groupSettings.name}
                           onChange={(e) => setGroupSettings({ ...groupSettings, name: e.target.value })}
                         />
                       </div>
                       <div className="space-y-2">
                         <Label>Description</Label>
-                        <Textarea
+                        <Textarea aria-label="Description"
                           value={groupSettings.description}
                           onChange={(e) => setGroupSettings({ ...groupSettings, description: e.target.value })}
                           rows={2}
@@ -611,7 +611,7 @@ export default function SplitGroupDetail() {
                             value={groupSettings.category} 
                             onValueChange={(v) => setGroupSettings({ ...groupSettings, category: v })}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Category">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -629,7 +629,7 @@ export default function SplitGroupDetail() {
                             value={groupSettings.currency} 
                             onValueChange={(v) => setGroupSettings({ ...groupSettings, currency: v })}
                           >
-                            <SelectTrigger>
+                            <SelectTrigger aria-label="Currency">
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -759,7 +759,7 @@ export default function SplitGroupDetail() {
               <div className="space-y-4 pt-4">
                 <div className="space-y-2">
                   <Label>Name</Label>
-                  <Input
+                  <Input aria-label="Name"
                     placeholder="Member name"
                     value={newMember.name}
                     onChange={(e) => setNewMember({ ...newMember, name: e.target.value })}
@@ -767,7 +767,7 @@ export default function SplitGroupDetail() {
                 </div>
                 <div className="space-y-2">
                   <Label>Email (optional)</Label>
-                  <Input
+                  <Input aria-label="Email (optional)"
                     type="email"
                     placeholder="For sending invite"
                     value={newMember.email}
@@ -907,7 +907,7 @@ export default function SplitGroupDetail() {
                     value={settlement.fromMemberId} 
                     onValueChange={(v) => setSettlement({ ...settlement, fromMemberId: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="From">
                       <SelectValue placeholder="Who is paying?" />
                     </SelectTrigger>
                     <SelectContent>
@@ -923,7 +923,7 @@ export default function SplitGroupDetail() {
                     value={settlement.toMemberId} 
                     onValueChange={(v) => setSettlement({ ...settlement, toMemberId: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="To">
                       <SelectValue placeholder="Who is receiving?" />
                     </SelectTrigger>
                     <SelectContent>
@@ -935,7 +935,7 @@ export default function SplitGroupDetail() {
                 </div>
                 <div className="space-y-2">
                   <Label>Amount ({group.currency})</Label>
-                  <Input
+                  <Input aria-label="Amount ("
                     type="number"
                     placeholder="0.00"
                     value={settlement.amount}
@@ -995,7 +995,7 @@ export default function SplitGroupDetail() {
                     value={settlement.fromMemberId} 
                     onValueChange={(v) => setSettlement({ ...settlement, fromMemberId: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="From">
                       <SelectValue placeholder="Who paid?" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1013,7 +1013,7 @@ export default function SplitGroupDetail() {
                     value={settlement.toMemberId} 
                     onValueChange={(v) => setSettlement({ ...settlement, toMemberId: v })}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="To">
                       <SelectValue placeholder="Who received?" />
                     </SelectTrigger>
                     <SelectContent>
@@ -1027,7 +1027,7 @@ export default function SplitGroupDetail() {
                 </div>
                 <div className="space-y-2">
                   <Label>Amount ({group.currency})</Label>
-                  <Input
+                  <Input aria-label="Amount ("
                     type="number"
                     placeholder="0.00"
                     value={settlement.amount}
@@ -1078,7 +1078,7 @@ export default function SplitGroupDetail() {
               <TabsTrigger value="expenses" className="text-xs sm:text-sm py-2 px-3 gap-1">
                 Expenses
                 {expenses.length > 0 && (
-                  <Badge variant="secondary" className="h-4 px-1 text-[10px] ml-1">
+                  <Badge variant="secondary" className="h-4 px-1 text-[11px] ml-1">
                     {expenses.length}
                   </Badge>
                 )}
@@ -1086,7 +1086,7 @@ export default function SplitGroupDetail() {
               <TabsTrigger value="settlements" className="text-xs sm:text-sm py-2 px-3 gap-1">
                 Settle
                 {settlements.length > 0 && (
-                  <Badge variant="secondary" className="h-4 px-1 text-[10px] ml-1">
+                  <Badge variant="secondary" className="h-4 px-1 text-[11px] ml-1">
                     {settlements.length}
                   </Badge>
                 )}
@@ -1094,7 +1094,7 @@ export default function SplitGroupDetail() {
               <TabsTrigger value="members" className="text-xs sm:text-sm py-2 px-3 gap-1">
                 Members
                 {members.length > 0 && (
-                  <Badge variant="secondary" className="h-4 px-1 text-[10px] ml-1">
+                  <Badge variant="secondary" className="h-4 px-1 text-[11px] ml-1">
                     {members.length}
                   </Badge>
                 )}
@@ -1140,19 +1140,19 @@ export default function SplitGroupDetail() {
                             </div>
                             <div className="grid grid-cols-2 gap-2 sm:gap-3 text-sm">
                               <div className="p-1.5 sm:p-2 rounded-md bg-muted/50">
-                                <p className="text-muted-foreground text-[10px] sm:text-xs">Total Paid</p>
+                                <p className="text-muted-foreground text-[11px] sm:text-xs">Total Paid</p>
                                 <p className="font-medium text-xs sm:text-sm">{group.currency} {balance.paid.toLocaleString()}</p>
                               </div>
                               <div className="p-1.5 sm:p-2 rounded-md bg-muted/50">
-                                <p className="text-muted-foreground text-[10px] sm:text-xs">Your Share</p>
+                                <p className="text-muted-foreground text-[11px] sm:text-xs">Your Share</p>
                                 <p className="font-medium text-xs sm:text-sm">{group.currency} {balance.owes.toLocaleString()}</p>
                               </div>
                               <div className="p-1.5 sm:p-2 rounded-md bg-muted/50">
-                                <p className="text-muted-foreground text-[10px] sm:text-xs">Settled (Paid)</p>
+                                <p className="text-muted-foreground text-[11px] sm:text-xs">Settled (Paid)</p>
                                 <p className="font-medium text-xs sm:text-sm">{group.currency} {balance.settledPaid.toLocaleString()}</p>
                               </div>
                               <div className="p-1.5 sm:p-2 rounded-md bg-muted/50">
-                                <p className="text-muted-foreground text-[10px] sm:text-xs">Settled (Received)</p>
+                                <p className="text-muted-foreground text-[11px] sm:text-xs">Settled (Received)</p>
                                 <p className="font-medium text-xs sm:text-sm">{group.currency} {balance.settledReceived.toLocaleString()}</p>
                               </div>
                             </div>
@@ -1289,7 +1289,7 @@ export default function SplitGroupDetail() {
               </div>
               <Sheet>
                 <SheetTrigger asChild>
-                  <Button variant="outline" size="icon" className="relative h-9 w-9 shrink-0">
+                  <Button aria-label="Filter expenses" variant="outline" size="icon" className="relative h-9 w-9 shrink-0">
                     <Filter className="h-4 w-4" />
                     {hasExpenseFilters && (
                       <span className="absolute -top-1 -right-1 h-2 w-2 bg-primary rounded-full" />
@@ -1304,7 +1304,7 @@ export default function SplitGroupDetail() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Paid by</label>
                       <Select value={expenseFilterPaidBy} onValueChange={setExpenseFilterPaidBy}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Paid by">
                           <SelectValue placeholder="All payers" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1318,7 +1318,7 @@ export default function SplitGroupDetail() {
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Split type</label>
                       <Select value={expenseFilterSplitType} onValueChange={setExpenseFilterSplitType}>
-                        <SelectTrigger>
+                        <SelectTrigger aria-label="Split type">
                           <SelectValue placeholder="All types" />
                         </SelectTrigger>
                         <SelectContent>
@@ -1351,7 +1351,7 @@ export default function SplitGroupDetail() {
                 />
               </div>
               <Select value={expenseFilterPaidBy} onValueChange={setExpenseFilterPaidBy}>
-                <SelectTrigger className="w-[140px]">
+                <SelectTrigger aria-label="Paid by" className="w-[140px]">
                   <SelectValue placeholder="Paid by" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1362,7 +1362,7 @@ export default function SplitGroupDetail() {
                 </SelectContent>
               </Select>
               <Select value={expenseFilterSplitType} onValueChange={setExpenseFilterSplitType}>
-                <SelectTrigger className="w-[130px]">
+                <SelectTrigger aria-label="Split type" className="w-[130px]">
                   <SelectValue placeholder="Split type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1373,7 +1373,7 @@ export default function SplitGroupDetail() {
                 </SelectContent>
               </Select>
               {hasExpenseFilters && (
-                <Button variant="ghost" size="icon" onClick={clearExpenseFilters} className="shrink-0">
+                <Button aria-label="Clear filters" variant="ghost" size="icon" onClick={clearExpenseFilters} className="shrink-0">
                   <X className="h-4 w-4" />
                 </Button>
               )}
@@ -1432,7 +1432,7 @@ export default function SplitGroupDetail() {
                                   <div className="flex items-center gap-2 flex-wrap">
                                     <p className="font-medium text-sm sm:text-base truncate">{expense.description}</p>
                                     {isEdited && (
-                                      <Badge variant="outline" className="text-[10px] sm:text-xs">Edited</Badge>
+                                      <Badge variant="outline" className="text-[11px] sm:text-xs">Edited</Badge>
                                     )}
                                   </div>
                                   <p className="text-xs sm:text-sm text-muted-foreground">
@@ -1443,14 +1443,14 @@ export default function SplitGroupDetail() {
                               <div className="flex items-center justify-between sm:justify-end gap-2 pl-11 sm:pl-0">
                                 <div className="flex items-center gap-2">
                                   <p className="font-semibold text-sm sm:text-base">{group.currency} {Number(expense.amount).toLocaleString()}</p>
-                                  <Badge variant="outline" className="text-[10px] sm:text-xs">{expense.split_type}</Badge>
+                                  <Badge variant="outline" className="text-[11px] sm:text-xs">{expense.split_type}</Badge>
                                 </div>
                                 <div className="flex items-center gap-1">
                                   {isExpanded ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                                   {isGroupAdmin && (
                                     <DropdownMenu>
                                       <DropdownMenuTrigger asChild onClick={(e) => e.stopPropagation()}>
-                                        <Button variant="ghost" size="icon" className="h-8 w-8">
+                                        <Button aria-label="More actions" variant="ghost" size="icon" className="h-8 w-8">
                                           <MoreVertical className="h-4 w-4" />
                                         </Button>
                                       </DropdownMenuTrigger>
@@ -1561,7 +1561,7 @@ export default function SplitGroupDetail() {
                 />
               </div>
               <Select value={settlementFilterMember} onValueChange={setSettlementFilterMember}>
-                <SelectTrigger className="w-full sm:w-[150px]">
+                <SelectTrigger aria-label="Involving" className="w-full sm:w-[150px]">
                   <SelectValue placeholder="Involving" />
                 </SelectTrigger>
                 <SelectContent>
@@ -1572,7 +1572,7 @@ export default function SplitGroupDetail() {
                 </SelectContent>
               </Select>
               {hasSettlementFilters && (
-                <Button variant="ghost" size="icon" onClick={clearSettlementFilters} className="shrink-0">
+                <Button aria-label="Clear filters" variant="ghost" size="icon" onClick={clearSettlementFilters} className="shrink-0">
                   <X className="h-4 w-4" />
                 </Button>
               )}
@@ -1636,7 +1636,7 @@ export default function SplitGroupDetail() {
                               </span>
                               {isGroupAdmin && (
                                 <>
-                                  <Button 
+                                  <Button aria-label="Edit payment" 
                                     variant="ghost" 
                                     size="icon" 
                                     className="h-8 w-8 text-muted-foreground hover:text-foreground"
@@ -1646,7 +1646,7 @@ export default function SplitGroupDetail() {
                                   </Button>
                                   <AlertDialog>
                                     <AlertDialogTrigger asChild>
-                                      <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                                      <Button aria-label="Delete payment" variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
                                         <Trash2 className="h-4 w-4" />
                                       </Button>
                                     </AlertDialogTrigger>
@@ -1736,7 +1736,7 @@ export default function SplitGroupDetail() {
                         </div>
                         <div className="flex items-center gap-2">
                           {!member.user_id && member.email && (
-                            <Button 
+                            <Button aria-label={`Email an invite to ${member.name}`} 
                               variant="ghost" 
                               size="icon" 
                               className="h-8 w-8"
@@ -1764,7 +1764,7 @@ export default function SplitGroupDetail() {
                           {isGroupAdmin && !member.is_creator && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
+                                <Button aria-label={`Remove ${member.name}`} variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-destructive">
                                   <Trash2 className="h-4 w-4" />
                                 </Button>
                               </AlertDialogTrigger>

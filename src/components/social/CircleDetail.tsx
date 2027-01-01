@@ -119,7 +119,7 @@ export function CircleDetail({ circle, onBack, isMember, onJoin, onLeave }: Circ
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start gap-4">
-        <Button variant="ghost" size="icon" onClick={onBack}>
+        <Button aria-label="Back to circles" variant="ghost" size="icon" onClick={onBack}>
           <ArrowLeft className="w-5 h-5" />
         </Button>
         <div className="flex-1">
@@ -185,7 +185,7 @@ export function CircleDetail({ circle, onBack, isMember, onJoin, onLeave }: Circ
                   value={newPost.post_type} 
                   onValueChange={(v) => setNewPost(p => ({ ...p, post_type: v as any }))}
                 >
-                  <SelectTrigger className="w-40">
+                  <SelectTrigger aria-label="Sort posts" className="w-40">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

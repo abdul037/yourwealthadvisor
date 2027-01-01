@@ -132,7 +132,7 @@ export function LiquiditySettings() {
                 value={setting.liquidity_level}
                 onValueChange={(v) => handleUpdateSetting(setting.id, 'liquidity_level', v)}
               >
-                <SelectTrigger className="h-9">
+                <SelectTrigger aria-label={`${setting.category_name} access level`} className="h-9">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -154,7 +154,7 @@ export function LiquiditySettings() {
                 <label className="text-xs text-muted-foreground">Accessible %</label>
                 <span className="text-sm font-mono font-medium">{setting.liquidity_percentage}%</span>
               </div>
-              <Slider
+              <Slider aria-label={`${setting.category_name} percent available`}
                 value={[setting.liquidity_percentage]}
                 onValueChange={([v]) => handleUpdateSetting(setting.id, 'liquidity_percentage', v)}
                 max={100}
@@ -183,7 +183,7 @@ export function LiquiditySettings() {
       <div className="wealth-card">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-chart-2/20 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-chart-2/20 flex items-center justify-center">
               <Droplets className="w-5 h-5 text-chart-2" />
             </div>
             <div>
@@ -226,11 +226,11 @@ export function LiquiditySettings() {
         <TabsList>
           <TabsTrigger value="income" className="gap-2">
             <TrendingUp className="w-4 h-4" />
-            Income Categories ({incomeSettings.length})
+            Income<span className="hidden sm:inline">&nbsp;Categories</span>&nbsp;({incomeSettings.length})
           </TabsTrigger>
           <TabsTrigger value="assets" className="gap-2">
             <Wallet className="w-4 h-4" />
-            Asset Categories ({assetSettings.length})
+            Asset<span className="sm:hidden">s</span><span className="hidden sm:inline">&nbsp;Categories</span>&nbsp;({assetSettings.length})
           </TabsTrigger>
         </TabsList>
 

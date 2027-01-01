@@ -133,7 +133,7 @@ export function ConnectedAccounts() {
             className="flex items-center justify-between p-4 rounded-lg bg-muted/50 hover:bg-muted transition-colors group"
           >
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 rounded-lg bg-background flex items-center justify-center text-2xl">
+              <div className="w-12 h-12 shrink-0 rounded-lg bg-background flex items-center justify-center text-2xl">
                 {account.platform_logo || '🏦'}
               </div>
               <div className="min-w-0">
@@ -164,7 +164,7 @@ export function ConnectedAccounts() {
                 <p className="text-xs text-muted-foreground">Opening Balance</p>
               </div>
               
-              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="flex gap-1 hover-reveal">
                 <Button
                   variant="ghost"
                   size="icon"

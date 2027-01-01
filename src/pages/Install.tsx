@@ -63,9 +63,9 @@ const Install = () => {
             <div className="mx-auto w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mb-4">
               <CheckCircle2 className="w-8 h-8 text-emerald-500" />
             </div>
-            <CardTitle className="text-2xl">App Installed!</CardTitle>
+            <h1 className="text-2xl font-semibold leading-none tracking-tight">App Installed!</h1>
             <CardDescription>
-              Your Wealth Advisor is now installed on your device
+              Tharwa Net is now installed on your device
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -85,7 +85,7 @@ const Install = () => {
           <div className="mx-auto w-16 h-16 bg-emerald-500/10 rounded-full flex items-center justify-center mb-4">
             <Smartphone className="w-8 h-8 text-emerald-500" />
           </div>
-          <CardTitle className="text-2xl">Install App</CardTitle>
+          <h1 className="text-2xl font-semibold leading-none tracking-tight">Install App</h1>
           <CardDescription>
             Get the full app experience on your phone
           </CardDescription>

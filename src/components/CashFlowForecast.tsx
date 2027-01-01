@@ -100,11 +100,9 @@ export const CashFlowForecast = () => {
         <CardHeader className="pb-2">
           <div className="flex items-center justify-between">
             <CardTitle className="text-lg font-semibold">12-Month Cash Flow Forecast</CardTitle>
-            <Link to="/income">
-              <Button variant="outline" size="sm" className="gap-1">
+            <Button asChild variant="outline" size="sm" className="gap-1"><Link to="/income">
                 Add Data <ExternalLink className="w-3 h-3" />
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         </CardHeader>
         <CardContent>
@@ -133,11 +131,9 @@ export const CashFlowForecast = () => {
               {isPositiveTrend ? <TrendingUp className="h-4 w-4" /> : <TrendingDown className="h-4 w-4" />}
               <span className="font-mono">{formatAmount(Math.abs(avgMonthlyCashFlow))}/mo</span>
             </div>
-            <Link to="/budget">
-              <Button variant="ghost" size="icon" className="w-8 h-8">
+            <Button asChild variant="ghost" size="icon" className="w-8 h-8"><Link to="/budget" aria-label="Open budget">
                 <ExternalLink className="w-4 h-4" />
-              </Button>
-            </Link>
+              </Link></Button>
           </div>
         </div>
       </CardHeader>
@@ -188,7 +184,7 @@ export const CashFlowForecast = () => {
                 tick={{ fontSize: 10, fill: 'hsl(var(--muted-foreground))' }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+                tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}k`}
               />
               <ChartTooltip 
                 content={<ChartTooltipContent />}

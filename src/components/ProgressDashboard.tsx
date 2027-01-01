@@ -39,7 +39,7 @@ export function ProgressDashboard({ compact = false, onViewAll }: ProgressDashbo
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="w-10 h-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
                 <Star className="w-5 h-5 text-primary" />
               </div>
               <div>
@@ -97,7 +97,7 @@ export function ProgressDashboard({ compact = false, onViewAll }: ProgressDashbo
               {totalPoints} / {levelInfo.nextLevelPoints} pts
             </span>
           </div>
-          <Progress value={Math.min(progressToNextLevel, 100)} className="h-2" />
+          <Progress aria-label="Progress to next level" value={Math.min(progressToNextLevel, 100)} className="h-2" />
         </div>
 
         {/* Stats Row */}
@@ -155,7 +155,7 @@ export function ProgressDashboard({ compact = false, onViewAll }: ProgressDashbo
                       "bg-muted/30 text-muted-foreground"
                     )}
                   >
-                    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                    <div className="w-8 h-8 shrink-0 rounded-full bg-muted flex items-center justify-center">
                       <Icon className="w-4 h-4" />
                     </div>
                     <div className="flex-1">

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, Edit2, DollarSign, Droplets, Save, X, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -39,7 +40,7 @@ const FREQUENCIES = ['monthly', 'weekly', 'bi-weekly', 'quarterly', 'annually', 
 const LIQUIDITY_LEVELS: Array<'L1' | 'L2' | 'L3' | 'NL'> = ['L1', 'L2', 'L3', 'NL'];
 
 const LIQUIDITY_COLORS: Record<string, string> = {
-  'L1': 'bg-wealth-positive/20 text-wealth-positive border-wealth-positive/30',
+  'L1': 'bg-wealth-positive/10 text-wealth-positive border-wealth-positive/30',
   'L2': 'bg-chart-2/20 text-chart-2 border-chart-2/30',
   'L3': 'bg-accent/20 text-accent border-accent/30',
   'NL': 'bg-muted-foreground/20 text-muted-foreground border-muted-foreground/30',
@@ -236,9 +237,9 @@ export function PartnerManagement() {
     <div className="space-y-6">
       {/* Partners Section */}
       <div className="wealth-card">
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
               <Users className="w-5 h-5 text-primary" />
             </div>
             <div>
@@ -260,7 +261,7 @@ export function PartnerManagement() {
               <div className="space-y-4">
                 <div className="space-y-2">
                   <Label>Full Name *</Label>
-                  <Input
+                  <Input aria-label="Full Name"
                     value={newPartner.name}
                     onChange={(e) => setNewPartner({ ...newPartner, name: e.target.value })}
                     placeholder="e.g., Ahmed Al Maktoum"
@@ -269,7 +270,7 @@ export function PartnerManagement() {
                 </div>
                 <div className="space-y-2">
                   <Label>Role / Position</Label>
-                  <Input
+                  <Input aria-label="Role / Position"
                     value={newPartner.role}
                     onChange={(e) => setNewPartner({ ...newPartner, role: e.target.value })}
                     placeholder="e.g., Software Engineer"
@@ -278,7 +279,7 @@ export function PartnerManagement() {
                 </div>
                 <div className="space-y-2">
                   <Label>Email</Label>
-                  <Input
+                  <Input aria-label="Email"
                     type="email"
                     value={newPartner.email}
                     onChange={(e) => setNewPartner({ ...newPartner, email: e.target.value })}
@@ -300,9 +301,9 @@ export function PartnerManagement() {
           ) : (
             partners.map(partner => (
               <div key={partner.id} className="border border-border rounded-lg p-4">
-                <div className="flex items-start justify-between mb-3">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-lg font-semibold text-primary-foreground">
+                <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="w-12 h-12 shrink-0 rounded-full bg-primary dark:bg-gradient-to-br dark:from-primary dark:to-accent flex items-center justify-center text-lg font-semibold text-primary-foreground">
                       {partner.name.charAt(0)}
                     </div>
                     <div>
@@ -311,19 +312,15 @@ export function PartnerManagement() {
                       {partner.email && <p className="text-xs text-muted-foreground">{partner.email}</p>}
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="ml-auto flex items-center gap-2">
                     <p className="text-lg font-bold font-mono text-wealth-positive">
                       {formatCurrency(getTotalIncome(partner.id))}
                       <span className="text-xs text-muted-foreground font-normal">/mo</span>
                     </p>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => handleDeletePartner(partner.id)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
+                    <ConfirmDeleteButton
+                      itemName={`${partner.name} and their income sources`}
+                      onConfirm={() => handleDeletePartner(partner.id)}
+                    />
                   </div>
                 </div>
 
@@ -351,17 +348,19 @@ export function PartnerManagement() {
                       {getPartnerIncome(partner.id).map(income => (
                         <div
                           key={income.id}
-                          className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors group"
+                          className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors group"
                         >
                           {editingIncome?.id === income.id ? (
-                            <div className="flex-1 grid grid-cols-4 gap-2 items-center">
+                            <div className="flex-1 grid grid-cols-2 gap-2 items-center sm:grid-cols-4">
                               <Input
+                                aria-label="Income name"
                                 value={editingIncome.source_name}
                                 onChange={(e) => setEditingIncome({ ...editingIncome, source_name: e.target.value })}
                                 className="h-8"
                               />
                               <Input
                                 type="number"
+                                aria-label="Amount"
                                 value={editingIncome.amount}
                                 onChange={(e) => setEditingIncome({ ...editingIncome, amount: parseFloat(e.target.value) || 0 })}
                                 className="h-8"
@@ -370,7 +369,7 @@ export function PartnerManagement() {
                                 value={editingIncome.liquidity_level}
                                 onValueChange={(v) => setEditingIncome({ ...editingIncome, liquidity_level: v as 'L1' | 'L2' | 'L3' | 'NL' })}
                               >
-                                <SelectTrigger className="h-8">
+                                <SelectTrigger aria-label="Access level" className="h-8">
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -382,10 +381,10 @@ export function PartnerManagement() {
                                 </SelectContent>
                               </Select>
                               <div className="flex gap-1">
-                                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={handleUpdateIncome}>
+                                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Save changes" onClick={handleUpdateIncome}>
                                   <Save className="w-4 h-4 text-primary" />
                                 </Button>
-                                <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEditingIncome(null)}>
+                                <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Cancel editing" onClick={() => setEditingIncome(null)}>
                                   <X className="w-4 h-4" />
                                 </Button>
                               </div>
@@ -393,7 +392,7 @@ export function PartnerManagement() {
                           ) : (
                             <>
                               <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
+                                <div className="w-8 h-8 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
                                   <DollarSign className="w-4 h-4 text-primary" />
                                 </div>
                                 <div>
@@ -405,7 +404,7 @@ export function PartnerManagement() {
                                   </div>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-3">
+                              <div className="ml-auto flex items-center gap-2 sm:gap-3">
                                 <Badge variant="outline" className={LIQUIDITY_COLORS[income.liquidity_level]}>
                                   <Droplets className="w-3 h-3 mr-1" />
                                   {income.liquidity_level}
@@ -413,18 +412,14 @@ export function PartnerManagement() {
                                 <p className="text-sm font-mono font-medium">
                                   {formatCurrency(Number(income.amount), income.currency as 'AED' | 'USD' | 'INR')}
                                 </p>
-                                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                  <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => setEditingIncome(income)}>
-                                    <Edit2 className="w-3 h-3" />
+                                <div className="flex items-center gap-1">
+                                  <Button size="icon" variant="ghost" aria-label={`Edit ${income.source_name}`} onClick={() => setEditingIncome(income)}>
+                                    <Edit2 className="w-4 h-4" />
                                   </Button>
-                                  <Button
-                                    size="icon"
-                                    variant="ghost"
-                                    className="h-7 w-7 text-destructive hover:text-destructive"
-                                    onClick={() => handleDeleteIncome(income.id)}
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                  </Button>
+                                  <ConfirmDeleteButton
+                                    itemName={income.source_name}
+                                    onConfirm={() => handleDeleteIncome(income.id)}
+                                  />
                                 </div>
                               </div>
                             </>
@@ -453,7 +448,7 @@ export function PartnerManagement() {
                 value={newIncome.partner_id}
                 onValueChange={(v) => setNewIncome({ ...newIncome, partner_id: v })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Partner">
                   <SelectValue placeholder="Select partner" />
                 </SelectTrigger>
                 <SelectContent>
@@ -467,7 +462,7 @@ export function PartnerManagement() {
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
                 <Label>Source Name *</Label>
-                <Input
+                <Input aria-label="Source Name"
                   value={newIncome.source_name}
                   onChange={(e) => setNewIncome({ ...newIncome, source_name: e.target.value })}
                   placeholder="e.g., Main Salary"
@@ -480,7 +475,7 @@ export function PartnerManagement() {
                   value={newIncome.source_type}
                   onValueChange={(v) => setNewIncome({ ...newIncome, source_type: v })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Income Type">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -495,7 +490,7 @@ export function PartnerManagement() {
             <div className="grid grid-cols-3 gap-4">
               <div className="space-y-2">
                 <Label>Amount *</Label>
-                <Input
+                <Input aria-label="Amount"
                   type="number"
                   value={newIncome.amount}
                   onChange={(e) => setNewIncome({ ...newIncome, amount: e.target.value })}
@@ -509,7 +504,7 @@ export function PartnerManagement() {
                   value={newIncome.currency}
                   onValueChange={(v) => setNewIncome({ ...newIncome, currency: v })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Currency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -525,7 +520,7 @@ export function PartnerManagement() {
                   value={newIncome.frequency}
                   onValueChange={(v) => setNewIncome({ ...newIncome, frequency: v })}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Frequency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -543,7 +538,7 @@ export function PartnerManagement() {
                 value={newIncome.liquidity_level}
                 onValueChange={(v) => setNewIncome({ ...newIncome, liquidity_level: v as 'L1' | 'L2' | 'L3' | 'NL' })}
               >
-                <SelectTrigger>
+                <SelectTrigger aria-label="Liquidity Level">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -566,7 +561,7 @@ export function PartnerManagement() {
 
             <div className="space-y-2">
               <Label>Notes</Label>
-              <Input
+              <Input aria-label="Notes"
                 value={newIncome.notes}
                 onChange={(e) => setNewIncome({ ...newIncome, notes: e.target.value })}
                 placeholder="Optional notes..."

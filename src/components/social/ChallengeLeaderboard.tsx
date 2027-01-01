@@ -164,7 +164,7 @@ export function ChallengeLeaderboard({ challengeId, open, onOpenChange }: Challe
                           )}
                         </div>
                         <div className="flex items-center gap-2 mt-1">
-                          <Progress value={entry.progress} className="h-1.5 flex-1" />
+                          <Progress aria-label="Challenge progress" value={entry.progress} className="h-1.5 flex-1" />
                           <span className="text-xs text-muted-foreground w-10 text-right">
                             {entry.progress}%
                           </span>

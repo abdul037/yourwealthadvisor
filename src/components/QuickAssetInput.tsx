@@ -224,7 +224,7 @@ export function QuickAssetInput({
             <div className="space-y-3">
               <div className="space-y-2">
                 <Label className="text-xs">Asset Name</Label>
-                <Input
+                <Input aria-label="Asset Name"
                   value={editName}
                   onChange={(e) => setEditName(e.target.value)}
                   className="h-9"
@@ -235,7 +235,7 @@ export function QuickAssetInput({
                 <div className="space-y-2">
                   <Label className="text-xs">Category</Label>
                   <Select value={editCategory} onValueChange={setEditCategory}>
-                    <SelectTrigger className="h-9">
+                    <SelectTrigger aria-label="Category" className="h-9">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -251,7 +251,7 @@ export function QuickAssetInput({
                 <div className="space-y-2">
                   <Label className="text-xs">Liquidity</Label>
                   <Select value={editLiquidity} onValueChange={setEditLiquidity}>
-                    <SelectTrigger className="h-9">
+                    <SelectTrigger aria-label="Liquidity" className="h-9">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -268,7 +268,7 @@ export function QuickAssetInput({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-2">
                   <Label className="text-xs">Value</Label>
-                  <Input
+                  <Input aria-label="Value"
                     type="number"
                     value={editAmount}
                     onChange={(e) => setEditAmount(e.target.value)}
@@ -279,7 +279,7 @@ export function QuickAssetInput({
                 <div className="space-y-2">
                   <Label className="text-xs">Currency</Label>
                   <Select value={editCurrency} onValueChange={setEditCurrency}>
-                    <SelectTrigger className="h-9">
+                    <SelectTrigger aria-label="Currency" className="h-9">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -300,7 +300,7 @@ export function QuickAssetInput({
                     </span>
                   )}
                 </Label>
-                <Input
+                <Input aria-label="Annual Return (%)"
                   type="number"
                   step="0.1"
                   value={editAppreciation}
@@ -323,7 +323,7 @@ export function QuickAssetInput({
               {showAdvanced && (
                 <div className="space-y-2">
                   <Label className="text-xs">Notes (optional)</Label>
-                  <Textarea
+                  <Textarea aria-label="Notes (optional)"
                     value={editNotes}
                     onChange={(e) => setEditNotes(e.target.value)}
                     placeholder="Any additional notes..."
@@ -336,7 +336,7 @@ export function QuickAssetInput({
             // Preview display
             <div className="space-y-3">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center text-lg">
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-amber-500/20 flex items-center justify-center text-lg">
                   {CATEGORY_ICONS[editCategory] || '📦'}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -422,7 +422,7 @@ export function QuickAssetInput({
             <div className="space-y-2">
               <Label>Category *</Label>
               <Select value={editCategory} onValueChange={setEditCategory}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Category">
                   <SelectValue placeholder="Select" />
                 </SelectTrigger>
                 <SelectContent>
@@ -438,7 +438,7 @@ export function QuickAssetInput({
             <div className="space-y-2">
               <Label>Liquidity</Label>
               <Select value={editLiquidity} onValueChange={setEditLiquidity}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Liquidity">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -455,7 +455,7 @@ export function QuickAssetInput({
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-2">
               <Label>Current Value *</Label>
-              <Input
+              <Input aria-label="Current Value"
                 type="number"
                 step="0.01"
                 placeholder="0.00"
@@ -467,7 +467,7 @@ export function QuickAssetInput({
             <div className="space-y-2">
               <Label>Currency</Label>
               <Select value={editCurrency} onValueChange={setEditCurrency}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Currency">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -488,7 +488,7 @@ export function QuickAssetInput({
                 </span>
               )}
             </Label>
-            <Input
+            <Input aria-label="Annual Return (%)"
               type="number"
               step="0.1"
               placeholder="e.g., 8 for 8%"
@@ -510,7 +510,7 @@ export function QuickAssetInput({
           {showAdvanced && (
             <div className="space-y-2">
               <Label>Notes (optional)</Label>
-              <Textarea
+              <Textarea aria-label="Notes (optional)"
                 value={editNotes}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Any additional notes..."
@@ -562,7 +562,7 @@ export function QuickAssetInput({
         <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-primary/20 via-accent/20 to-primary/20 blur-sm opacity-50" />
         <div className="relative flex items-center gap-2 p-1 rounded-lg border bg-background">
           {isVoiceSupported && (
-            <Button
+            <Button aria-label={isListening ? 'Stop listening' : 'Speak instead'}
               type="button"
               variant="ghost"
               size="icon"
@@ -589,7 +589,7 @@ export function QuickAssetInput({
             disabled={isLoading}
           />
           
-          <Button
+          <Button aria-label="Continue"
             onClick={handleParse}
             disabled={isLoading || !input.trim()}
             size="icon"

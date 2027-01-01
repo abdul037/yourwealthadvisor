@@ -145,7 +145,7 @@ export function IncomeLiquidityChart() {
       <div className="wealth-card">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-chart-2/20 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-chart-2/20 flex items-center justify-center">
               <Droplets className="w-5 h-5 text-chart-2" />
             </div>
             <div>
@@ -153,11 +153,9 @@ export function IncomeLiquidityChart() {
               <p className="text-sm text-muted-foreground">No income sources configured</p>
             </div>
           </div>
-          <Link to="/income">
-            <Button variant="outline" size="sm" className="gap-1">
+          <Button asChild variant="outline" size="sm" className="gap-1"><Link to="/income">
               Add Income <ExternalLink className="w-3 h-3" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
         <p className="text-center text-muted-foreground py-8">
           Add income sources in Admin Portal to see liquidity analysis
@@ -170,7 +168,7 @@ export function IncomeLiquidityChart() {
     <div className="wealth-card">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-chart-2/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-chart-2/20 flex items-center justify-center">
             <Droplets className="w-5 h-5 text-chart-2" />
           </div>
           <div>
@@ -185,11 +183,9 @@ export function IncomeLiquidityChart() {
               {effectiveLiquidity.percentage.toFixed(1)}%
             </p>
           </div>
-          <Link to="/income">
-            <Button variant="ghost" size="icon" className="w-8 h-8">
+          <Button asChild variant="ghost" size="icon" className="w-8 h-8"><Link to="/income" aria-label="Open income">
               <ExternalLink className="w-4 h-4" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </div>
 

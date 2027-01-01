@@ -53,7 +53,7 @@ export function IncomeChart({ incomeSources }: IncomeChartProps) {
             <YAxis 
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
               axisLine={{ stroke: 'hsl(var(--border))' }}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
+              tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}K`}
             />
             <Tooltip content={<CustomTooltip />} />
             <Legend 
@@ -62,7 +62,7 @@ export function IncomeChart({ incomeSources }: IncomeChartProps) {
             />
             <Bar dataKey="partner1" name="Partner 1" stackId="a" fill="hsl(var(--primary))" radius={[0, 0, 0, 0]} />
             <Bar dataKey="partner2" name="Partner 2" stackId="a" fill="hsl(280, 65%, 60%)" radius={[0, 0, 0, 0]} />
-            <Bar dataKey="bonus" name="Bonus" stackId="a" fill="hsl(142, 76%, 45%)" radius={[0, 0, 0, 0]} />
+            <Bar dataKey="bonus" name="Bonus" stackId="a" fill="hsl(200, 70%, 50%)" radius={[0, 0, 0, 0]} />
             <Bar dataKey="other" name="Other" stackId="a" fill="hsl(45, 93%, 50%)" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>

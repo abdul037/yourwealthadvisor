@@ -169,7 +169,7 @@ export function BillsCalendar() {
                 Bills Calendar
               </CardTitle>
               <div className="flex items-center gap-2">
-                <Button 
+                <Button aria-label="Previous month" 
                   variant="outline" 
                   size="icon"
                   onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
@@ -179,7 +179,7 @@ export function BillsCalendar() {
                 <span className="font-semibold min-w-[140px] text-center">
                   {format(currentMonth, 'MMMM yyyy')}
                 </span>
-                <Button 
+                <Button aria-label="Next month" 
                   variant="outline" 
                   size="icon"
                   onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
@@ -244,7 +244,7 @@ export function BillsCalendar() {
                         ) : (
                           <>
                             <span className={cn("w-1.5 h-1.5 rounded-full", indicatorColor)} />
-                            <span className="text-[10px] text-muted-foreground ml-0.5">
+                            <span className="text-[11px] text-muted-foreground ml-0.5">
                               +{day.transactions.length}
                             </span>
                           </>

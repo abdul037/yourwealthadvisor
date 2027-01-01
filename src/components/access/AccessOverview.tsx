@@ -59,7 +59,7 @@ export function AccessOverview() {
               <span>Feature Access</span>
               <span className="font-medium">{accessPercentage}%</span>
             </div>
-            <Progress value={accessPercentage} className="h-2" />
+            <Progress aria-label="Features included in your plan" value={accessPercentage} className="h-2" />
           </div>
           
           {lockedModules.length > 0 && (
@@ -91,7 +91,7 @@ export function AccessOverview() {
                 key={module.id}
                 className="flex items-center gap-3 p-3 rounded-lg border bg-green-500/5 border-green-500/20"
               >
-                <div className="w-8 h-8 rounded-lg bg-green-500/20 flex items-center justify-center">
+                <div className="w-8 h-8 shrink-0 rounded-lg bg-green-500/20 flex items-center justify-center">
                   <Check className="w-4 h-4 text-green-500" />
                 </div>
                 <div className="flex-1 min-w-0">
@@ -128,7 +128,7 @@ export function AccessOverview() {
                   key={module.id}
                   className="flex items-center gap-3 p-3 rounded-lg border bg-amber-500/5 border-amber-500/20 opacity-75"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/20 flex items-center justify-center">
+                  <div className="w-8 h-8 shrink-0 rounded-lg bg-amber-500/20 flex items-center justify-center">
                     <Lock className="w-4 h-4 text-amber-500" />
                   </div>
                   <div className="flex-1 min-w-0">
@@ -173,7 +173,7 @@ export function AccessOverview() {
                   key={module.id}
                   className="flex items-center gap-3 p-3 rounded-lg border border-dashed"
                 >
-                  <div className="w-8 h-8 rounded-lg bg-muted flex items-center justify-center">
+                  <div className="w-8 h-8 shrink-0 rounded-lg bg-muted flex items-center justify-center">
                     <Sparkles className="w-4 h-4 text-muted-foreground" />
                   </div>
                   <div className="flex-1 min-w-0">

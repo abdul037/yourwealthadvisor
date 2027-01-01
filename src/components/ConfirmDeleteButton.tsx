@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,10 +18,12 @@ interface ConfirmDeleteButtonProps {
   /** What is being deleted, as the person knows it: "Coffee, AED 18.00" */
   itemName: string;
   onConfirm: () => void | Promise<void>;
+  /** Text next to the bin; without it the button is only the bin. */
+  label?: string;
 }
 
 /** A delete button that is always visible and always asks first. */
-export function ConfirmDeleteButton({ itemName, onConfirm }: ConfirmDeleteButtonProps) {
+export function ConfirmDeleteButton({ itemName, onConfirm, label }: ConfirmDeleteButtonProps) {
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
@@ -43,11 +46,15 @@ export function ConfirmDeleteButton({ itemName, onConfirm }: ConfirmDeleteButton
         <Button
           type="button"
           variant="ghost"
-          size="icon"
-          aria-label={`Delete ${itemName}`}
-          className="h-11 w-11 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+          size={label ? 'sm' : 'icon'}
+          aria-label={label ? undefined : `Delete ${itemName}`}
+          className={cn(
+            'shrink-0 hover:bg-destructive/10 hover:text-destructive',
+            label ? 'text-destructive' : 'h-11 w-11 text-muted-foreground'
+          )}
         >
-          <Trash2 className="h-4 w-4" />
+          <Trash2 className={cn('h-4 w-4', label && 'mr-1')} />
+          {label}
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>

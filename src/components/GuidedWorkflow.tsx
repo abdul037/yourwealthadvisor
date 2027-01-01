@@ -121,9 +121,9 @@ export function GuidedWorkflow() {
               <p className="text-xs text-muted-foreground">
                 {activeWorkflow.name}
               </p>
-              <Progress value={progress} className="h-1.5 w-24" />
+              <Progress aria-label="Guide progress" value={progress} className="h-1.5 w-24" />
             </div>
-            <Button
+            <Button aria-label="Close guide"
               size="icon"
               variant="ghost"
               className="h-8 w-8 -mr-2"

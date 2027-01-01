@@ -151,14 +151,14 @@ export function FriendsTab() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
+                  <Button aria-label="Remove or decline" 
                     size="sm" 
                     variant="outline"
                     onClick={() => removeConnection.mutate(friend.connection.id)}
                   >
                     <X className="w-4 h-4" />
                   </Button>
-                  <Button 
+                  <Button aria-label="Accept request" 
                     size="sm"
                     onClick={() => acceptRequest.mutate(friend.connection.id)}
                   >

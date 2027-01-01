@@ -58,11 +58,19 @@ export function IncomeBreakdown({ incomeSources, month, year }: IncomeBreakdownP
   return (
     <div className="wealth-card">
       <h3 className="font-semibold mb-4">Income by Type</h3>
-      <div className="h-[280px]">
+      {data.length > 0 && (
+        <ul className="sr-only">
+          {data.map(item => (
+            <li key={item.name}>{item.name}: {formatAmount(item.value)}</li>
+          ))}
+        </ul>
+      )}
+      <div className="h-[280px]" aria-hidden={data.length > 0}>
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
+                rootTabIndex={-1}
                 data={data}
                 cx="50%"
                 cy="45%"

@@ -101,7 +101,7 @@ export function AppSidebar() {
     return (
       <Badge
         variant="outline"
-        className={`text-[10px] px-1 py-0 ${
+        className={`text-[11px] px-1 py-0 ${
           tier === 'premium' ? 'border-purple-500/50 text-purple-400' : 'border-blue-500/50 text-blue-400'
         }`}
       >
@@ -139,7 +139,7 @@ export function AppSidebar() {
                 <span className="flex-1">{item.label}</span>
                 {!collapsed && getTierBadge(item.requiredTier)}
                 {!item.isLive && isAdmin && !collapsed && (
-                  <Badge variant="outline" className="text-[10px] px-1 py-0 border-amber-500/50 text-amber-400">
+                  <Badge variant="outline" className="text-[11px] px-1 py-0 border-amber-500/50 text-amber-400">
                     UNPUBLISHED
                   </Badge>
                 )}
@@ -190,11 +190,14 @@ export function AppSidebar() {
               <SidebarGroup>
                 {!collapsed && (
                   <CollapsibleTrigger asChild>
-                    <SidebarGroupLabel className="group/label cursor-pointer hover:text-sidebar-accent-foreground">
-                      <span className="flex-1 text-left">{group.label}</span>
-                      <ChevronRight
-                        className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-90' : ''}`}
-                      />
+                    <SidebarGroupLabel asChild className="group/label cursor-pointer hover:text-sidebar-accent-foreground">
+                      <button type="button" className="tap-area w-full">
+                        <span className="flex-1 text-left">{group.label}</span>
+                        <ChevronRight
+                          className={`w-3.5 h-3.5 transition-transform ${open ? 'rotate-90' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
                     </SidebarGroupLabel>
                   </CollapsibleTrigger>
                 )}
@@ -243,8 +246,8 @@ export function AppSidebar() {
       <SidebarFooter className="border-t border-sidebar-border">
         <div className="px-2 py-2">
           {!collapsed && (
-            <p className="text-[10px] text-muted-foreground text-center">
-              © 2026 Tharwa Net
+            <p className="text-xs text-muted-foreground text-center">
+              © {new Date().getFullYear()} Tharwa Net
             </p>
           )}
         </div>

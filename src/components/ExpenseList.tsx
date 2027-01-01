@@ -103,9 +103,9 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
     <div className="wealth-card">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <h3 className="text-lg font-semibold">All Expenses</h3>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Select value={filterCategory} onValueChange={setFilterCategory}>
-            <SelectTrigger className="w-[140px] h-9">
+            <SelectTrigger aria-label="Filter by category" className="w-[11rem] h-9">
               <Filter className="w-4 h-4 mr-2" />
               <SelectValue placeholder="Filter" />
             </SelectTrigger>
@@ -146,7 +146,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
                   </div>
                   <div className="space-y-2">
                     <Label>Date</Label>
-                    <Input
+                    <Input aria-label="Date"
                       type="date"
                       value={date}
                       onChange={e => setDate(e.target.value)}
@@ -156,7 +156,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
                 <div className="space-y-2">
                   <Label>Category</Label>
                   <Select value={category} onValueChange={setCategory}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Category">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
@@ -168,7 +168,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
                 </div>
                 <div className="space-y-2">
                   <Label>Description</Label>
-                  <Input
+                  <Input aria-label="Description"
                     placeholder="What was this expense for?"
                     value={description}
                     onChange={e => setDescription(e.target.value)}
@@ -184,7 +184,7 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
         </div>
       </div>
       
-      <div className="space-y-2 max-h-[400px] overflow-y-auto">
+      <div className="-mx-3 space-y-2 max-h-[400px] overflow-y-auto sm:mx-0">
         {sortedExpenses.length === 0 ? (
           <EmptyState
             icon={CreditCard}
@@ -200,24 +200,24 @@ export function ExpenseList({ expenses, onAddExpense, onDeleteExpense, externalD
             return (
               <div 
                 key={expense.id}
-                className="flex items-center gap-3 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
+                className="flex items-center gap-2 p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors sm:gap-3"
               >
                 <div 
-                  className="w-10 h-10 rounded-lg flex items-center justify-center shrink-0"
+                  className="hidden w-10 h-10 rounded-lg items-center justify-center shrink-0 min-[360px]:flex"
                   style={{ backgroundColor: `${color}20`, color }}
                 >
                   {ICONS[expense.category]}
                 </div>
                 
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{expense.description || expense.category}</p>
-                  <p className="text-xs text-muted-foreground truncate">
+                  <p className="text-sm font-medium line-clamp-2 break-words">{expense.description || expense.category}</p>
+                  <p className="text-xs text-muted-foreground line-clamp-2">
                     {format(new Date(expense.date), 'MMM d, yyyy')}
                     {expense.description && ` • ${expense.category}`}
                   </p>
                 </div>
                 
-                <div className="flex shrink-0 items-center gap-1">
+                <div className="-mr-2 flex shrink-0 items-center sm:mr-0 sm:gap-1">
                   <p className="text-sm font-mono font-medium text-destructive">
                     -{formatAmount(expense.amount, expense.currency)}
                   </p>

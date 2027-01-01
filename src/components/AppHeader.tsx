@@ -67,7 +67,7 @@ export function AppHeader() {
             {/* Global Search */}
             <GlobalSearch onExportClick={() => setShowExportDialog(true)} />
             
-            <div className="hidden sm:flex items-center gap-2">
+            <div className="hidden sm:flex md:hidden lg:flex items-center gap-2">
               <div data-tour="currency">
                 <CurrencySelector />
               </div>
@@ -83,7 +83,7 @@ export function AppHeader() {
             
             {user ? (
               <>
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-sm font-semibold text-primary-foreground">
+                <div className="w-8 h-8 shrink-0 rounded-full bg-primary dark:bg-gradient-to-br dark:from-primary dark:to-accent flex items-center justify-center text-sm font-semibold text-primary-foreground">
                   {user.email?.[0].toUpperCase() || 'U'}
                 </div>
                 <Tooltip>
@@ -102,12 +102,10 @@ export function AppHeader() {
                 </Tooltip>
               </>
             ) : (
-              <Link to="/auth">
-                <Button variant="outline" size="sm" className="gap-2">
+              <Button asChild variant="outline" size="sm" className="gap-2"><Link to="/auth">
                   <LogIn className="w-4 h-4" />
                   <span className="hidden sm:inline">Sign In</span>
-                </Button>
-              </Link>
+                </Link></Button>
             )}
           </div>
         </div>

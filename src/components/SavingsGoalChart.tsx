@@ -141,14 +141,14 @@ export function SavingsGoalChart({ goals }: SavingsGoalChartProps) {
                 <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
                 <XAxis 
                   type="number" 
-                  tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
-                  tick={{ fontSize: 12 }}
+                  tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}K`}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                 />
                 <YAxis 
                   type="category" 
                   dataKey="name" 
                   width={100}
-                  tick={{ fontSize: 12 }}
+                  tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }}
                 />
                 <Tooltip content={<CustomTooltip />} />
                 <Bar dataKey="saved" stackId="a" fill="hsl(142, 76%, 36%)" name="Saved" radius={[0, 0, 0, 0]} />
@@ -191,8 +191,8 @@ export function SavingsGoalChart({ goals }: SavingsGoalChartProps) {
           <ResponsiveContainer width="100%" height={300}>
             <BarChart data={categoryData}>
               <CartesianGrid strokeDasharray="3 3" opacity={0.1} />
-              <XAxis dataKey="name" tick={{ fontSize: 12 }} />
-              <YAxis tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`} tick={{ fontSize: 12 }} />
+              <XAxis dataKey="name" tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
+              <YAxis tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}K`} tick={{ fontSize: 12, fill: 'hsl(var(--muted-foreground))' }} />
               <Tooltip content={<CustomTooltip />} />
               <Bar dataKey="saved" fill="hsl(142, 76%, 36%)" name="Saved" radius={[4, 4, 0, 0]}>
                 {categoryData.map((entry, index) => (

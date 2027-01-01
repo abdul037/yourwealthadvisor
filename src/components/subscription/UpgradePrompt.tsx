@@ -22,11 +22,9 @@ export function UpgradePrompt({
       <div className={cn('flex items-center gap-2 text-sm', className)}>
         <Crown className="w-4 h-4 text-amber-400" />
         <span className="text-muted-foreground">{feature}</span>
-        <Link to="/membership">
-          <Button variant="link" size="sm" className="p-0 h-auto text-amber-400">
+        <Button asChild variant="link" size="sm" className="p-0 h-auto text-amber-400"><Link to="/membership">
             Upgrade
-          </Button>
-        </Link>
+          </Link></Button>
       </div>
     );
   }
@@ -39,7 +37,7 @@ export function UpgradePrompt({
       )}>
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-amber-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-full bg-amber-500/20 flex items-center justify-center">
               <Crown className="w-5 h-5 text-amber-400" />
             </div>
             <div>
@@ -49,11 +47,9 @@ export function UpgradePrompt({
               )}
             </div>
           </div>
-          <Link to="/membership">
-            <Button variant="outline" className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10">
+          <Button asChild variant="outline" className="border-amber-500/50 text-amber-400 hover:bg-amber-500/10"><Link to="/membership">
               Upgrade <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </div>
     );
@@ -72,11 +68,9 @@ export function UpgradePrompt({
               <p className="text-sm text-muted-foreground mt-1">{description}</p>
             )}
           </div>
-          <Link to="/membership">
-            <Button className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700">
+          <Button asChild className="bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700"><Link to="/membership">
               Upgrade to Premium <ArrowRight className="w-4 h-4 ml-2" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </CardContent>
     </Card>

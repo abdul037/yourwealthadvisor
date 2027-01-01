@@ -47,7 +47,7 @@ export function RecentTransactions({ transactions, period = 'ALL' }: RecentTrans
             <p className="text-xs text-muted-foreground">{periodLabel}</p>
           )}
         </div>
-        <Link to="/expenses" className="text-xs text-primary hover:underline">View expenses</Link>
+        <Link to="/expenses" className="tap-area shrink-0 text-xs text-primary hover:underline">View expenses</Link>
       </div>
       
       {filteredTransactions.length === 0 ? (
@@ -62,7 +62,7 @@ export function RecentTransactions({ transactions, period = 'ALL' }: RecentTrans
               key={transaction.id}
               className="flex items-center gap-3 p-3 rounded-lg bg-muted/30"
             >
-              <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${getColor(transaction.type)}`}>
+              <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${getColor(transaction.type)}`}>
                 {getIcon(transaction.type)}
               </div>
               

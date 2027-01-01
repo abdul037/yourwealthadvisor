@@ -320,7 +320,7 @@ export function DemoDataSeeder() {
                   </span>
                   <span className="text-muted-foreground">{item.progress}%</span>
                 </div>
-                <Progress value={item.progress} className="h-1" />
+                <Progress aria-label="Loading" value={item.progress} className="h-1" />
               </div>
             ))}
           </div>

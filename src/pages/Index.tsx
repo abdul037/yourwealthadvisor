@@ -46,16 +46,17 @@ import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { convertToAED, isCashEquivalent } from '@/lib/currencyUtils';
 import { averageMonthlySpending, isInMonth, sumInAED } from '@/lib/finance';
 import { trackAppEvent } from '@/lib/appAnalytics';
+import { StatValue } from '@/components/StatValue';
 
 const quickNavItems = [
-  { path: '/income', label: 'Income', icon: DollarSign, color: 'bg-wealth-positive/20 text-wealth-positive' },
-  { path: '/expenses', label: 'Expenses', icon: Receipt, color: 'bg-wealth-negative/20 text-wealth-negative' },
+  { path: '/income', label: 'Income', icon: DollarSign, color: 'bg-wealth-positive/10 text-wealth-positive' },
+  { path: '/expenses', label: 'Expenses', icon: Receipt, color: 'bg-wealth-negative/10 text-wealth-negative' },
   { path: '/budget', label: 'Budget', icon: Wallet, color: 'bg-chart-2/20 text-chart-2' },
-  { path: '/debt', label: 'Debt', icon: TrendingDown, color: 'bg-accent/20 text-accent' },
+  { path: '/debt', label: 'Debt', icon: TrendingDown, color: 'bg-accent/15 text-accent' },
 ];
 
 const summaryCardClass =
-  "wealth-card p-4 relative overflow-hidden before:content-[''] before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/4 before:via-transparent before:to-transparent before:opacity-50 before:pointer-events-none";
+  "wealth-card stat-box p-4 relative overflow-hidden before:content-[''] before:absolute before:inset-0 before:bg-gradient-to-br before:from-white/4 before:via-transparent before:to-transparent before:opacity-50 before:pointer-events-none";
 
 type FocusMode = 'young_pro' | 'expat';
 
@@ -449,15 +450,11 @@ const Index = () => {
                 {/* Quick Nav Grid */}
                 <div className="grid grid-cols-2 gap-2 mt-4" data-tour="quick-nav">
                   {quickNavItems.map(item => (
-                    <Link key={item.path} to={item.path}>
-                      <Button
-                        variant="ghost"
-                        className={`w-full h-auto flex flex-col items-center gap-1 py-3 ${item.color} hover:opacity-80`}
-                      >
+                    <Button asChild key={item.path} variant="ghost"
+                        className={`w-full h-auto flex flex-col items-center gap-1 py-3 ${item.color} hover:opacity-80`}><Link to={item.path}>
                         <item.icon className="w-5 h-5" />
                         <span className="text-xs font-medium">{item.label}</span>
-                      </Button>
-                    </Link>
+                      </Link></Button>
                   ))}
                 </div>
               </div>
@@ -489,35 +486,35 @@ const Index = () => {
           <div className={summaryCardClass}>
             <div className="flex items-center justify-between">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">This month income</p>
-              <div className="w-8 h-8 rounded-lg bg-wealth-positive/15 text-wealth-positive flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-wealth-positive/15 text-wealth-positive flex items-center justify-center">
                 <DollarSign className="w-4 h-4" />
               </div>
             </div>
-            <p className="mt-2 text-xl font-semibold font-mono">{formatAmount(monthIncome)}</p>
+            <StatValue className="mt-2 font-semibold font-mono [--stat-max:1.25rem]">{formatAmount(monthIncome)}</StatValue>
             <p className="text-xs text-muted-foreground mt-1">{incomeIsFromSources ? 'From your saved income' : 'Money in you logged this month'}</p>
           </div>
           <div className={summaryCardClass}>
             <div className="flex items-center justify-between">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">This month spend</p>
-              <div className="w-8 h-8 rounded-lg bg-wealth-negative/15 text-wealth-negative flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-wealth-negative/15 text-wealth-negative flex items-center justify-center">
                 <Receipt className="w-4 h-4" />
               </div>
             </div>
-            <p className="mt-2 text-xl font-semibold font-mono text-wealth-negative">{formatAmount(monthExpenses)}</p>
+            <StatValue className="mt-2 font-semibold font-mono [--stat-max:1.25rem] text-wealth-negative">{formatAmount(monthExpenses)}</StatValue>
             <p className="text-xs text-muted-foreground mt-1">Cash out from expenses</p>
           </div>
           <div className={summaryCardClass}>
             <div className="flex items-center justify-between">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Budget status</p>
-              <div className="w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                 <Wallet className="w-4 h-4" />
               </div>
             </div>
             {totalAllocated > 0 ? (
               <>
-                <p className="mt-2 text-xl font-semibold font-mono">{budgetUsage.toFixed(0)}% used</p>
+                <StatValue className="mt-2 font-semibold font-mono [--stat-max:1.25rem]">{budgetUsage.toFixed(0)}% used</StatValue>
                 <div className="mt-2">
-                  <Progress value={budgetUsage} className="h-1.5" />
+                  <Progress aria-label="Budget used" value={budgetUsage} className="h-1.5" />
                 </div>
                 <p className="text-xs text-muted-foreground mt-2">
                   {formatAmount(budgetRemaining)} remaining
@@ -535,7 +532,7 @@ const Index = () => {
           <div className={summaryCardClass}>
             <div className="flex items-center justify-between">
               <p className="text-xs uppercase tracking-wider text-muted-foreground">Upcoming bills</p>
-              <div className="w-8 h-8 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
+              <div className="w-8 h-8 shrink-0 rounded-lg bg-accent/15 text-accent flex items-center justify-center">
                 <Bell className="w-4 h-4" />
               </div>
             </div>
@@ -564,12 +561,10 @@ const Index = () => {
               <p className="text-sm text-muted-foreground">{quickFix}</p>
             </div>
             <div className="mt-4 flex flex-wrap gap-2">
-              <Link to={primaryAction.to}>
-                <Button size="sm" className="gap-2">
+              <Button asChild size="sm" className="gap-2"><Link to={primaryAction.to}>
                   {primaryAction.label}
                   <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+                </Link></Button>
               <Button
                 size="sm"
                 variant="ghost"
@@ -598,24 +593,18 @@ const Index = () => {
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link to="/income">
-                    <Button size="sm" className="gap-2">
+                  <Button asChild size="sm" className="gap-2"><Link to="/income">
                       <DollarSign className="w-4 h-4" />
                       Add income
-                    </Button>
-                  </Link>
-                  <Link to="/expenses">
-                    <Button size="sm" variant="outline" className="gap-2">
+                    </Link></Button>
+                  <Button asChild size="sm" variant="outline" className="gap-2"><Link to="/expenses">
                       <Receipt className="w-4 h-4" />
                       Log expense
-                    </Button>
-                  </Link>
-                  <Link to="/accounts">
-                    <Button size="sm" variant="outline" className="gap-2">
+                    </Link></Button>
+                  <Button asChild size="sm" variant="outline" className="gap-2"><Link to="/accounts">
                       <Landmark className="w-4 h-4" />
                       Add an account
-                    </Button>
-                  </Link>
+                    </Link></Button>
                 </div>
               </div>
             </div>
@@ -683,7 +672,7 @@ const Index = () => {
                       <span>Journey progress</span>
                       <span className="text-foreground font-medium">{journeyProgress}%</span>
                     </div>
-                    <Progress value={journeyProgress} className="h-1.5" />
+                    <Progress aria-label="Setup progress" value={journeyProgress} className="h-1.5" />
                     <div className="space-y-2">
                       {journeySteps.map(step => (
                         <div key={step.label} className="flex items-center gap-2 text-sm">
@@ -874,58 +863,40 @@ const Index = () => {
                   <div className="mt-4 flex flex-wrap gap-2">
                     {suggestedSave > 0 ? (
                       <>
-                        <Link to="/savings">
-                          <Button
-                            size="sm"
+                        <Button asChild size="sm"
                             className="gap-2"
                             onClick={() => trackAppEvent('dashboard_goal_locked', {
                               focus: focusMode,
                               monthlyTarget: Math.round(suggestedSave),
                               goalTarget: Math.round(goalTarget),
-                            })}
-                          >
+                            })}><Link to="/savings">
                             Lock this plan
-                          </Button>
-                        </Link>
-                        <Link to="/budget">
-                          <Button
-                            size="sm"
+                          </Link></Button>
+                        <Button asChild size="sm"
                             variant="outline"
-                            onClick={() => trackAppEvent('dashboard_goal_adjusted', { focus: focusMode })}
-                          >
+                            onClick={() => trackAppEvent('dashboard_goal_adjusted', { focus: focusMode })}><Link to="/budget">
                             Adjust numbers
-                          </Button>
-                        </Link>
+                          </Link></Button>
                       </>
                     ) : !hasCashflowData ? (
                       <>
-                        <Link to="/income">
-                          <Button size="sm" className="gap-2">
+                        <Button asChild size="sm" className="gap-2"><Link to="/income">
                             Add income
-                          </Button>
-                        </Link>
-                        <Link to="/expenses">
-                          <Button size="sm" variant="outline">
+                          </Link></Button>
+                        <Button asChild size="sm" variant="outline"><Link to="/expenses">
                             Log expense
-                          </Button>
-                        </Link>
+                          </Link></Button>
                       </>
                     ) : (
                       <>
-                        <Link to="/expenses">
-                          <Button
-                            size="sm"
+                        <Button asChild size="sm"
                             className="gap-2"
-                            onClick={() => trackAppEvent('dashboard_goal_adjusted', { focus: focusMode })}
-                          >
+                            onClick={() => trackAppEvent('dashboard_goal_adjusted', { focus: focusMode })}><Link to="/expenses">
                             Review spending
-                          </Button>
-                        </Link>
-                        <Link to="/income">
-                          <Button size="sm" variant="outline">
+                          </Link></Button>
+                        <Button asChild size="sm" variant="outline"><Link to="/income">
                             Add income
-                          </Button>
-                        </Link>
+                          </Link></Button>
                       </>
                     )}
                   </div>

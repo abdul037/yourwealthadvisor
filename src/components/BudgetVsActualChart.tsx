@@ -1,4 +1,4 @@
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend, ReferenceLine } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from 'recharts';
 import { Budget, Expense, getCategoryColor } from '@/lib/expenseData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { convertToAED } from '@/lib/currencyUtils';
@@ -82,7 +82,7 @@ export function BudgetVsActualChart({ budgets, expenses }: BudgetVsActualChartPr
             <span className="text-muted-foreground">Spent</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-3 h-3 rounded bg-muted" />
+            <div className="w-3 h-3 rounded bg-muted-foreground/50" />
             <span className="text-muted-foreground">Budget</span>
           </div>
         </div>
@@ -96,7 +96,7 @@ export function BudgetVsActualChart({ budgets, expenses }: BudgetVsActualChartPr
               type="number"
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
               axisLine={{ stroke: 'hsl(var(--border))' }}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}K`}
+              tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}K`}
             />
             <YAxis 
               type="category"
@@ -106,10 +106,10 @@ export function BudgetVsActualChart({ budgets, expenses }: BudgetVsActualChartPr
               width={75}
             />
             <Tooltip content={<CustomTooltip />} />
-            <Bar dataKey="budget" fill="hsl(var(--muted))" radius={[0, 4, 4, 0]} barSize={20} />
+            <Bar dataKey="budget" fill="hsl(var(--muted-foreground) / 0.5)" radius={[0, 4, 4, 0]} barSize={20} />
             <Bar dataKey="spent" radius={[0, 4, 4, 0]} barSize={20}>
               {data.map((entry, index) => (
-                <rect
+                <Cell
                   key={`bar-${index}`}
                   fill={entry.percentage >= 100 ? 'hsl(var(--destructive))' : entry.percentage >= 75 ? 'hsl(45, 93%, 50%)' : 'hsl(var(--primary))'}
                 />

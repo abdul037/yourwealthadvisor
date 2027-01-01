@@ -167,7 +167,7 @@ export function SetupWizard({ open, onOpenChange, onAccountsConnected }: SetupWi
           </DialogDescription>
         </DialogHeader>
 
-        <Progress value={progress} className="h-1" />
+        <Progress aria-label="Setup progress" value={progress} className="h-1" />
 
         <div className="py-4">
           {/* Step 0: Welcome & Name */}
@@ -226,7 +226,7 @@ export function SetupWizard({ open, onOpenChange, onAccountsConnected }: SetupWi
                         )}
                       >
                         <div className={cn(
-                          "w-8 h-8 rounded-lg flex items-center justify-center",
+                          "w-8 h-8 shrink-0 rounded-lg flex items-center justify-center",
                           isSelected ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
                         )}>
                           <Icon className="w-4 h-4" />
@@ -265,7 +265,7 @@ export function SetupWizard({ open, onOpenChange, onAccountsConnected }: SetupWi
                     value={preferences.preferred_currency} 
                     onValueChange={(v) => setPreferences(prev => ({ ...prev, preferred_currency: v }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Preferred currency">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -284,7 +284,7 @@ export function SetupWizard({ open, onOpenChange, onAccountsConnected }: SetupWi
                       location: { ...prev.location, country: v } 
                     }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Country">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -456,7 +456,7 @@ function SetupPathCard({ icon: Icon, title, description, selected, onClick }: Se
       )}
     >
       <div className={cn(
-        "w-10 h-10 rounded-lg flex items-center justify-center",
+        "w-10 h-10 shrink-0 rounded-lg flex items-center justify-center",
         selected ? "bg-primary/20 text-primary" : "bg-muted text-muted-foreground"
       )}>
         <Icon className="w-5 h-5" />

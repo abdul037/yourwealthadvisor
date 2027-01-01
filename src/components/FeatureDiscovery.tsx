@@ -57,7 +57,7 @@ export function FeatureDiscovery() {
           </div>
         </div>
         
-        <Button
+        <Button aria-label="Dismiss tip"
           size="icon"
           variant="ghost"
           className="flex-shrink-0 h-8 w-8 text-muted-foreground hover:text-foreground"

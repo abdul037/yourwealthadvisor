@@ -95,7 +95,7 @@ export function GettingStartedChecklist() {
           </CardTitle>
           <div className="flex items-center gap-2">
             <DemoDataSeeder />
-            <Button 
+            <Button aria-label="Hide this checklist" 
               variant="ghost" 
               size="icon" 
               className="h-8 w-8 text-muted-foreground hover:text-foreground"
@@ -105,7 +105,7 @@ export function GettingStartedChecklist() {
             </Button>
           </div>
         </div>
-        <Progress value={progress} className="h-1.5" />
+        <Progress aria-label="Setup progress" value={progress} className="h-1.5" />
       </CardHeader>
       <CardContent className="pt-2">
         <ul className="space-y-2">

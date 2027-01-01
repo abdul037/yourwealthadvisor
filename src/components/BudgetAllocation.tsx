@@ -10,6 +10,7 @@ import { Budget, EXPENSE_CATEGORIES, getCategoryColor } from '@/lib/expenseData'
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { useOnboardingProgress } from '@/hooks/useOnboardingProgress';
 import { FormError } from '@/components/FormError';
+import { StatValue } from '@/components/StatValue';
 
 interface BudgetAllocationProps {
   monthlyIncome: number;
@@ -84,9 +85,9 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
 
   return (
     <div className="wealth-card">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
             <PieChart className="w-5 h-5 text-primary" />
           </div>
           <div>
@@ -107,24 +108,24 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
       </div>
       
       {/* Income Summary */}
-      <div className="grid grid-cols-3 gap-4 mb-6 p-4 rounded-lg bg-muted/50">
-        <div className="text-center">
+      <div className="stat-grid mb-6 p-4 rounded-lg bg-muted/50 [--stat-min:7.5rem]">
+        <div className="stat-box text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Monthly Income</p>
           {hasIncome ? (
-            <p className="text-lg font-bold font-mono">{formatAmount(monthlyIncome)}</p>
+            <StatValue className="font-bold font-mono">{formatAmount(monthlyIncome)}</StatValue>
           ) : (
             <Link to="/income" className="text-sm font-medium text-primary hover:underline underline-offset-4">Add income</Link>
           )}
         </div>
-        <div className="text-center">
+        <div className="stat-box text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Allocated</p>
-          <p className="text-lg font-bold font-mono text-primary">{formatAmount(totalAllocated)}</p>
+          <StatValue className="font-bold font-mono text-primary">{formatAmount(totalAllocated)}</StatValue>
         </div>
-        <div className="text-center">
+        <div className="stat-box text-center">
           <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Unallocated</p>
-          <p className={`text-lg font-bold font-mono ${!hasIncome ? '' : unallocated < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
+          <StatValue className={`font-bold font-mono ${!hasIncome ? '' : unallocated < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
             {hasIncome ? formatAmount(unallocated) : '–'}
-          </p>
+          </StatValue>
         </div>
       </div>
       
@@ -158,7 +159,7 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
       </div>
       
       {/* Category Sliders */}
-      <div className="space-y-6 max-h-[400px] overflow-y-auto pr-2">
+      <div className="space-y-6 sm:max-h-[400px] sm:overflow-y-auto sm:pr-2" tabIndex={0} role="group" aria-label="Monthly limits">
         {budgets.map(budget => {
           const allocation = allocationFor(budget);
           const percentage = shareOfIncome(allocation);
@@ -166,10 +167,10 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
           
           return (
             <div key={budget.id} className="space-y-2">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3">
                 <div className="flex items-center gap-2">
                   <div 
-                    className="w-3 h-3 rounded-full" 
+                    className="w-3 h-3 shrink-0 rounded-full" 
                     style={{ backgroundColor: color }}
                   />
                   <span className="font-medium text-sm">{budget.category}</span>
@@ -211,7 +212,7 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>Category</Label>
-                <select 
+                <select aria-label="Category" 
                   className="w-full p-2 rounded-md border border-input bg-background"
                   value={newCategory}
                   onChange={(e) => setNewCategory(e.target.value)}
@@ -224,7 +225,7 @@ export function BudgetAllocation({ monthlyIncome, budgets, onUpdateBudgets, onAd
               </div>
               <div className="space-y-2">
                 <Label>Monthly Limit (AED)</Label>
-                <Input
+                <Input aria-label="Monthly Limit (AED)"
                   type="number"
                   placeholder="0"
                   value={newLimit}

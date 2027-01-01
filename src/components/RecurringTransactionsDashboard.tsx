@@ -109,7 +109,7 @@ export function RecurringTransactionsDashboard() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <div className="p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center">
               <RefreshCw className="w-5 h-5 text-primary" />
             </div>
             <span className="text-sm text-muted-foreground">Active</span>
@@ -119,7 +119,7 @@ export function RecurringTransactionsDashboard() {
 
         <div className="p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-wealth-positive/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-wealth-positive/10 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-wealth-positive" />
             </div>
             <span className="text-sm text-muted-foreground">Monthly Income</span>
@@ -131,7 +131,7 @@ export function RecurringTransactionsDashboard() {
 
         <div className="p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-wealth-negative/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-wealth-negative/10 flex items-center justify-center">
               <TrendingDown className="w-5 h-5 text-wealth-negative" />
             </div>
             <span className="text-sm text-muted-foreground">Monthly Expenses</span>
@@ -143,7 +143,7 @@ export function RecurringTransactionsDashboard() {
 
         <div className="p-4 rounded-xl bg-card border border-border">
           <div className="flex items-center gap-3 mb-2">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+            <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${
               overdueTransactions.length > 0 ? 'bg-destructive/10' : 'bg-yellow-500/10'
             }`}>
               {overdueTransactions.length > 0 ? (
@@ -229,7 +229,7 @@ export function RecurringTransactionsDashboard() {
                     value={formData.type} 
                     onValueChange={(value: 'income' | 'expense') => setFormData({...formData, type: value, category: ''})}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -245,7 +245,7 @@ export function RecurringTransactionsDashboard() {
                     value={formData.category} 
                     onValueChange={(value) => setFormData({...formData, category: value})}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Category">
                       <SelectValue placeholder="Select category" />
                     </SelectTrigger>
                     <SelectContent>
@@ -258,7 +258,7 @@ export function RecurringTransactionsDashboard() {
 
                 <div className="space-y-2">
                   <Label>Description</Label>
-                  <Input 
+                  <Input aria-label="Description" 
                     value={formData.description || ''}
                     onChange={(e) => setFormData({...formData, description: e.target.value})}
                     placeholder="e.g., Netflix, Rent, Salary"
@@ -268,7 +268,7 @@ export function RecurringTransactionsDashboard() {
                 <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <Label>Amount (AED) *</Label>
-                    <Input 
+                    <Input aria-label="Amount (AED)" 
                       type="number"
                       value={formData.amount || ''}
                       onChange={(e) => setFormData({...formData, amount: parseFloat(e.target.value) || 0})}
@@ -284,7 +284,7 @@ export function RecurringTransactionsDashboard() {
                       value={formData.frequency} 
                       onValueChange={(value: any) => setFormData({...formData, frequency: value})}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Frequency">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -298,7 +298,7 @@ export function RecurringTransactionsDashboard() {
 
                 <div className="space-y-2">
                   <Label>Next Due Date *</Label>
-                  <Input 
+                  <Input aria-label="Next Due Date" 
                     type="date"
                     value={formData.next_due_date}
                     onChange={(e) => setFormData({...formData, next_due_date: e.target.value})}
@@ -308,7 +308,7 @@ export function RecurringTransactionsDashboard() {
 
                 <div className="space-y-2">
                   <Label>End Date (Optional)</Label>
-                  <Input 
+                  <Input aria-label="End Date (Optional)" 
                     type="date"
                     value={formData.end_date || ''}
                     onChange={(e) => setFormData({...formData, end_date: e.target.value})}
@@ -322,7 +322,7 @@ export function RecurringTransactionsDashboard() {
                       Automatically create transactions when due
                     </p>
                   </div>
-                  <Switch 
+                  <Switch aria-label="Add automatically" 
                     checked={formData.auto_generate}
                     onCheckedChange={(checked) => setFormData({...formData, auto_generate: checked})}
                   />
@@ -330,7 +330,7 @@ export function RecurringTransactionsDashboard() {
 
                 <div className="space-y-2">
                   <Label>Reminder Days Before</Label>
-                  <Input 
+                  <Input aria-label="Reminder Days Before" 
                     type="number"
                     value={formData.reminder_days_before || 3}
                     onChange={(e) => setFormData({...formData, reminder_days_before: parseInt(e.target.value) || 3})}
@@ -341,7 +341,7 @@ export function RecurringTransactionsDashboard() {
 
                 <div className="space-y-2">
                   <Label>Notes</Label>
-                  <Textarea 
+                  <Textarea aria-label="Notes" 
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({...formData, notes: e.target.value})}
                     placeholder="Any additional notes..."

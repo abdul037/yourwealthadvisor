@@ -52,12 +52,10 @@ export function EmptyState({
       <div className="flex flex-wrap items-center justify-center gap-2">
         {actionLabel && (actionPath || onAction) && (
           actionPath ? (
-            <Link to={actionPath}>
-              <Button className="gap-2">
+            <Button asChild className="gap-2"><Link to={actionPath}>
                 <Sparkles className="w-4 h-4" />
                 {actionLabel}
-              </Button>
-            </Link>
+              </Link></Button>
           ) : (
             <Button onClick={onAction} className="gap-2">
               <Sparkles className="w-4 h-4" />
@@ -68,12 +66,10 @@ export function EmptyState({
         
         {secondaryActionLabel && (secondaryActionPath || onSecondaryAction) && (
           secondaryActionPath ? (
-            <Link to={secondaryActionPath}>
-              <Button variant="outline" className="gap-2">
+            <Button asChild variant="outline" className="gap-2"><Link to={secondaryActionPath}>
                 <BookOpen className="w-4 h-4" />
                 {secondaryActionLabel}
-              </Button>
-            </Link>
+              </Link></Button>
           ) : (
             <Button variant="outline" onClick={onSecondaryAction} className="gap-2">
               <BookOpen className="w-4 h-4" />

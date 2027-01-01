@@ -54,12 +54,13 @@ export function CategoryBreakdown({ expenses, month, year }: CategoryBreakdownPr
     <div className="wealth-card">
       <h3 className="text-lg font-semibold mb-4">Spending by Category</h3>
       
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Pie Chart */}
-        <div className="h-[200px]">
+      <div className="stat-grid [--stat-min:15rem]">
+        {/* Pie chart. Hidden from screen readers: the list next to it says the same. */}
+        <div className="h-[200px]" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
+                rootTabIndex={-1}
                 data={chartData}
                 cx="50%"
                 cy="50%"
@@ -83,21 +84,21 @@ export function CategoryBreakdown({ expenses, month, year }: CategoryBreakdownPr
           {chartData.map(item => (
             <div 
               key={item.name}
-              className="flex items-center justify-between p-2 rounded-lg hover:bg-muted/30 transition-colors"
+              className="flex items-center justify-between gap-2 p-2 rounded-lg hover:bg-muted/30 transition-colors"
             >
-              <div className="flex items-center gap-3">
+              <div className="flex min-w-0 items-center gap-3">
                 <div 
-                  className="w-8 h-8 rounded-lg flex items-center justify-center"
+                  className="w-8 h-8 shrink-0 rounded-lg flex items-center justify-center"
                   style={{ backgroundColor: `${item.color}20`, color: item.color }}
                 >
                   {ICONS[item.name]}
                 </div>
-                <div>
-                  <p className="text-sm font-medium">{item.name}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium break-words">{item.name}</p>
                   <p className="text-xs text-muted-foreground">{item.percentage}%</p>
                 </div>
               </div>
-              <p className="text-sm font-mono">{formatAmount(item.value)}</p>
+              <p className="shrink-0 text-sm font-mono">{formatAmount(item.value)}</p>
             </div>
           ))}
         </div>

@@ -344,7 +344,7 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
             <Edit2 className="h-4 w-4 mr-1" />
             Edit
           </Button>
-          <Button variant="outline" onClick={handleCancel} size="icon">
+          <Button aria-label="Cancel" variant="outline" onClick={handleCancel} size="icon">
             <X className="h-4 w-4" />
           </Button>
           <Button onClick={handleConfirm} className="flex-1" disabled={addTransaction.isPending}>
@@ -375,7 +375,7 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
         <span className="text-xs text-muted-foreground">Type or speak naturally</span>
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button 
+            <Button aria-label="Show examples" 
               variant="ghost" 
               size="icon" 
               className="h-5 w-5 ml-auto"
@@ -426,7 +426,7 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
           <div className="flex gap-2 bg-background rounded-[10px] p-2">
             {/* Voice button - prominent */}
             {isVoiceSupported && (
-              <Button
+              <Button aria-label={isListening ? 'Stop listening' : 'Speak instead'}
                 type="button"
                 size="icon"
                 variant={isListening ? "destructive" : "secondary"}
@@ -463,7 +463,7 @@ export function QuickTransactionInput({ onSwitchToAsset }: QuickTransactionInput
             </div>
             
             {/* Send button */}
-            <Button 
+            <Button aria-label="Send" 
               type="submit" 
               size="icon"
               disabled={!input.trim() || isLoading || isListening}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Target, Calendar, TrendingUp, Plus, Trash2, Check, Pencil, Coins } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -8,6 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { SavingsGoal } from '@/hooks/useSavingsGoals';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { StatValue } from '@/components/StatValue';
 
 interface SavingsGoalCardProps {
   goal: SavingsGoal;
@@ -69,8 +71,8 @@ export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: Saving
     }`}>
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+        <div className="flex min-w-0 items-center gap-3">
+          <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${
             goal.is_achieved ? 'bg-wealth-positive/20' : 'bg-primary/10'
           }`}>
             {goal.is_achieved ? (
@@ -83,7 +85,7 @@ export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: Saving
             <h3 className={`font-semibold ${goal.is_achieved ? 'line-through text-muted-foreground' : ''}`}>
               {goal.name}
             </h3>
-            <div className="flex items-center gap-2 mt-1">
+            <div className="flex flex-wrap items-center gap-2 mt-1">
               <Badge variant="outline" className={getPriorityColor(goal.priority)}>
                 {goal.priority}
               </Badge>
@@ -100,7 +102,7 @@ export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: Saving
           {!goal.is_achieved && (
             <Dialog open={addFundsOpen} onOpenChange={setAddFundsOpen}>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
+                <Button variant="ghost" size="icon" aria-label={`Add money to ${goal.name}`}>
                   <Plus className="w-4 h-4" />
                 </Button>
               </DialogTrigger>
@@ -111,7 +113,7 @@ export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: Saving
                 <form onSubmit={handleAddFunds} className="space-y-4">
                   <div className="space-y-2">
                     <Label>Amount</Label>
-                    <Input 
+                    <Input aria-label="Amount" 
                       type="number"
                       value={fundAmount}
                       onChange={(e) => setFundAmount(e.target.value)}
@@ -137,14 +139,7 @@ export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: Saving
               </DialogContent>
             </Dialog>
           )}
-          <Button 
-            variant="ghost" 
-            size="icon"
-            className="h-8 w-8 text-destructive hover:text-destructive"
-            onClick={() => onDelete(goal.id)}
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
+          <ConfirmDeleteButton itemName={`Your goal "${goal.name}"`} onConfirm={() => onDelete(goal.id)} />
         </div>
       </div>
 
@@ -157,23 +152,24 @@ export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: Saving
         <Progress 
           value={progress} 
           className="h-3"
+          aria-label={`${goal.name} progress`}
           indicatorColor={getProgressColor()}
         />
       </div>
 
       {/* Amount Info */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="p-3 rounded-lg bg-muted/50">
+      <div className="stat-grid mb-4 [--stat-min:7.5rem]">
+        <div className="stat-box p-3 rounded-lg bg-muted/50">
           <p className="text-xs text-muted-foreground mb-1">Saved</p>
-          <p className="font-mono font-semibold text-wealth-positive">
+          <StatValue className="font-mono font-semibold text-wealth-positive [--stat-max:1rem]">
             {formatAmount(goal.current_amount)}
-          </p>
+          </StatValue>
         </div>
-        <div className="p-3 rounded-lg bg-muted/50">
+        <div className="stat-box p-3 rounded-lg bg-muted/50">
           <p className="text-xs text-muted-foreground mb-1">Target</p>
-          <p className="font-mono font-semibold">
+          <StatValue className="font-mono font-semibold [--stat-max:1rem]">
             {formatAmount(goal.target_amount)}
-          </p>
+          </StatValue>
         </div>
       </div>
 

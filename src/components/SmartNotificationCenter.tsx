@@ -23,9 +23,9 @@ const NOTIFICATION_ICONS: Record<string, React.ReactNode> = {
 
 const PRIORITY_COLORS: Record<string, string> = {
   low: 'bg-muted text-muted-foreground',
-  normal: 'bg-primary/20 text-primary',
+  normal: 'bg-primary/10 text-primary',
   high: 'bg-accent/20 text-accent',
-  urgent: 'bg-destructive/20 text-destructive',
+  urgent: 'bg-destructive/10 text-destructive',
 };
 
 interface NotificationItemProps {
@@ -59,7 +59,7 @@ function NotificationItem({ notification, onMarkRead, onDelete, onNavigate }: No
       }`}
     >
       <div className="flex items-start gap-3">
-        <div className={`w-8 h-8 rounded-full flex items-center justify-center ${PRIORITY_COLORS[notification.priority]}`}>
+        <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${PRIORITY_COLORS[notification.priority]}`}>
           {NOTIFICATION_ICONS[notification.type] || <Bell className="w-4 h-4" />}
         </div>
         <div className="flex-1 min-w-0">
@@ -89,7 +89,7 @@ function NotificationItem({ notification, onMarkRead, onDelete, onNavigate }: No
                   </Button>
                 )}
                 {!notification.is_read && (
-                  <Button 
+                  <Button aria-label="Mark as read" 
                     variant="ghost" 
                     size="icon" 
                     className="h-6 w-6"
@@ -98,7 +98,7 @@ function NotificationItem({ notification, onMarkRead, onDelete, onNavigate }: No
                     <Check className="w-3 h-3" />
                   </Button>
                 )}
-                <Button 
+                <Button aria-label="Delete notification" 
                   variant="ghost" 
                   size="icon" 
                   className="h-6 w-6"
@@ -136,7 +136,12 @@ export function SmartNotificationCenter() {
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" className="relative">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="relative"
+          aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        >
           <Bell className="w-5 h-5" />
           {unreadCount > 0 && (
             <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center">
@@ -145,7 +150,7 @@ export function SmartNotificationCenter() {
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-96 p-0" align="end">
+      <PopoverContent className="w-96 max-w-[calc(100vw-1rem)] p-0" align="end">
         <div className="flex items-center justify-between p-4 border-b">
           <h3 className="font-semibold">Notifications</h3>
           <div className="flex items-center gap-2">
@@ -156,7 +161,7 @@ export function SmartNotificationCenter() {
               </Button>
             )}
             {notifications.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={clearAll}>
+              <Button aria-label="Delete all notifications" variant="ghost" size="sm" onClick={clearAll}>
                 <Trash2 className="w-4 h-4" />
               </Button>
             )}

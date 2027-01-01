@@ -144,7 +144,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         <div className="space-y-2">
           <Label>Income Type</Label>
           <Select value={sourceType} onValueChange={setSourceType}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Income Type">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -161,7 +161,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
           <div className="space-y-2">
             <Label>Whose income?</Label>
             <Select value={partnerId || partners[0].id} onValueChange={setPartnerId}>
-              <SelectTrigger>
+              <SelectTrigger aria-label="Whose income?">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -195,7 +195,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         <div className="space-y-2">
           <Label>Currency</Label>
           <Select value={currency} onValueChange={setCurrency}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Currency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -211,7 +211,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
         <div className="space-y-2">
           <Label>Frequency</Label>
           <Select value={frequency} onValueChange={setFrequency}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Frequency">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -229,7 +229,7 @@ export function QuickIncomeInput({ onSuccess }: QuickIncomeInputProps) {
       <div className="space-y-2">
         <Label>Liquidity Level</Label>
         <Select value={liquidityLevel} onValueChange={setLiquidityLevel}>
-          <SelectTrigger>
+          <SelectTrigger aria-label="Liquidity Level">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

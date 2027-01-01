@@ -33,7 +33,7 @@ export function WelcomeBanner() {
       <div className="wealth-card bg-gradient-to-r from-primary/10 to-accent/10 border-primary/20" data-tour="welcome">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
+            <div className="w-12 h-12 shrink-0 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center">
               <Sparkles className="w-6 h-6 text-primary-foreground" />
             </div>
             <div>
@@ -43,12 +43,10 @@ export function WelcomeBanner() {
               </p>
             </div>
           </div>
-          <Link to="/auth">
-            <Button className="gap-2">
+          <Button asChild className="gap-2"><Link to="/auth">
               <LogIn className="w-4 h-4" />
               <span className="hidden sm:inline">Sign In</span>
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </div>
     );
@@ -58,7 +56,7 @@ export function WelcomeBanner() {
   return (
     <div className="wealth-card bg-gradient-to-r from-primary/5 to-accent/5 border-primary/10" data-tour="welcome">
       <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-accent flex items-center justify-center text-lg font-bold text-primary-foreground">
+        <div className="w-10 h-10 shrink-0 rounded-full bg-primary dark:bg-gradient-to-br dark:from-primary dark:to-accent flex items-center justify-center text-lg font-bold text-primary-foreground">
           {displayName?.[0]?.toUpperCase() || '👋'}
         </div>
         <div>

@@ -86,7 +86,7 @@ export function SpendingChart({ expenses }: SpendingChartProps) {
               tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 12 }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(value) => `${(value / 1000).toFixed(0)}k`}
+              tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}k`}
             />
             <Tooltip content={<CustomTooltip />} cursor={{ fill: 'hsl(var(--muted) / 0.3)' }} />
             {topCategories.map((cat) => (

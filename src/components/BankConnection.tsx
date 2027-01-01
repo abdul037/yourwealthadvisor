@@ -354,7 +354,7 @@ export function BankConnection({ onConnectionSuccess, connectedAccounts }: BankC
 
             <div className="space-y-2">
               <Label>OTP Code</Label>
-              <Input
+              <Input aria-label="OTP Code"
                 type="text"
                 maxLength={6}
                 placeholder="Enter 6-digit OTP"
@@ -421,7 +421,7 @@ export function BankConnection({ onConnectionSuccess, connectedAccounts }: BankC
                     </div>
                     <div className="space-y-1">
                       <Label className="text-xs">Opening Balance</Label>
-                      <Input
+                      <Input aria-label="Opening Balance"
                         type="number"
                         step="0.01"
                         placeholder="0.00"

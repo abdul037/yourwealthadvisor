@@ -203,7 +203,7 @@ export function AIInsightsPanel() {
                 <span className="text-muted-foreground">Analyzing your finances...</span>
                 <span>{progress}%</span>
               </div>
-              <Progress value={progress} />
+              <Progress aria-label="Preparing your insights" value={progress} />
             </div>
           </CardContent>
         )}
@@ -216,7 +216,7 @@ export function AIInsightsPanel() {
           <Card className="border-accent/50 bg-accent/5">
             <CardContent className="p-4">
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-accent/20 flex items-center justify-center flex-shrink-0">
                   <TrendingUp className="w-5 h-5 text-accent" />
                 </div>
                 <div className="flex-1">
@@ -265,7 +265,7 @@ export function AIInsightsPanel() {
               >
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${INSIGHT_COLORS[insight.type]}`}>
+                    <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${INSIGHT_COLORS[insight.type]}`}>
                       {INSIGHT_ICONS[insight.type]}
                     </div>
                     <div className="flex-1 min-w-0">

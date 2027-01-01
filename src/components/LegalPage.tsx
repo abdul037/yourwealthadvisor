@@ -41,7 +41,7 @@ export function LegalPage({ title, intro, sections }: LegalPageProps) {
         {LEGAL.isDraft && (
           <div
             role="note"
-            className="mb-6 flex gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200"
+            className="mb-6 flex gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-900 dark:text-amber-200"
           >
             <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" />
             <p>
@@ -70,8 +70,8 @@ export function LegalPage({ title, intro, sections }: LegalPageProps) {
         </div>
 
         <footer className="mt-12 pt-6 border-t border-border flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
-          <Link to="/privacy" className="hover:text-foreground">Privacy Policy</Link>
-          <Link to="/terms" className="hover:text-foreground">Terms of Service</Link>
+          <Link to="/privacy" className="tap-area hover:text-foreground">Privacy Policy</Link>
+          <Link to="/terms" className="tap-area hover:text-foreground">Terms of Service</Link>
           <span>© 2026 {LEGAL.appName}</span>
         </footer>
       </main>

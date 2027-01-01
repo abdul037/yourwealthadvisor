@@ -30,8 +30,8 @@ export interface BulkTransaction {
 }
 
 const TRANSACTION_TYPES: { value: TransactionType; label: string; color: string }[] = [
-  { value: 'income', label: 'Income', color: 'bg-wealth-positive/20 text-wealth-positive' },
-  { value: 'expense', label: 'Expense', color: 'bg-wealth-negative/20 text-wealth-negative' },
+  { value: 'income', label: 'Income', color: 'bg-wealth-positive/10 text-wealth-positive' },
+  { value: 'expense', label: 'Expense', color: 'bg-wealth-negative/10 text-wealth-negative' },
   { value: 'asset', label: 'Asset', color: 'bg-chart-2/20 text-chart-2' },
   { value: 'debt', label: 'Debt', color: 'bg-accent/20 text-accent' },
   { value: 'transfer', label: 'Transfer', color: 'bg-muted-foreground/20 text-muted-foreground' },
@@ -251,7 +251,7 @@ export function ComprehensiveBulkUpload({ onImportComplete }: ComprehensiveBulkU
       {/* Header */}
       <div className="wealth-card">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
             <FileSpreadsheet className="w-5 h-5 text-primary" />
           </div>
           <div>
@@ -281,7 +281,7 @@ export function ComprehensiveBulkUpload({ onImportComplete }: ComprehensiveBulkU
                   {type.value === 'asset' && <><br/><strong>Optional:</strong> liquidity_level, notes</>}
                   {type.value === 'debt' && <><br/><strong>Optional:</strong> interest_rate, notes</>}
                 </p>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={downloadTemplate}>
                     <Download className="w-4 h-4 mr-2" />
                     Download {type.label} Template

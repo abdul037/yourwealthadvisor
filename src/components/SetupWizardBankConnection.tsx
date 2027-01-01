@@ -212,7 +212,7 @@ export function SetupWizardBankConnection({ connectedAccounts, onConnectionSucce
 
         <div className="space-y-2">
           <Label className="text-xs">OTP Code</Label>
-          <Input
+          <Input aria-label="OTP Code"
             type="text"
             maxLength={6}
             placeholder="Enter 6-digit OTP"

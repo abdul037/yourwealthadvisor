@@ -2,6 +2,7 @@ import { useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Upload, Download, RefreshCw, Palette, Building2, Users, Droplets, FileSpreadsheet, Database, UserX, FileText, KeyRound, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -144,7 +145,7 @@ const AdminPortal = () => {
         >
           <div className="flex items-center gap-3">
             <div 
-              className="w-10 h-10 rounded-lg flex items-center justify-center"
+              className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center"
               style={{ backgroundColor: `${category.color}20` }}
             >
               <div 
@@ -160,14 +161,10 @@ const AdminPortal = () => {
             </div>
           </div>
           {!category.isDefault && (
-            <Button 
-              variant="ghost" 
-              size="icon"
-              className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
-              onClick={() => handleDeleteCategory(category.id, type)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
+            <ConfirmDeleteButton
+              itemName={`The category "${category.name}"`}
+              onConfirm={() => handleDeleteCategory(category.id, type)}
+            />
           )}
         </div>
       ))}
@@ -259,7 +256,7 @@ const AdminPortal = () => {
                         <div className="space-y-4">
                           <div className="space-y-2">
                             <Label>Category Name</Label>
-                            <Input 
+                            <Input aria-label="Category Name" 
                               value={newCategory.name}
                               onChange={(e) => setNewCategory({...newCategory, name: e.target.value})}
                               placeholder="e.g., Pet Supplies"
@@ -271,7 +268,7 @@ const AdminPortal = () => {
                               value={newCategory.icon} 
                               onValueChange={(v) => setNewCategory({...newCategory, icon: v})}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Icon">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -285,10 +282,11 @@ const AdminPortal = () => {
                             <Label>Color</Label>
                             <div className="flex flex-wrap gap-2">
                               {AVAILABLE_COLORS.map((color, index) => (
-                                <button
+                                <button aria-label={`Color ${index + 1}`}
                                   key={index}
-                                  className={`w-8 h-8 rounded-full border-2 transition-transform ${
-                                    newCategory.color === color ? 'border-white scale-110' : 'border-transparent'
+                                  aria-pressed={newCategory.color === color}
+                      className={`tap-area w-8 h-8 rounded-full border-2 transition-transform ${
+                                    newCategory.color === color ? 'border-foreground scale-110' : 'border-transparent'
                                   }`}
                                   style={{ backgroundColor: color }}
                                   onClick={() => setNewCategory({...newCategory, color})}
@@ -304,7 +302,7 @@ const AdminPortal = () => {
                     </Dialog>
                   </div>
                 </div>
-                <div className="max-h-[400px] overflow-y-auto">
+                <div className="sm:max-h-[400px] sm:overflow-y-auto" tabIndex={0} role="group" aria-label="Categories">
                   {renderCategoryList(expenseCategories, 'expense')}
                 </div>
               </div>
@@ -339,7 +337,7 @@ const AdminPortal = () => {
                         <div className="space-y-4">
                           <div className="space-y-2">
                             <Label>Category Name</Label>
-                            <Input 
+                            <Input aria-label="Category Name" 
                               value={newCategory.name}
                               onChange={(e) => setNewCategory({...newCategory, name: e.target.value})}
                               placeholder="e.g., Consulting"
@@ -351,7 +349,7 @@ const AdminPortal = () => {
                               value={newCategory.icon} 
                               onValueChange={(v) => setNewCategory({...newCategory, icon: v})}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Icon">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -365,10 +363,11 @@ const AdminPortal = () => {
                             <Label>Color</Label>
                             <div className="flex flex-wrap gap-2">
                               {AVAILABLE_COLORS.map((color, index) => (
-                                <button
+                                <button aria-label={`Color ${index + 1}`}
                                   key={index}
-                                  className={`w-8 h-8 rounded-full border-2 transition-transform ${
-                                    newCategory.color === color ? 'border-white scale-110' : 'border-transparent'
+                                  aria-pressed={newCategory.color === color}
+                      className={`tap-area w-8 h-8 rounded-full border-2 transition-transform ${
+                                    newCategory.color === color ? 'border-foreground scale-110' : 'border-transparent'
                                   }`}
                                   style={{ backgroundColor: color }}
                                   onClick={() => setNewCategory({...newCategory, color})}
@@ -384,7 +383,7 @@ const AdminPortal = () => {
                     </Dialog>
                   </div>
                 </div>
-                <div className="max-h-[400px] overflow-y-auto">
+                <div className="sm:max-h-[400px] sm:overflow-y-auto" tabIndex={0} role="group" aria-label="Categories">
                   {renderCategoryList(incomeCategories, 'income')}
                 </div>
               </div>
@@ -400,7 +399,7 @@ const AdminPortal = () => {
               {/* Password */}
               <div className="wealth-card">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                  <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
                     <KeyRound className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -416,7 +415,7 @@ const AdminPortal = () => {
               {/* Load Demo Data */}
               <div className="wealth-card">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                  <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
                     <Database className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -435,7 +434,7 @@ const AdminPortal = () => {
               {/* Clear All Data */}
               <div className="wealth-card border-destructive/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-destructive/20 flex items-center justify-center">
+                  <div className="w-10 h-10 shrink-0 rounded-lg bg-destructive/20 flex items-center justify-center">
                     <Trash2 className="w-5 h-5 text-destructive" />
                   </div>
                   <div>
@@ -454,7 +453,7 @@ const AdminPortal = () => {
               {/* Legal */}
               <div className="wealth-card">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                  <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
                     <FileText className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -465,19 +464,15 @@ const AdminPortal = () => {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  <Link to="/privacy">
-                    <Button variant="outline" size="sm">Privacy Policy</Button>
-                  </Link>
-                  <Link to="/terms">
-                    <Button variant="outline" size="sm">Terms of Service</Button>
-                  </Link>
+                  <Button asChild variant="outline" size="sm"><Link to="/privacy">Privacy Policy</Link></Button>
+                  <Button asChild variant="outline" size="sm"><Link to="/terms">Terms of Service</Link></Button>
                 </div>
               </div>
 
               {/* Delete account */}
               <div className="wealth-card border-destructive/20">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-destructive/20 flex items-center justify-center">
+                  <div className="w-10 h-10 shrink-0 rounded-lg bg-destructive/20 flex items-center justify-center">
                     <UserX className="w-5 h-5 text-destructive" />
                   </div>
                   <div>

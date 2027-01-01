@@ -89,7 +89,7 @@ export default function SplitExpenses() {
                   <div className="space-y-2">
                     <Label>Category</Label>
                     <Select value={newGroup.category} onValueChange={(v) => setNewGroup({ ...newGroup, category: v })}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Category">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -104,7 +104,7 @@ export default function SplitExpenses() {
                   <div className="space-y-2">
                     <Label>Currency</Label>
                     <Select value={newGroup.currency} onValueChange={(v) => setNewGroup({ ...newGroup, currency: v })}>
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Currency">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>

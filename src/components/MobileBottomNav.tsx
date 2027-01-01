@@ -66,12 +66,17 @@ export function MobileBottomNav() {
     );
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border md:hidden pb-[env(safe-area-inset-bottom)]">
+    <nav aria-label="Main" className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border md:hidden pb-[env(safe-area-inset-bottom)]">
       <div className="flex items-center justify-around h-16 px-2">
         {tabs.map((item) => (
-          <Link key={item.path} to={item.path} className={tabClass(isActive(item.path))}>
+          <Link
+            key={item.path}
+            to={item.path}
+            className={tabClass(isActive(item.path))}
+            aria-current={isActive(item.path) ? 'page' : undefined}
+          >
             <item.icon className="w-5 h-5" />
-            <span className="text-[10px] font-medium">{item.label}</span>
+            <span className="text-[11px] font-medium">{item.label}</span>
           </Link>
         ))}
 
@@ -79,7 +84,7 @@ export function MobileBottomNav() {
           <DropdownMenuTrigger asChild>
             <button className={tabClass(isMoreActive)} aria-label="More destinations">
               <MoreHorizontal className="w-5 h-5" />
-              <span className="text-[10px] font-medium">More</span>
+              <span className="text-[11px] font-medium">More</span>
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

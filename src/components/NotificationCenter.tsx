@@ -42,7 +42,7 @@ export function NotificationCenter({ alerts, onDismiss, onDismissAll }: Notifica
     return (
       <div className="wealth-card">
         <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-muted flex items-center justify-center">
             <Bell className="w-5 h-5 text-muted-foreground" />
           </div>
           <div>
@@ -63,7 +63,7 @@ export function NotificationCenter({ alerts, onDismiss, onDismissAll }: Notifica
     <div className="wealth-card">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-lg bg-destructive/20 flex items-center justify-center relative">
+          <div className="w-10 h-10 shrink-0 rounded-lg bg-destructive/20 flex items-center justify-center relative">
             <Bell className="w-5 h-5 text-destructive" />
             <span className="absolute -top-1 -right-1 w-5 h-5 bg-destructive rounded-full text-xs flex items-center justify-center text-white font-bold">
               {alerts.length}
@@ -107,9 +107,9 @@ export function NotificationCenter({ alerts, onDismiss, onDismissAll }: Notifica
                   )}
                 </div>
               </div>
-              <button
+              <button aria-label="Dismiss alert"
                 onClick={() => onDismiss(alert.id)}
-                className="opacity-0 group-hover:opacity-100 transition-opacity p-1 hover:bg-muted rounded"
+                className="tap-area hover-reveal p-1 hover:bg-muted rounded"
               >
                 <X className="w-4 h-4 text-muted-foreground" />
               </button>

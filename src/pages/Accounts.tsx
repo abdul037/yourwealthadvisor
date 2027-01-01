@@ -286,8 +286,8 @@ const Accounts = () => {
                     type="button"
                     onClick={() => openEdit(account)}
                     className="w-full text-left rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors p-3 sm:p-4 flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                    aria-label={`Edit ${account.platform_name}`}
                   >
+                    <span className="sr-only">Edit </span>
                     <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 text-xl">
                       {!isManual && account.platform_logo
                         ? account.platform_logo
@@ -299,7 +299,7 @@ const Accounts = () => {
                         <div className="flex items-center gap-2 min-w-0">
                           <p className="font-medium truncate">{account.platform_name}</p>
                           {!isManual && (
-                            <Badge variant="secondary" className="text-[10px] px-1.5 py-0 flex-shrink-0">
+                            <Badge variant="secondary" className="text-[11px] px-1.5 py-0 flex-shrink-0">
                               {DEMO_FLOWS ? 'Demo' : 'Connected'}
                             </Badge>
                           )}

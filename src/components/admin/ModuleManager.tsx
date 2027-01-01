@@ -331,7 +331,7 @@ export function ModuleManager() {
                 <div className="grid gap-2">
                   <Label>Icon</Label>
                   <Select value={newModule.icon} onValueChange={(v) => setNewModule({ ...newModule, icon: v })}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Icon">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -352,7 +352,7 @@ export function ModuleManager() {
                 <div className="grid gap-2">
                   <Label>Category</Label>
                   <Select value={newModule.category} onValueChange={(v) => setNewModule({ ...newModule, category: v })}>
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Category">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -368,7 +368,7 @@ export function ModuleManager() {
               <div className="grid gap-2">
                 <Label>Required Tier</Label>
                 <Select value={newModule.required_tier} onValueChange={(v) => setNewModule({ ...newModule, required_tier: v })}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Required Tier">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -414,7 +414,7 @@ export function ModuleManager() {
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                  <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${
                     module.is_live ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'
                   }`}>
                     {getIcon(module.icon)}
@@ -440,7 +440,7 @@ export function ModuleManager() {
                     onValueChange={(v) => handleTierChange(module, v)}
                     disabled={updating === module.id}
                   >
-                    <SelectTrigger className="w-28">
+                    <SelectTrigger aria-label="Plan needed" className="w-28">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -459,7 +459,7 @@ export function ModuleManager() {
                     <span className="text-sm text-muted-foreground">
                       {module.is_live ? 'Published' : 'Unpublished'}
                     </span>
-                    <Switch
+                    <Switch aria-label="Live"
                       checked={module.is_live}
                       onCheckedChange={() => handleToggleLive(module)}
                       disabled={updating === module.id}
@@ -468,7 +468,7 @@ export function ModuleManager() {
 
                   <Dialog open={deleteConfirmId === module.id} onOpenChange={(open) => !open && setDeleteConfirmId(null)}>
                     <DialogTrigger asChild>
-                      <Button
+                      <Button aria-label="Delete module"
                         variant="ghost"
                         size="icon"
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"

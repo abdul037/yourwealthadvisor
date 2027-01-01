@@ -90,7 +90,7 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
               <div className="space-y-2">
                 <Label>Category</Label>
                 <Select value={category} onValueChange={setCategory}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Category">
                     <SelectValue placeholder="Select category" />
                   </SelectTrigger>
                   <SelectContent>
@@ -102,7 +102,7 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
               </div>
               <div className="space-y-2">
                 <Label>Monthly Limit (AED)</Label>
-                <Input
+                <Input aria-label="Monthly Limit (AED)"
                   type="number"
                   placeholder="0"
                   value={limit}
@@ -134,39 +134,40 @@ export function BudgetCard({ budgets, expenses, onAddBudget, onDeleteBudget }: B
             
             return (
               <div key={budget.id}>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <div className="flex min-w-0 items-center gap-2">
                     <div 
-                      className="w-2 h-2 rounded-full" 
+                      className="w-2 h-2 shrink-0 rounded-full" 
                       style={{ backgroundColor: color }}
                     />
                     <span className="text-sm font-medium">{budget.category}</span>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={`text-sm font-mono ${isOverBudget ? 'text-destructive' : ''}`}>
-                      {formatAmount(spent)} / {formatAmount(budget.limit)}
-                    </span>
-                    <ConfirmDeleteButton
-                      itemName={`Your ${budget.category} budget`}
-                      onConfirm={() => onDeleteBudget(budget.id)}
-                    />
-                  </div>
+                  <ConfirmDeleteButton
+                    itemName={`Your ${budget.category} budget`}
+                    onConfirm={() => onDeleteBudget(budget.id)}
+                  />
                 </div>
                 <div className="relative">
                   <Progress 
                     value={percentage} 
                     className="h-2"
+                    aria-label={`${budget.category} budget used`}
                     style={{ 
                       '--progress-color': isOverBudget ? 'hsl(var(--destructive))' : color 
                     } as React.CSSProperties}
                   />
                 </div>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {isOverBudget 
-                    ? `Over by ${formatAmount(spent - budget.limit)}`
-                    : `${formatAmount(budget.limit - spent)} remaining`
-                  }
-                </p>
+                <div className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3 text-xs">
+                  <span className={`font-mono ${isOverBudget ? 'text-destructive' : ''}`}>
+                    {formatAmount(spent)} / {formatAmount(budget.limit)}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {isOverBudget
+                      ? `Over by ${formatAmount(spent - budget.limit)}`
+                      : `${formatAmount(budget.limit - spent)} remaining`
+                    }
+                  </span>
+                </div>
               </div>
             );
           })}

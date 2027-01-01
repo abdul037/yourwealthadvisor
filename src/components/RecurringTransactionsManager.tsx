@@ -4,6 +4,7 @@ import {
   Play, Pause, DollarSign, TrendingUp, TrendingDown 
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -157,7 +158,7 @@ export function RecurringTransactionsManager() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-wealth-positive/20 flex items-center justify-center">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-wealth-positive/20 flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-wealth-positive" />
               </div>
               <div>
@@ -171,7 +172,7 @@ export function RecurringTransactionsManager() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-wealth-negative/20 flex items-center justify-center">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-wealth-negative/20 flex items-center justify-center">
                 <TrendingDown className="w-5 h-5 text-wealth-negative" />
               </div>
               <div>
@@ -185,7 +186,7 @@ export function RecurringTransactionsManager() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
+              <div className="w-10 h-10 shrink-0 rounded-lg bg-accent/20 flex items-center justify-center">
                 <Calendar className="w-5 h-5 text-accent" />
               </div>
               <div>
@@ -252,7 +253,7 @@ export function RecurringTransactionsManager() {
                       value={formData.type} 
                       onValueChange={(v) => setFormData(prev => ({ ...prev, type: v as any, category: '' }))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Type">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -267,7 +268,7 @@ export function RecurringTransactionsManager() {
                       value={formData.category} 
                       onValueChange={(v) => setFormData(prev => ({ ...prev, category: v }))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Category">
                         <SelectValue placeholder="Select category" />
                       </SelectTrigger>
                       <SelectContent>
@@ -281,7 +282,7 @@ export function RecurringTransactionsManager() {
 
                 <div>
                   <Label>Description</Label>
-                  <Input
+                  <Input aria-label="Description"
                     value={formData.description}
                     onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                     placeholder="e.g., Netflix subscription"
@@ -291,7 +292,7 @@ export function RecurringTransactionsManager() {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label>Amount</Label>
-                    <Input
+                    <Input aria-label="Amount"
                       type="number"
                       value={formData.amount}
                       onChange={(e) => setFormData(prev => ({ ...prev, amount: e.target.value }))}
@@ -305,7 +306,7 @@ export function RecurringTransactionsManager() {
                       value={formData.currency} 
                       onValueChange={(v) => setFormData(prev => ({ ...prev, currency: v }))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Currency">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -325,7 +326,7 @@ export function RecurringTransactionsManager() {
                       value={formData.frequency} 
                       onValueChange={(v) => setFormData(prev => ({ ...prev, frequency: v }))}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Frequency">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -337,7 +338,7 @@ export function RecurringTransactionsManager() {
                   </div>
                   <div>
                     <Label>Start Date</Label>
-                    <Input
+                    <Input aria-label="Start Date"
                       type="date"
                       value={formData.start_date}
                       onChange={(e) => setFormData(prev => ({ ...prev, start_date: e.target.value }))}
@@ -348,7 +349,7 @@ export function RecurringTransactionsManager() {
 
                 <div className="flex items-center justify-between">
                   <Label>Auto-generate transactions</Label>
-                  <Switch
+                  <Switch aria-label="Add automatically"
                     checked={formData.auto_generate}
                     onCheckedChange={(v) => setFormData(prev => ({ ...prev, auto_generate: v }))}
                   />
@@ -378,7 +379,7 @@ export function RecurringTransactionsManager() {
                   }`}
                 >
                   <div className="flex items-center gap-4">
-                    <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                    <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${
                       transaction.type === 'income' 
                         ? 'bg-wealth-positive/20 text-wealth-positive' 
                         : 'bg-wealth-negative/20 text-wealth-negative'
@@ -404,17 +405,15 @@ export function RecurringTransactionsManager() {
                     <Button
                       variant="ghost"
                       size="icon"
+                      aria-label={transaction.is_active ? 'Pause' : 'Resume'}
                       onClick={() => toggleActive(transaction.id, !transaction.is_active)}
                     >
                       {transaction.is_active ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => deleteRecurringTransaction(transaction.id)}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
+                    <ConfirmDeleteButton
+                      itemName={transaction.description || transaction.category}
+                      onConfirm={() => deleteRecurringTransaction(transaction.id)}
+                    />
                   </div>
                 </div>
               ))}

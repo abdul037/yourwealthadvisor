@@ -51,7 +51,7 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const format = (amount: number, from: ExtendedCurrency = 'AED') => {
     const converted = convert(amount, from);
     const currency = CURRENCIES.find(c => c.code === displayCurrency);
-    return `${currency?.symbol || ''}${converted.toLocaleString(undefined, { 
+    return `${(currency?.symbol || '').replace(' ', '\u00a0')}${converted.toLocaleString(undefined, { 
       minimumFractionDigits: 2, 
       maximumFractionDigits: 2 
     })}`;
@@ -146,7 +146,7 @@ export function CurrencyConverter() {
             <label className="text-xs text-muted-foreground">From</label>
             <div className="flex gap-2">
               <Select value={fromCurrency} onValueChange={(v) => setFromCurrency(v as ExtendedCurrency)}>
-                <SelectTrigger className="w-28">
+                <SelectTrigger aria-label="From currency" className="w-28">
                   <SelectValue>
                     <span className="flex items-center gap-2">
                       <span>{fromCurrencyData?.flag}</span>
@@ -167,6 +167,7 @@ export function CurrencyConverter() {
               </Select>
               <Input
                 type="number"
+                aria-label="Amount"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 className="flex-1 font-mono"
@@ -177,7 +178,7 @@ export function CurrencyConverter() {
 
           {/* Swap Button */}
           <div className="flex justify-center">
-            <Button variant="ghost" size="icon" onClick={swapCurrencies}>
+            <Button aria-label="Swap currencies" variant="ghost" size="icon" onClick={swapCurrencies}>
               <ArrowRightLeft className="w-4 h-4" />
             </Button>
           </div>
@@ -187,7 +188,7 @@ export function CurrencyConverter() {
             <label className="text-xs text-muted-foreground">To</label>
             <div className="flex gap-2">
               <Select value={toCurrency} onValueChange={(v) => setToCurrency(v as ExtendedCurrency)}>
-                <SelectTrigger className="w-28">
+                <SelectTrigger aria-label="To currency" className="w-28">
                   <SelectValue>
                     <span className="flex items-center gap-2">
                       <span>{toCurrencyData?.flag}</span>

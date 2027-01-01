@@ -3,6 +3,7 @@ import { Budget, Expense, getCategoryColor } from '@/lib/expenseData';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Progress } from '@/components/ui/progress';
 import { convertToAED } from '@/lib/currencyUtils';
+import { StatValue } from '@/components/StatValue';
 
 interface BudgetStatus {
   id: string;
@@ -103,9 +104,9 @@ export function BudgetTracker({ budgets, expenses }: BudgetTrackerProps) {
 
   return (
     <div className="wealth-card">
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-6">
         <h3 className="font-semibold">Budget Tracking</h3>
-        <div className="flex gap-4 text-sm">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-wealth-positive" />
             <span className="text-muted-foreground">On Track</span>
@@ -122,33 +123,33 @@ export function BudgetTracker({ budgets, expenses }: BudgetTrackerProps) {
       </div>
       
       {/* Summary Cards */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
-        <div className="p-3 rounded-lg bg-muted/50 text-center">
+      <div className="stat-grid mb-6">
+        <div className="stat-box p-3 rounded-lg bg-muted/50 text-center">
           <p className="text-xs text-muted-foreground mb-1">Total Budget</p>
-          <p className="font-bold font-mono">{formatAmount(totalBudget)}</p>
+          <StatValue className="font-bold font-mono">{formatAmount(totalBudget)}</StatValue>
         </div>
-        <div className="p-3 rounded-lg bg-muted/50 text-center">
+        <div className="stat-box p-3 rounded-lg bg-muted/50 text-center">
           <p className="text-xs text-muted-foreground mb-1">Total Spent</p>
-          <p className={`font-bold font-mono ${totalSpent > totalBudget ? 'text-destructive' : ''}`}>
+          <StatValue className={`font-bold font-mono ${totalSpent > totalBudget ? 'text-destructive' : ''}`}>
             {formatAmount(totalSpent)}
-          </p>
+          </StatValue>
         </div>
-        <div className="p-3 rounded-lg bg-muted/50 text-center">
+        <div className="stat-box p-3 rounded-lg bg-muted/50 text-center">
           <p className="text-xs text-muted-foreground mb-1">Remaining</p>
-          <p className={`font-bold font-mono ${totalBudget - totalSpent < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
+          <StatValue className={`font-bold font-mono ${totalBudget - totalSpent < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
             {formatAmount(totalBudget - totalSpent)}
-          </p>
+          </StatValue>
         </div>
-        <div className="p-3 rounded-lg bg-muted/50 text-center">
+        <div className="stat-box p-3 rounded-lg bg-muted/50 text-center">
           <p className="text-xs text-muted-foreground mb-1">Alerts</p>
-          <p className={`font-bold font-mono ${overBudgetCount > 0 ? 'text-destructive' : warningCount > 0 ? 'text-yellow-500' : 'text-wealth-positive'}`}>
+          <StatValue className={`font-bold font-mono ${overBudgetCount > 0 ? 'text-destructive' : warningCount > 0 ? 'text-yellow-500' : 'text-wealth-positive'}`}>
             {overBudgetCount + warningCount}
-          </p>
+          </StatValue>
         </div>
       </div>
       
       {/* Budget Items */}
-      <div className="space-y-3 max-h-[400px] overflow-y-auto">
+      <div className="space-y-3 sm:max-h-[400px] sm:overflow-y-auto" tabIndex={0} role="group" aria-label="Budgets by category">
         {budgetStatuses.map(budget => {
           const color = getCategoryColor(budget.category);
           
@@ -157,7 +158,7 @@ export function BudgetTracker({ budgets, expenses }: BudgetTrackerProps) {
               key={budget.id}
               className={`p-4 rounded-lg border transition-colors ${getStatusBg(budget.status)}`}
             >
-              <div className="flex items-center justify-between mb-3">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
                 <div className="flex items-center gap-3">
                   {getStatusIcon(budget.status)}
                   <div>
@@ -174,8 +175,8 @@ export function BudgetTracker({ budgets, expenses }: BudgetTrackerProps) {
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-mono font-medium">
+                <div className="ml-auto text-right">
+                  <p className="text-sm font-mono font-medium sm:text-base">
                     {formatAmount(budget.spent)} / {formatAmount(budget.limit)}
                   </p>
                   <p className={`text-sm font-mono ${
@@ -189,7 +190,7 @@ export function BudgetTracker({ budgets, expenses }: BudgetTrackerProps) {
               </div>
               
               <div className="relative">
-                <Progress 
+                <Progress aria-label={`${budget.category} budget used`} 
                   value={Math.min(budget.percentage, 100)} 
                   className="h-2"
                   indicatorColor={getStatusColor(budget.status)}
@@ -201,12 +202,11 @@ export function BudgetTracker({ budgets, expenses }: BudgetTrackerProps) {
               </div>
               
               {/* Threshold indicators */}
-              <div className="flex justify-between mt-2 text-xs text-muted-foreground">
-                <span>0%</span>
-                <span className={budget.percentage >= 50 ? 'text-primary' : ''}>50%</span>
-                <span className={budget.percentage >= 75 ? 'text-yellow-500' : ''}>75%</span>
-                <span className={budget.percentage >= 90 ? 'text-destructive' : ''}>90%</span>
-                <span>100%</span>
+              <div className="relative mt-2 h-4 text-xs text-muted-foreground" aria-hidden="true">
+                <span className="absolute left-0">0%</span>
+                <span className={`absolute left-1/2 -translate-x-1/2 ${budget.percentage >= 50 ? 'text-primary' : ''}`}>50%</span>
+                <span className={`absolute left-3/4 -translate-x-1/2 ${budget.percentage >= 75 ? 'text-yellow-500' : ''}`}>75%</span>
+                <span className="absolute right-0">100%</span>
               </div>
             </div>
           );

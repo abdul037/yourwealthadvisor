@@ -37,9 +37,10 @@ export function DebtStrategy({ debts }: DebtStrategyProps) {
       <h3 className="font-semibold mb-4">Payoff Strategy</h3>
       
       {/* Strategy Selector */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
+      <div className="grid gap-3 mb-6 min-[360px]:grid-cols-2">
         <button
           onClick={() => setStrategy('avalanche')}
+          aria-pressed={strategy === 'avalanche'}
           className={`p-4 rounded-lg border-2 transition-colors text-left ${
             strategy === 'avalanche' 
               ? 'border-primary bg-primary/10' 
@@ -61,6 +62,7 @@ export function DebtStrategy({ debts }: DebtStrategyProps) {
         
         <button
           onClick={() => setStrategy('snowball')}
+          aria-pressed={strategy === 'snowball'}
           className={`p-4 rounded-lg border-2 transition-colors text-left ${
             strategy === 'snowball' 
               ? 'border-primary bg-primary/10' 
@@ -101,7 +103,7 @@ export function DebtStrategy({ debts }: DebtStrategyProps) {
               }`}
             >
               <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
+                <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold ${
                   isFirst ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
                 }`}>
                   {index + 1}

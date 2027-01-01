@@ -299,7 +299,7 @@ export default function Onboarding() {
         <div className="space-y-4">
           {/* Demo data toggle */}
           <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/50 bg-background/50 cursor-pointer hover:bg-muted/30 transition-colors">
-            <Switch checked={useDemo} onCheckedChange={setUseDemo} />
+            <Switch aria-label="Use sample data" checked={useDemo} onCheckedChange={setUseDemo} />
             <span className="text-xs text-muted-foreground leading-tight">
               Load demo data on start
             </span>
@@ -318,7 +318,7 @@ export default function Onboarding() {
             </div>
             <div className="pt-2 flex flex-col items-center gap-1">
               <NaylaMascot state={mascotState} size="lg" />
-              <span className="text-[10px] font-medium text-muted-foreground tracking-wide uppercase">Nayla</span>
+              <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Nayla</span>
             </div>
           </div>
 
@@ -415,7 +415,7 @@ export default function Onboarding() {
                     value={preferences.preferred_currency}
                     onValueChange={v => setPreferences(p => ({ ...p, preferred_currency: v }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Primary currency">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -450,7 +450,7 @@ export default function Onboarding() {
                             <span className="text-xs font-semibold flex-1">{range.label}</span>
                             {selected && <CheckCircle2 className="w-3.5 h-3.5 text-primary flex-shrink-0" />}
                           </div>
-                          <span className="text-[11px] text-muted-foreground leading-tight">{range.sub}</span>
+                          <span className="text-xs text-muted-foreground leading-tight">{range.sub}</span>
                         </button>
                       );
                     })}

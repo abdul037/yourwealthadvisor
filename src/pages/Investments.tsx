@@ -28,6 +28,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { StatValue } from '@/components/StatValue';
 
 // Category icons mapping
 const CATEGORY_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -169,17 +170,17 @@ const Investments = () => {
         ) : (
           <>
             {/* Investment Summary Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 2xl:grid-cols-4 gap-4 mb-6">
               <Card>
                 <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="stat-box min-w-0 flex-1">
                       <p className="text-sm text-muted-foreground">Total Portfolio</p>
-                      <p className="text-2xl font-bold font-mono text-primary">
+                      <StatValue className="font-bold font-mono [--stat-max:1.5rem] text-primary">
                         {formatAmount(totalNetWorth)}
-                      </p>
+                      </StatValue>
                     </div>
-                    <div className="p-3 rounded-full bg-primary/10">
+                    <div className="p-2 shrink-0 rounded-full bg-primary/10">
                       <BarChart3 className="h-6 w-6 text-primary" />
                     </div>
                   </div>
@@ -188,14 +189,14 @@ const Investments = () => {
 
               <Card>
                 <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="stat-box min-w-0 flex-1">
                       <p className="text-sm text-muted-foreground">Investment Income</p>
-                      <p className="text-2xl font-bold font-mono text-wealth-positive">
+                      <StatValue className="font-bold font-mono [--stat-max:1.5rem] text-wealth-positive">
                         {formatAmount(totalInvestmentIncome + totalDividends)}
-                      </p>
+                      </StatValue>
                     </div>
-                    <div className="p-3 rounded-full bg-wealth-positive/10">
+                    <div className="p-2 shrink-0 rounded-full bg-wealth-positive/10">
                       <TrendingUp className="h-6 w-6 text-wealth-positive" />
                     </div>
                   </div>
@@ -204,14 +205,14 @@ const Investments = () => {
               
               <Card>
                 <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="stat-box min-w-0 flex-1">
                       <p className="text-sm text-muted-foreground">Invested (Purchases)</p>
-                      <p className="text-2xl font-bold font-mono">
+                      <StatValue className="font-bold font-mono [--stat-max:1.5rem]">
                         {formatAmount(totalInvestmentExpenses)}
-                      </p>
+                      </StatValue>
                     </div>
-                    <div className="p-3 rounded-full bg-muted">
+                    <div className="p-2 shrink-0 rounded-full bg-muted">
                       <Wallet className="h-6 w-6 text-muted-foreground" />
                     </div>
                   </div>
@@ -220,18 +221,18 @@ const Investments = () => {
               
               <Card>
                 <CardContent className="pt-6">
-                  <div className="flex items-center justify-between">
-                    <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="stat-box min-w-0 flex-1">
                       <p className="text-sm text-muted-foreground">Net Return</p>
-                      <p className={`text-2xl font-bold font-mono ${
+                      <StatValue className={`font-bold font-mono [--stat-max:1.5rem] ${
                         (totalInvestmentIncome + totalDividends - totalInvestmentExpenses) >= 0 
                           ? 'text-wealth-positive' 
                           : 'text-wealth-negative'
                       }`}>
                         {formatAmount(totalInvestmentIncome + totalDividends - totalInvestmentExpenses)}
-                      </p>
+                      </StatValue>
                     </div>
-                    <div className="p-3 rounded-full bg-muted">
+                    <div className="p-2 shrink-0 rounded-full bg-muted">
                       <PiggyBank className="h-6 w-6 text-muted-foreground" />
                     </div>
                   </div>
@@ -259,13 +260,13 @@ const Investments = () => {
                       
                       return (
                         <div key={category}>
-                          <div className="flex items-center justify-between mb-3">
+                          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 mb-3">
                             <div className="flex items-center gap-2">
-                              <div className="p-2 rounded-full bg-muted">
+                              <div className="p-3 rounded-full bg-muted">
                                 <CategoryIcon className="h-4 w-4 text-muted-foreground" />
                               </div>
                               <h4 className="font-semibold">{category}</h4>
-                              <Badge variant="secondary" className="text-xs">
+                              <Badge variant="secondary" className="whitespace-nowrap text-xs">
                                 {categoryAssets.length} {categoryAssets.length === 1 ? 'asset' : 'assets'}
                               </Badge>
                             </div>
@@ -274,13 +275,13 @@ const Investments = () => {
                             </p>
                           </div>
                           
-                          <div className="space-y-2 ml-10">
+                          <div className="space-y-2 sm:ml-10">
                             {categoryAssets.map(asset => (
                               <div 
                                 key={asset.id}
-                                className="flex items-center justify-between p-3 rounded-lg bg-muted/50 group hover:bg-muted transition-colors"
+                                className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-muted/50 group hover:bg-muted transition-colors"
                               >
-                                <div className="flex-1">
+                                <div className="flex-1 basis-40">
                                   <p className="font-medium">{asset.name}</p>
                                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                     <Badge variant="outline" className="text-xs">
@@ -298,7 +299,7 @@ const Investments = () => {
                                     )}
                                   </div>
                                 </div>
-                                <div className="flex items-center gap-2">
+                                <div className="ml-auto flex items-center gap-2">
                                   <div className="text-right">
                                     <p className="font-bold font-mono">
                                       {formatAmount(asset.amount, asset.currency)}
@@ -310,7 +311,7 @@ const Investments = () => {
                                     )}
                                   </div>
                                   <div className="flex gap-1">
-                                    <Button
+                                    <Button aria-label={`Edit ${asset.name}`}
                                       variant="ghost"
                                       size="icon"
                                       className="h-8 w-8"
@@ -318,7 +319,7 @@ const Investments = () => {
                                     >
                                       <Pencil className="h-4 w-4" />
                                     </Button>
-                                    <Button
+                                    <Button aria-label={`Delete ${asset.name}`}
                                       variant="ghost"
                                       size="icon"
                                       className="h-8 w-8 text-destructive hover:text-destructive"
@@ -385,9 +386,9 @@ const Investments = () => {
                       .map(transaction => (
                         <div 
                           key={transaction.id}
-                          className="flex items-center justify-between p-3 rounded-lg bg-muted/50 group"
+                          className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg bg-muted/50 group"
                         >
-                          <div className="flex items-center gap-3">
+                          <div className="flex min-w-0 flex-1 basis-40 items-center gap-3">
                             <div className={`p-2 rounded-full ${
                               transaction.type === 'income' 
                                 ? 'bg-wealth-positive/10' 
@@ -409,7 +410,7 @@ const Investments = () => {
                               </p>
                             </div>
                           </div>
-                          <div className="flex items-center gap-2">
+                          <div className="ml-auto flex items-center gap-2">
                             <div className="text-right">
                               <p className={`font-bold font-mono ${
                                 transaction.type === 'income' 
@@ -423,7 +424,7 @@ const Investments = () => {
                               </Badge>
                             </div>
                             <div className="flex gap-1">
-                              <Button
+                              <Button aria-label="Edit income entry"
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8"
@@ -431,7 +432,7 @@ const Investments = () => {
                               >
                                 <Pencil className="h-4 w-4" />
                               </Button>
-                              <Button
+                              <Button aria-label="Delete income entry"
                                 variant="ghost"
                                 size="icon"
                                 className="h-8 w-8 text-destructive hover:text-destructive"

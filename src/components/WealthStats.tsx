@@ -51,7 +51,7 @@ export function WealthStats({
       {stats.map((stat, index) => (
         <div key={index} className="wealth-card">
           <div className="flex items-center gap-3 mb-3">
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${stat.color}`}>
+            <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${stat.color}`}>
               <stat.icon className="w-5 h-5" />
             </div>
           </div>

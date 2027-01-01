@@ -194,7 +194,7 @@ export function ClearDemoData() {
                   </span>
                   <span className="text-muted-foreground">{item.progress}%</span>
                 </div>
-                <Progress value={item.progress} className="h-1" />
+                <Progress aria-label="Clearing" value={item.progress} className="h-1" />
               </div>
             ))}
           </div>

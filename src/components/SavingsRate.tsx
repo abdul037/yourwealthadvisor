@@ -33,7 +33,7 @@ export function SavingsRate({
   return (
     <div className="wealth-card">
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-lg bg-wealth-positive/20 flex items-center justify-center">
+        <div className="w-10 h-10 shrink-0 rounded-lg bg-wealth-positive/20 flex items-center justify-center">
           <PiggyBank className="w-5 h-5 text-wealth-positive" />
         </div>
         <div>
@@ -45,21 +45,21 @@ export function SavingsRate({
       </div>
       
       <div className="space-y-3">
-        <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+        <div className="flex flex-wrap justify-between items-center gap-x-2 p-3 rounded-lg bg-muted/50">
           <span className="text-sm text-muted-foreground">Income</span>
-          <span className="font-mono font-medium text-wealth-positive">
+          <span className="text-sm font-mono font-medium sm:text-base text-wealth-positive">
             {formatAmount(totalMonthlyIncome)}
           </span>
         </div>
-        <div className="flex justify-between items-center p-3 rounded-lg bg-muted/50">
+        <div className="flex flex-wrap justify-between items-center gap-x-2 p-3 rounded-lg bg-muted/50">
           <span className="text-sm text-muted-foreground">Expenses</span>
-          <span className="font-mono font-medium text-wealth-negative">
+          <span className="text-sm font-mono font-medium sm:text-base text-wealth-negative">
             {formatAmount(totalMonthlyExpenses)}
           </span>
         </div>
-        <div className="flex justify-between items-center p-3 rounded-lg bg-wealth-positive/10 border border-wealth-positive/20">
+        <div className="flex flex-wrap justify-between items-center gap-x-2 p-3 rounded-lg bg-wealth-positive/10 border border-wealth-positive/20">
           <span className="text-sm font-medium">Net Savings</span>
-          <span className={`font-mono font-bold ${savings >= 0 ? 'text-wealth-positive' : 'text-wealth-negative'}`}>
+          <span className={`text-sm font-mono font-bold sm:text-base ${savings >= 0 ? 'text-wealth-positive' : 'text-wealth-negative'}`}>
             {savings >= 0 ? '+' : ''}{formatAmount(savings)}
           </span>
         </div>

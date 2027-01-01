@@ -371,7 +371,7 @@ const Auth = () => {
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-accent mb-4">
               <KeyRound className="w-8 h-8 text-primary-foreground" />
             </div>
-            <h1 className="text-2xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">Set New Password</h1>
+            <h1 className="text-2xl font-bold gradient-text">Set New Password</h1>
             <p className="text-muted-foreground text-sm mt-1">Enter your new password below</p>
           </div>
 
@@ -395,10 +395,10 @@ const Auth = () => {
                       className="pl-10 pr-10"
                       disabled={isLoading}
                     />
-                    <button
+                    <button aria-label={showNewPassword ? 'Hide password' : 'Show password'}
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="tap-area absolute right-2 p-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -419,10 +419,10 @@ const Auth = () => {
                       className="pl-10 pr-10"
                       disabled={isLoading}
                     />
-                    <button
+                    <button aria-label={showConfirmNewPassword ? 'Hide password' : 'Show password'}
                       type="button"
                       onClick={() => setShowConfirmNewPassword(!showConfirmNewPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                      className="tap-area absolute right-2 p-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                     >
                       {showConfirmNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -447,7 +447,7 @@ const Auth = () => {
         {/* Back to Welcome */}
         <Link 
           to="/welcome" 
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-6"
+          className="tap-area inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-primary transition-colors mb-6"
         >
           <ArrowLeft className="w-4 h-4" />
           Back to Welcome
@@ -484,6 +484,7 @@ const Auth = () => {
             </CardContent>
           ) : (
           <Tabs value={tab} onValueChange={setTab} className="w-full">
+            <h1 className="sr-only">{tab === 'signup' ? 'Create your account' : 'Sign in to Tharwa Net'}</h1>
             <CardHeader className="pb-4">
               <TabsList className="grid w-full grid-cols-2">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -546,10 +547,10 @@ const Auth = () => {
                         className="pl-10 pr-10"
                         disabled={isLoading}
                       />
-                      <button
+                      <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        className="tap-area absolute right-2 p-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -571,7 +572,7 @@ const Auth = () => {
                     <button
                       type="button"
                       onClick={() => setShowForgotPassword(true)}
-                      className="text-xs text-primary hover:underline"
+                      className="tap-area text-xs text-primary hover:underline"
                     >
                       Forgot password?
                     </button>
@@ -674,10 +675,10 @@ const Auth = () => {
                         className="pl-10 pr-10"
                         disabled={isLoading}
                       />
-                      <button
+                      <button aria-label={showPassword ? 'Hide password' : 'Show password'}
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        className="tap-area absolute right-2 p-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       >
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -698,10 +699,10 @@ const Auth = () => {
                         className="pl-10 pr-10"
                         disabled={isLoading}
                       />
-                      <button
+                      <button aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                        className="tap-area absolute right-2 p-1 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
                       >
                         {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>

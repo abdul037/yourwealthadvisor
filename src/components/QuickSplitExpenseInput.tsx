@@ -216,7 +216,7 @@ export function QuickSplitExpenseInput({
           
           <div className="flex gap-2">
             {isSupported && (
-              <Button
+              <Button aria-label={isListening ? 'Stop listening' : 'Speak instead'}
                 type="button"
                 variant={isListening ? "destructive" : "outline"}
                 size="icon"
@@ -238,7 +238,7 @@ export function QuickSplitExpenseInput({
               )}
             />
             
-            <Button 
+            <Button aria-label="Send" 
               type="submit" 
               size="icon"
               disabled={!input.trim() || isLoading}

@@ -136,7 +136,7 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
                       value={formData.partnerId || partners[0].id}
                       onValueChange={(v) => setFormData({...formData, partnerId: v})}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Whose income?">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -153,7 +153,7 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
                     value={formData.type} 
                     onValueChange={(v) => setFormData({...formData, type: v as IncomeSource['type']})}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Type">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -195,7 +195,7 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
                     value={formData.currency} 
                     onValueChange={(v) => setFormData({...formData, currency: v})}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Currency">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -212,7 +212,7 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
                   value={formData.frequency} 
                   onValueChange={(v) => setFormData({...formData, frequency: v})}
                 >
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Frequency">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -232,7 +232,7 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
         </Dialog>
       </div>
       
-      <div className="space-y-3 max-h-[400px] overflow-y-auto">
+      <div className="space-y-3 sm:max-h-[400px] sm:overflow-y-auto">
         {recentIncome.length === 0 ? (
           <EmptyState
             icon={Wallet}
@@ -250,21 +250,21 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
             return (
               <div 
                 key={income.id}
-                className="flex items-center justify-between p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
+                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 p-3 rounded-lg bg-muted/50 hover:bg-muted transition-colors"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex min-w-0 flex-1 basis-48 items-center gap-3">
                   <div 
-                    className="w-10 h-10 rounded-lg flex items-center justify-center"
+                    className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center"
                     style={{ backgroundColor: `${typeInfo?.color}20` }}
                   >
                     <Icon className="w-5 h-5" style={{ color: typeInfo?.color }} />
                   </div>
                   <div>
                     <p className="font-medium text-sm">{income.description}</p>
-                    <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                       {income.earner && (
                         <>
-                          <span className="px-1.5 py-0.5 rounded bg-primary/20 text-primary">{income.earner}</span>
+                          <span className="px-1.5 py-0.5 rounded bg-primary/10 text-primary">{income.earner}</span>
                           <span>•</span>
                         </>
                       )}
@@ -274,8 +274,8 @@ export function IncomeList({ incomeSources, partners, onAddIncome, onDeleteIncom
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-3">
-                  <span className="font-mono font-medium text-wealth-positive">
+                <div className="ml-auto flex items-center gap-1">
+                  <span className="text-sm font-mono font-medium text-wealth-positive sm:text-base">
                     +{formatAmount(income.amount, income.currency)}
                   </span>
                   <ConfirmDeleteButton

@@ -75,7 +75,7 @@ export function RecurringTransactionCard({
       {/* Header */}
       <div className="flex items-start justify-between mb-3">
         <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+          <div className={`w-10 h-10 shrink-0 rounded-lg flex items-center justify-center ${
             transaction.type === 'income' 
               ? 'bg-wealth-positive/10' 
               : 'bg-wealth-negative/10'
@@ -143,7 +143,7 @@ export function RecurringTransactionCard({
       {/* Actions */}
       <div className="flex items-center justify-between pt-3 border-t border-border">
         <div className="flex items-center gap-2">
-          <Switch 
+          <Switch aria-label="Active" 
             checked={transaction.is_active}
             onCheckedChange={(checked) => onUpdate(transaction.id, { is_active: checked })}
           />
@@ -167,7 +167,7 @@ export function RecurringTransactionCard({
           
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive">
+              <Button aria-label={`Delete ${transaction.description || transaction.category}`} variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive">
                 <Trash2 className="w-4 h-4" />
               </Button>
             </AlertDialogTrigger>

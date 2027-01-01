@@ -4,6 +4,7 @@ import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { format, subMonths } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { isInMonth, sumInAED } from '@/lib/finance';
+import { StatValue } from '@/components/StatValue';
 
 interface MonthlyOverviewProps {
   expenses: Expense[];
@@ -33,16 +34,16 @@ export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
       <div className="absolute -top-20 -right-20 w-60 h-60 bg-destructive/10 rounded-full blur-3xl" />
       
       <div className="relative">
-        <div className="flex items-center justify-between mb-6">
-          <div>
+        <div className="mb-6">
+          <div className="stat-box">
             <p className="wealth-label mb-1">{format(new Date(), 'MMMM yyyy')} Spending</p>
-            <div className="flex items-center gap-3">
-              <h2 className="text-4xl md:text-5xl font-bold font-mono tracking-tight text-destructive">
+            <div className="flex flex-wrap items-center gap-3">
+              <StatValue as="h2" className="font-bold font-mono tracking-tight text-destructive [--stat-max:3rem]">
                 {formatAmount(thisMonthTotal)}
-              </h2>
+              </StatValue>
               {lastMonthTotal > 0 && (
-                <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs font-semibold ${
-                  isIncrease ? 'bg-destructive/20 text-destructive' : 'bg-wealth-positive/20 text-wealth-positive'
+                <div className={`flex items-center gap-1 whitespace-nowrap px-2 py-1 rounded-full text-xs font-semibold ${
+                  isIncrease ? 'bg-destructive/10 text-destructive' : 'bg-wealth-positive/10 text-wealth-positive'
                 }`}>
                   {isIncrease ? <ArrowUpRight className="w-3 h-3" /> : <ArrowDownRight className="w-3 h-3" />}
                   {Math.abs(changePercent).toFixed(1)}% vs last month
@@ -52,22 +53,22 @@ export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
           </div>
         </div>
         
-        <div className={`grid gap-3 sm:gap-4 ${totalBudget > 0 ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2'}`}>
-          <div className="p-4 rounded-lg bg-muted/30">
+        <div className="stat-grid">
+          <div className="stat-box p-3 sm:p-4 rounded-lg bg-muted/30">
             <div className="flex items-center gap-2 mb-2">
               <Wallet className="w-4 h-4 text-muted-foreground" />
               <p className="wealth-label">Daily Avg</p>
             </div>
-            <p className="text-xl font-bold font-mono">{formatAmount(dailyAverage)}</p>
+            <StatValue className="font-bold font-mono [--stat-max:1.25rem]">{formatAmount(dailyAverage)}</StatValue>
           </div>
           
-          <div className="p-4 rounded-lg bg-muted/30">
+          <div className="stat-box p-3 sm:p-4 rounded-lg bg-muted/30">
             <div className="flex items-center gap-2 mb-2">
               <Target className="w-4 h-4 text-muted-foreground" />
               <p className="wealth-label">Total Budget</p>
             </div>
             {totalBudget > 0 ? (
-              <p className="text-xl font-bold font-mono">{formatAmount(totalBudget)}</p>
+              <StatValue className="font-bold font-mono [--stat-max:1.25rem]">{formatAmount(totalBudget)}</StatValue>
             ) : (
               <>
                 <p className="text-sm font-medium">No budget yet</p>
@@ -77,13 +78,13 @@ export function MonthlyOverview({ expenses, budgets }: MonthlyOverviewProps) {
           </div>
           
           {totalBudget > 0 && (
-            <div className="p-4 rounded-lg bg-muted/30">
+            <div className="stat-box p-3 sm:p-4 rounded-lg bg-muted/30">
               <div className="flex items-center gap-2 mb-2">
                 <p className="wealth-label">{budgetRemaining < 0 ? 'Over budget' : 'Budget left'}</p>
               </div>
-              <p className={`text-xl font-bold font-mono ${budgetRemaining < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
+              <StatValue className={`font-bold font-mono [--stat-max:1.25rem] ${budgetRemaining < 0 ? 'text-destructive' : 'text-wealth-positive'}`}>
                 {formatAmount(Math.abs(budgetRemaining))}
-              </p>
+              </StatValue>
               <p className="text-xs text-muted-foreground mt-1">
                 {budgetPercentUsed.toFixed(0)}% used
               </p>

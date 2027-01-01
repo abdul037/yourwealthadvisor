@@ -48,10 +48,11 @@ export function IncomeSourcesChart({ incomeSources, selectedSources, onToggleSou
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div className="h-[200px]">
+        <div className="h-[200px]" aria-hidden="true">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
               <Pie
+                rootTabIndex={-1}
                 data={data}
                 cx="50%"
                 cy="50%"
@@ -83,7 +84,8 @@ export function IncomeSourcesChart({ incomeSources, selectedSources, onToggleSou
             <button
               key={index}
               onClick={() => onToggleSource(item.name)}
-              className={`w-full flex items-center justify-between p-2 rounded-lg transition-colors ${
+              aria-pressed={item.selected}
+              className={`tap-height w-full flex items-center justify-between p-2 rounded-lg transition-colors ${
                 item.selected 
                   ? 'bg-primary/10 border border-primary/30' 
                   : 'bg-muted/50 border border-transparent hover:bg-muted'

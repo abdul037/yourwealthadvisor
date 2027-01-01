@@ -7,6 +7,7 @@ import { useFormattedCurrency } from '@/components/FormattedCurrency';
 import { Period, getSimulatedChange } from '@/lib/periodUtils';
 import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { useMemo } from 'react';
+import { StatValue } from '@/components/StatValue';
 
 interface QuickStatsProps {
   assets: Asset[];
@@ -81,20 +82,20 @@ export function QuickStats({ assets, linkedAccountsBalance = 0, period = '1W' }:
   ];
   
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
       {stats.map((stat, index) => (
         <div 
           key={stat.label}
-          className="wealth-card flex items-center justify-between"
+          className="wealth-card flex items-center justify-between gap-2"
           style={{ animationDelay: `${index * 100}ms` }}
         >
-          <div className="flex items-center gap-4">
-            <div className={`w-12 h-12 rounded-xl ${stat.bg} flex items-center justify-center`}>
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <div className={`w-10 h-10 shrink-0 rounded-xl ${stat.bg} flex items-center justify-center`}>
               <stat.icon className={`w-6 h-6 ${stat.color}`} />
             </div>
-            <div>
+            <div className="stat-box min-w-0 flex-1">
               <p className="text-xs text-muted-foreground">{stat.label}</p>
-              <p className="text-lg font-bold font-mono">{formatAmount(stat.value)}</p>
+              <StatValue className="font-bold font-mono">{formatAmount(stat.value)}</StatValue>
               <div className="flex items-center gap-2">
                 <p className="text-xs text-muted-foreground">{stat.percentage}% of total</p>
                 {DEMO_FLOWS && stat.value > 0 && (
@@ -105,11 +106,9 @@ export function QuickStats({ assets, linkedAccountsBalance = 0, period = '1W' }:
               </div>
             </div>
           </div>
-          <Link to="/investments" aria-label={`Open ${stat.label} in Investments`}>
-            <Button variant="ghost" size="icon" className="w-8 h-8">
+          <Button asChild variant="ghost" size="icon" className="w-8 h-8 shrink-0"><Link to="/investments" aria-label={`Open ${stat.label} in Investments`}>
               <ExternalLink className="w-4 h-4" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       ))}
     </div>

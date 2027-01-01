@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Progress } from '@/components/ui/progress';
@@ -136,7 +137,7 @@ export function VacationPlanner() {
       <CardHeader>
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
               <Plane className="w-5 h-5 text-primary" />
             </div>
             <div>
@@ -283,7 +284,7 @@ export function VacationPlanner() {
                     <span className="text-muted-foreground">Savings Progress</span>
                     <span className="font-medium">{progress.toFixed(0)}%</span>
                   </div>
-                  <Progress value={progress} className="h-2" />
+                  <Progress aria-label="Trip savings" value={progress} className="h-2" />
                   <p className="text-xs text-muted-foreground">
                     {formatAmount(vacation.targetBudget - vacation.savedAmount)} remaining • 
                     {vacation.monthlySavings > 0 && ` Saving ${formatAmount(vacation.monthlySavings)}/month`}
@@ -308,7 +309,7 @@ export function VacationPlanner() {
                           className="flex items-center justify-between p-2 bg-muted/20 rounded-lg group"
                         >
                           <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${categoryColors[expense.category]}`}>
+                            <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${categoryColors[expense.category]}`}>
                               <Icon className="w-4 h-4" />
                             </div>
                             <div>
@@ -318,14 +319,10 @@ export function VacationPlanner() {
                           </div>
                           <div className="flex items-center gap-2">
                             <span className="font-medium">{formatAmount(expense.estimatedCost)}</span>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
-                              onClick={() => handleDeleteExpense(vacation.id, expense.id)}
-                            >
-                              <Trash2 className="w-3 h-3 text-destructive" />
-                            </Button>
+                            <ConfirmDeleteButton
+                              itemName={`${expense.description}, ${formatAmount(expense.estimatedCost)}`}
+                              onConfirm={() => handleDeleteExpense(vacation.id, expense.id)}
+                            />
                           </div>
                         </div>
                       );
@@ -343,7 +340,7 @@ export function VacationPlanner() {
                 <div className="p-3 bg-muted/20 rounded-lg space-y-3">
                   <h5 className="text-sm font-medium">Add Expense</h5>
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    <select
+                    <select aria-label="Expense type"
                       className="px-3 py-2 bg-background border border-border rounded-md text-sm"
                       value={newExpense.category}
                       onChange={(e) => setNewExpense(prev => ({ 
@@ -373,6 +370,7 @@ export function VacationPlanner() {
                       />
                       <Button 
                         size="icon" 
+                        aria-label="Add expense"
                         onClick={() => handleAddExpense(vacation.id)}
                         disabled={isSaving || !newExpense.description || !newExpense.estimatedCost}
                       >
@@ -384,15 +382,11 @@ export function VacationPlanner() {
 
                 {/* Delete Trip Button */}
                 <div className="flex justify-end pt-2">
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="text-destructive hover:text-destructive"
-                    onClick={() => handleDeleteVacation(vacation.id)}
-                  >
-                    <Trash2 className="w-4 h-4 mr-1" />
-                    Delete Trip
-                  </Button>
+                  <ConfirmDeleteButton
+                    label="Delete Trip"
+                    itemName={`The trip to ${vacation.destination} and its expenses`}
+                    onConfirm={() => handleDeleteVacation(vacation.id)}
+                  />
                 </div>
               </TabsContent>
             );

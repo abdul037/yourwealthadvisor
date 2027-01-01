@@ -100,7 +100,7 @@ export function DashboardConnectedAccounts({
           </div>
         </div>
         <div className="text-center py-6">
-          <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
+          <div className="w-12 h-12 shrink-0 rounded-full bg-muted flex items-center justify-center mx-auto mb-3">
             <Link2 className="w-6 h-6 text-muted-foreground" />
           </div>
           <p className="text-sm text-muted-foreground mb-4">
@@ -135,11 +135,9 @@ export function DashboardConnectedAccounts({
             <RefreshCw className={`w-4 h-4 mr-1 ${refreshingId === 'all' ? 'animate-spin' : ''}`} />
             Sync
           </Button>
-          <Link to="/admin?tab=banking">
-            <Button variant="ghost" size="icon" className="w-8 h-8">
+          <Button asChild variant="ghost" size="icon" className="w-8 h-8"><Link to="/admin?tab=banking" aria-label="Open bank accounts">
               <ExternalLink className="w-4 h-4" />
-            </Button>
-          </Link>
+            </Link></Button>
         </div>
       </div>
 
@@ -182,11 +180,9 @@ export function DashboardConnectedAccounts({
         ))}
         
         {accounts.length > 6 && (
-          <Link to="/admin?tab=banking" className="block">
-            <Button variant="ghost" size="sm" className="w-full text-xs">
+          <Button asChild variant="ghost" size="sm" className="w-full text-xs"><Link to="/admin?tab=banking" className="block">
               View all {accounts.length} accounts
-            </Button>
-          </Link>
+            </Link></Button>
         )}
       </div>
 

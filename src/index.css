@@ -33,13 +33,13 @@ html, body {
     --secondary-foreground: 210 40% 98%;
 
     --muted: 217 33% 14%;
-    --muted-foreground: 215 20% 55%;
+    --muted-foreground: 215 20% 61%;
 
     --accent: 38 92% 50%;
     --accent-foreground: 222 47% 5%;
 
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive: 0 84% 66%;
+    --destructive-foreground: 222 47% 5%;
 
     --border: 217 33% 17%;
     --input: 217 33% 17%;
@@ -49,8 +49,8 @@ html, body {
 
     /* Custom wealth management colors */
     --wealth-positive: 142 71% 45%;
-    --wealth-negative: 0 84% 60%;
-    --wealth-neutral: 215 20% 55%;
+    --wealth-negative: 0 84% 66%;
+    --wealth-neutral: 215 20% 61%;
     
     /* Asset category colors */
     --asset-land: 38 92% 50%;
@@ -99,43 +99,44 @@ html, body {
     --popover: 0 0% 100%;
     --popover-foreground: 222 47% 11%;
 
-    --primary: 142 71% 40%;
+    --primary: 142 72% 27%;
     --primary-foreground: 0 0% 100%;
 
     --secondary: 220 14% 96%;
     --secondary-foreground: 222 47% 11%;
 
     --muted: 220 14% 96%;
-    --muted-foreground: 215 16% 47%;
+    --muted-foreground: 215 16% 40%;
 
     --accent: 38 92% 50%;
     --accent-foreground: 222 47% 11%;
 
-    --destructive: 0 84% 60%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
 
     --border: 220 13% 91%;
     --input: 220 13% 91%;
-    --ring: 142 71% 40%;
+    --ring: 142 72% 27%;
 
     /* Custom wealth management colors */
-    --wealth-positive: 142 71% 40%;
-    --wealth-negative: 0 84% 55%;
-    --wealth-neutral: 215 16% 47%;
+    --wealth-positive: 142 72% 27%;
+    --wealth-negative: 0 72% 45%;
+    --wealth-neutral: 215 16% 40%;
     
     /* Gradients for light mode */
+    --gradient-wealth: linear-gradient(135deg, hsl(142 72% 29%) 0%, hsl(173 80% 26%) 100%);
     --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(220 14% 98%) 55%, hsl(220 14% 96%) 100%);
     --shadow-glow: 0 0 40px -10px hsl(142 71% 45% / 0.2);
     --shadow-card: 0 16px 36px -24px hsl(220 13% 85% / 0.7), inset 0 1px 0 hsl(0 0% 100% / 0.6);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 142 71% 40%;
+    --sidebar-primary: 142 72% 27%;
     --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 220 14% 96%;
     --sidebar-accent-foreground: 222 47% 11%;
     --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 142 71% 40%;
+    --sidebar-ring: 142 72% 27%;
   }
 }
 
@@ -155,6 +156,63 @@ html, body {
 }
 
 @layer components {
+  /* Fingers need about 44px. .tap-area widens what a small button reacts to without
+     changing how it looks; .tap-height makes fields and main buttons that tall. */
+  @media (pointer: coarse) {
+    .tap-area {
+      position: relative;
+    }
+    .tap-area::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 40px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+    .tap-height {
+      min-height: 44px;
+    }
+  }
+
+  /* An amount in a tile, see StatValue.tsx: one line, sized to the tile and the length
+     of the number. --stat-max is its largest size. */
+  .stat-box {
+    container-type: inline-size;
+  }
+  .stat-value {
+    font-size: 1rem;
+    font-size: clamp(0.75rem, calc(100cqi / (var(--stat-length, 16) * 0.61)), var(--stat-max, 1.125rem));
+    line-height: 1.5;
+    white-space: nowrap;
+  }
+
+  /* As many tiles side by side as leave room for an amount, whatever the screen.
+     A tile left alone on the last row takes the full width. */
+  .stat-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .stat-grid > * {
+    flex: 1 1 var(--stat-min, 8.5rem);
+    min-width: 0;
+  }
+
+  /* Buttons that only appear under a mouse. Without a mouse they are always visible. */
+  @media (hover: hover) and (pointer: fine) {
+    .hover-reveal {
+      opacity: 0;
+      transition: opacity 150ms;
+    }
+    .group:hover .hover-reveal,
+    .hover-reveal:focus-within,
+    .hover-reveal:focus-visible {
+      opacity: 1;
+    }
+  }
+
   .wealth-card {
     @apply bg-card/80 rounded-2xl border border-border/70 p-6 backdrop-blur-sm;
     background: var(--gradient-card);
@@ -184,6 +242,31 @@ html, body {
 }
 
 @layer utilities {
+  /* These bright shades are picked for the dark theme and are too pale to read on white.
+     The light theme shows a darker shade of the same colour. */
+  .light :is(.text-amber-400, .text-amber-500, .text-amber-600, .text-yellow-400, .text-yellow-500, .text-accent) {
+    color: hsl(32 90% 28%);
+  }
+  .light :is(.text-orange-400, .text-orange-500) {
+    color: hsl(18 88% 34%);
+  }
+  .light :is(.text-green-400, .text-green-500, .text-green-600, .text-emerald-400, .text-emerald-500) {
+    color: hsl(142 72% 27%);
+  }
+  .light :is(.text-red-400, .text-red-500, .text-red-600) {
+    color: hsl(0 72% 45%);
+  }
+  .light :is(.text-blue-400, .text-blue-500, .text-chart-2) {
+    color: hsl(224 76% 45%);
+  }
+  .light :is(.text-purple-400, .text-purple-500) {
+    color: hsl(272 72% 45%);
+  }
+
+  .dark .text-chart-2 {
+    color: hsl(217 91% 74%);
+  }
+
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
   }

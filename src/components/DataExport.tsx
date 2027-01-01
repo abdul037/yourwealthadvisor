@@ -223,7 +223,7 @@ export function DataExport({ open: controlledOpen, onOpenChange, triggerButton =
         <div className="space-y-2">
           <Label>Export Format</Label>
           <Select value={format} onValueChange={(v) => setFormat(v as ExportFormat)}>
-            <SelectTrigger>
+            <SelectTrigger aria-label="Export Format">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -254,7 +254,7 @@ export function DataExport({ open: controlledOpen, onOpenChange, triggerButton =
                 onClick={() => toggleDataType(type.value)}
               >
                 <div className="flex items-center gap-3">
-                  <Checkbox 
+                  <Checkbox aria-label={type.label} 
                     checked={selectedData.includes(type.value)}
                     onCheckedChange={() => toggleDataType(type.value)}
                   />

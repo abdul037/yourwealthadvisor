@@ -50,7 +50,7 @@ export function FormattedCurrency({
     
     return (
       <span className={className}>
-        {showSymbol ? `${symbols[displayCurrency]} ` : ''}{formatCompact(converted)}
+        {showSymbol ? `${symbols[displayCurrency]}\u00a0` : ''}{formatCompact(converted)}
       </span>
     );
   }
@@ -77,10 +77,10 @@ export function useFormattedCurrency() {
     const [value, fromCurrency] = toDisplayable(amount, from);
     const converted = convert(value, fromCurrency);
     if (converted >= 1000000) {
-      return `${symbols[displayCurrency]} ${(converted / 1000000).toFixed(1)}M`;
+      return `${symbols[displayCurrency]}\u00a0${(converted / 1000000).toFixed(1)}M`;
     }
     if (converted >= 1000) {
-      return `${symbols[displayCurrency]} ${(converted / 1000).toFixed(1)}K`;
+      return `${symbols[displayCurrency]}\u00a0${(converted / 1000).toFixed(1)}K`;
     }
     return format(value, fromCurrency);
   };

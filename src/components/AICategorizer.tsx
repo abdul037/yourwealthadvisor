@@ -130,7 +130,7 @@ export function AICategorizer({ transactions, type, onCategorized }: AICategoriz
               <Loader2 className="w-5 h-5 animate-spin text-primary" />
               <span className="text-sm">Analyzing transactions with AI...</span>
             </div>
-            <Progress value={progress} />
+            <Progress aria-label="Sorting your spending" value={progress} />
           </div>
         )}
 
@@ -159,7 +159,7 @@ export function AICategorizer({ transactions, type, onCategorized }: AICategoriz
                   )}
                 </div>
                 <div className="flex items-center gap-2 ml-4">
-                  <Button
+                  <Button aria-label={`Accept ${result.suggestedCategory}`}
                     size="icon"
                     variant="ghost"
                     className="h-8 w-8 text-wealth-positive hover:bg-wealth-positive/20"
@@ -167,7 +167,7 @@ export function AICategorizer({ transactions, type, onCategorized }: AICategoriz
                   >
                     <Check className="w-4 h-4" />
                   </Button>
-                  <Button
+                  <Button aria-label="Reject this category"
                     size="icon"
                     variant="ghost"
                     className="h-8 w-8 text-wealth-negative hover:bg-wealth-negative/20"
