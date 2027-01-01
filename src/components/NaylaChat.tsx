@@ -187,9 +187,9 @@ export function NaylaButton({ open, onClick }: { open: boolean; onClick: () => v
         aria-label="Ask Nayla"
         aria-haspopup="dialog"
         aria-expanded={open}
-        className="tap-area flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary/10 p-0.5 min-[375px]:pr-3 text-sm font-medium text-primary transition hover:bg-primary/20 active:scale-95"
+        className="tap-area flex items-center gap-2 rounded-full border border-border bg-card p-0.5 min-[375px]:pr-3 text-sm font-medium text-foreground shadow-sm transition hover:border-primary/50 hover:bg-primary/5 active:scale-95"
       >
-        <NaylaMascot size="xs" className="h-8 w-8" />
+        <NaylaMascot size="xs" />
         <span className="hidden whitespace-nowrap min-[375px]:inline"><span className="hidden lg:inline">Ask </span>Nayla</span>
       </button>
 
@@ -355,7 +355,7 @@ export function NaylaChat({ open: chatOpen, onOpenChange: setChatOpen }: NaylaCh
         <div className="flex-1 min-w-0">
           <p className="font-semibold leading-tight">Nayla</p>
           <p className="text-xs text-muted-foreground mt-0.5" aria-live="polite">
-            {thinking ? 'Thinking…' : 'Ask me about your money'}
+            {thinking ? 'Thinking…' : 'Your AI money assistant'}
           </p>
         </div>
         <button

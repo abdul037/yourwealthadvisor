@@ -172,7 +172,7 @@ export default function Onboarding() {
       return `You're all set${displayName ? `, ${displayName}` : ''}! Taking you to your dashboard 🎉`;
     if (step === 0) {
       if (preferences.goals.length === 0)
-        return `Hi${displayName ? ` ${displayName}` : ''}! I'm Nayla 👋 What brings you here today? Select everything that applies.`;
+        return `Hi${displayName ? ` ${displayName}` : ''}! I'm Nayla, your AI assistant 👋 What brings you here today? Select everything that applies.`;
       if (preferences.goals.length === 1)
         return `Nice choice! Any other goals on your list? You can always change these later.`;
       if (preferences.goals.length < 4)

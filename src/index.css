@@ -340,36 +340,10 @@ body {
     to   { opacity: 1; transform: translateY(0)    scale(1); }
   }
 
-  .nayla-eye,
-  .nayla-talk,
-  .nayla-dot,
-  .nayla-spark {
-    transform-box: fill-box;
-    transform-origin: center;
-  }
-  .nayla-eye { animation: nayla-blink 5s ease-in-out infinite; }
-  .nayla-talk { transform-origin: top; animation: nayla-talk 0.5s ease-in-out 6 alternate; }
   .nayla-dot { animation: nayla-dot 1.2s ease-in-out infinite; }
   .nayla-spark { animation: nayla-spark 1.2s ease-in-out 4; }
-  .nayla-wave {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: nayla-wave 0.45s ease-in-out 6 alternate;
-  }
-  .nayla-nod {
-    transform-box: fill-box;
-    transform-origin: 50% 100%;
-    animation: nayla-nod 0.9s ease-in-out 4 alternate;
-  }
+  .nayla-pulse { animation: nayla-pulse 1.4s ease-out 3 both; }
 
-  @keyframes nayla-blink {
-    0%, 94%, 100% { transform: scaleY(1); }
-    97%           { transform: scaleY(0.08); }
-  }
-  @keyframes nayla-talk {
-    from { transform: scaleY(1); }
-    to   { transform: scaleY(0.45); }
-  }
   @keyframes nayla-dot {
     0%, 60%, 100% { transform: translateY(0); opacity: 0.55; }
     30%           { transform: translateY(-2px); opacity: 1; }
@@ -378,23 +352,19 @@ body {
     0%, 100% { transform: scale(1); }
     50%      { transform: scale(0.35); opacity: 0.4; }
   }
-  @keyframes nayla-wave {
-    from { transform: rotate(-7deg); }
-    to   { transform: rotate(9deg); }
-  }
-  @keyframes nayla-nod {
-    from { transform: rotate(-1.2deg); }
-    to   { transform: rotate(1.2deg); }
+  @keyframes nayla-pulse {
+    from { transform: scale(1); opacity: 0.8; }
+    to   { transform: scale(1.22); opacity: 0; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nayla-eye,
-    .nayla-talk,
     .nayla-dot,
     .nayla-spark,
-    .nayla-wave,
-    .nayla-nod {
+    .nayla-pulse {
       animation: none;
+    }
+    .nayla-pulse {
+      display: none;
     }
   }
 }
