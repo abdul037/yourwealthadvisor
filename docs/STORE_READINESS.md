@@ -9,7 +9,7 @@ needs an account, a credential or a decision. Update this file as items close.
 |---|---|---|
 | Sign-in return path | Google sign-in opens the system browser in the native app and returns through `com.tharwanet.app://auth-callback/...`. Email confirmation and password-reset links use the same route. Handled in `src/components/NativeAppBridge.tsx`, helpers in `src/lib/native.ts`. | Link parser tested against sample return URLs. **Not yet run on a device.** |
 | Android back button | Goes back in history; exits at the root. | **Not yet run on a device.** |
-| Account deletion | Settings → Data → Delete account. Edge function `delete-account` + SQL function `delete_user_account`. | SQL tested on a local Postgres with all migrations applied and two seeded users. |
+| Account deletion | Settings → Account → Delete account. Edge function `delete-account` + SQL function `delete_user_account`. | SQL tested on a local Postgres with all migrations applied and two seeded users. |
 | Legal pages | `/privacy` and `/terms`, linked from sign-up, the landing page and Settings. | Rendered at phone width. Content is a **draft** (see below). |
 | Phone navigation | Bottom bar "More" menu now mirrors the desktop sidebar (`src/lib/navigation.ts` is the single source). "Install App" is hidden inside the native app. | Rendered at phone width. |
 | Phone layout | Membership no longer renders two headers; floating buttons no longer overlap; bottom bar respects the iOS home indicator. | Rendered at phone width. |
@@ -81,7 +81,7 @@ What the switch covers, and what the app shows when it is off:
 | Made-up change percentages (net worth, asset classes, portfolio rows) | Not shown. |
 | Made-up 12-month net worth history on Trends | Chart shows the projection from today's real figure; "Monthly change" shows "—". |
 
-Left on in every build, on purpose: "Load demo data" (Settings → Data). It adds sample
+Left on in every build, on purpose: "Load demo data" (Settings → Account). It adds sample
 entries to the user's own account at their request and says so.
 
 The mock checkout is also switched off on the server. The `mock-checkout` function
@@ -187,5 +187,5 @@ npx cap open ios        # or: npx cap open android
 ```
 
 Check, in order: Google sign-in returns to the app; a password-reset email opens the
-reset form in the app; Android back button; Settings → Data → Delete account on a
+reset form in the app; Android back button; Settings → Account → Delete account on a
 throwaway account.

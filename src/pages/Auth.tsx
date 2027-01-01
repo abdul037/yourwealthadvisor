@@ -14,9 +14,9 @@ import { TharwaLogo } from '@/components/TharwaLogo';
 import { z } from 'zod';
 import { Browser } from '@capacitor/browser';
 import { getAuthRedirectUrl, isNativeApp } from '@/lib/native';
+import { passwordSchema } from '@/lib/password';
 
 const emailSchema = z.string().email('Please enter a valid email address');
-const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
 
 const GoogleIcon = () => (
   <svg className="w-5 h-5" viewBox="0 0 24 24">

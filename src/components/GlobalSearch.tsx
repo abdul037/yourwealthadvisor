@@ -19,6 +19,7 @@ import {
   Target,
   Sparkles,
   Settings,
+  KeyRound,
   Search,
   FileDown,
 } from 'lucide-react';
@@ -39,6 +40,7 @@ const navigationItems = [
   { name: 'Savings Goals', path: '/savings', icon: Target, keywords: ['goals', 'targets', 'milestones'] },
   { name: 'AI Tools', path: '/ai-tools', icon: Sparkles, keywords: ['ai', 'insights', 'categorizer'] },
   { name: 'Settings', path: '/admin', icon: Settings, keywords: ['admin', 'preferences', 'configuration'] },
+  { name: 'Change password', path: '/admin?tab=account', icon: KeyRound, keywords: ['security', 'account', 'sign in'] },
 ].filter(item => !isHiddenSection(item.path));
 
 interface GlobalSearchProps {

@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Upload, Download, RefreshCw, Palette, Building2, Users, Droplets, FileSpreadsheet, Database, UserX, FileText } from 'lucide-react';
+import { Plus, Trash2, Upload, Download, RefreshCw, Palette, Building2, Users, Droplets, FileSpreadsheet, Database, UserX, FileText, KeyRound, UserCog } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -16,6 +16,7 @@ import { ComprehensiveBulkUpload } from '@/components/ComprehensiveBulkUpload';
 import { PageHeader } from '@/components/PageHeader';
 import { DemoDataSeeder } from '@/components/DemoDataSeeder';
 import { ClearDemoData } from '@/components/ClearDemoData';
+import { ChangePassword } from '@/components/ChangePassword';
 import { DeleteAccount } from '@/components/DeleteAccount';
 import { DEMO_FLOWS } from '@/lib/buildFlags';
 const AVAILABLE_ICONS = [
@@ -181,35 +182,34 @@ const AdminPortal = () => {
           title="Settings"
           description={DEMO_FLOWS
             ? 'Manage categories, bank connections, and customize your experience'
-            : 'Manage partners, categories and your data'}
+            : 'Manage partners, categories and your account'}
           breadcrumb={[{ label: 'Settings', path: '/admin' }]}
         />
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4 sm:space-y-6">
-          <TabsList className="w-full overflow-x-auto flex flex-nowrap">
-            <TabsTrigger value="partners" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Users className="w-3 h-3 sm:w-4 sm:h-4" />
+          <TabsList className="w-full overflow-x-auto flex flex-nowrap justify-start sm:justify-center">
+            <TabsTrigger value="partners" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
+              <Users className="hidden sm:block w-4 h-4" />
               <span className="hidden sm:inline">Partners</span>
               <span className="sm:hidden">Partners</span>
             </TabsTrigger>
-            <TabsTrigger value="liquidity" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Droplets className="w-3 h-3 sm:w-4 sm:h-4" />
+            <TabsTrigger value="liquidity" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
+              <Droplets className="hidden sm:block w-4 h-4" />
               <span className="hidden sm:inline">Liquidity</span>
               <span className="sm:hidden">Liquid</span>
             </TabsTrigger>
             {DEMO_FLOWS && (
-              <TabsTrigger value="banking" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-                <Building2 className="w-3 h-3 sm:w-4 sm:h-4" />
+              <TabsTrigger value="banking" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
+                <Building2 className="hidden sm:block w-4 h-4" />
                 <span className="hidden sm:inline">Banking</span>
                 <span className="sm:hidden">Bank</span>
               </TabsTrigger>
             )}
-            <TabsTrigger value="categories" className="text-xs sm:text-sm flex-shrink-0">Categories</TabsTrigger>
-            <TabsTrigger value="import" className="text-xs sm:text-sm flex-shrink-0">Import</TabsTrigger>
-            <TabsTrigger value="data" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Database className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Data</span>
-              <span className="sm:hidden">Data</span>
+            <TabsTrigger value="categories" className="px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">Categories</TabsTrigger>
+            <TabsTrigger value="import" className="px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">Import</TabsTrigger>
+            <TabsTrigger value="data" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
+              <UserCog className="hidden sm:block w-4 h-4" />
+              Account
             </TabsTrigger>
           </TabsList>
           
@@ -397,6 +397,22 @@ const AdminPortal = () => {
           
           <TabsContent value="data" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              {/* Password */}
+              <div className="wealth-card">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
+                    <KeyRound className="w-5 h-5 text-primary" />
+                  </div>
+                  <div>
+                    <h3 className="font-semibold">Password</h3>
+                    <p className="text-sm text-muted-foreground">
+                      How you sign in to Tharwa Net
+                    </p>
+                  </div>
+                </div>
+                <ChangePassword />
+              </div>
+
               {/* Load Demo Data */}
               <div className="wealth-card">
                 <div className="flex items-center gap-3 mb-4">
