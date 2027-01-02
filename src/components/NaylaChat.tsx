@@ -376,7 +376,7 @@ export function NaylaChat({ open: chatOpen, onOpenChange: setChatOpen }: NaylaCh
           >
             <div
               className={cn(
-                'rounded-2xl px-3 py-2 text-sm leading-relaxed max-w-[85%]',
+                'rounded-2xl px-3 py-2 text-base sm:text-sm leading-relaxed sm:leading-relaxed max-w-[85%]',
                 msg.from === 'user'
                   ? 'bg-primary text-primary-foreground rounded-br-none'
                   : 'bg-muted rounded-bl-none',

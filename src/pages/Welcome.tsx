@@ -96,7 +96,7 @@ export default function Welcome() {
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.1]">
               Your Personal{' '}
-              <span className="gradient-text">Wealth Manager</span>
+              <span className="inline-block gradient-text">Wealth Manager</span>
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">

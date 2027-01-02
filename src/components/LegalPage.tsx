@@ -54,7 +54,7 @@ export function LegalPage({ title, intro, sections }: LegalPageProps) {
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight">{title}</h1>
         <p className="mt-2 text-sm text-muted-foreground">Last updated: {LEGAL.lastUpdated}</p>
 
-        <div className="mt-6 space-y-3 text-sm leading-relaxed text-muted-foreground">{intro}</div>
+        <div className="mt-6 space-y-3 text-base sm:text-sm leading-relaxed sm:leading-relaxed text-muted-foreground">{intro}</div>
 
         <div className="mt-8 space-y-8">
           {sections.map((section, index) => (
@@ -62,7 +62,7 @@ export function LegalPage({ title, intro, sections }: LegalPageProps) {
               <h2 className="text-base sm:text-lg font-semibold text-foreground">
                 {index + 1}. {section.heading}
               </h2>
-              <div className="mt-2 space-y-3 text-sm leading-relaxed text-muted-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_strong]:text-foreground [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4">
+              <div className="mt-2 space-y-3 text-base sm:text-sm leading-relaxed sm:leading-relaxed text-muted-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_strong]:text-foreground [&_a]:text-primary [&_a]:underline [&_a]:underline-offset-4">
                 {section.body}
               </div>
             </section>
@@ -72,7 +72,7 @@ export function LegalPage({ title, intro, sections }: LegalPageProps) {
         <footer className="mt-12 pt-6 border-t border-border flex flex-wrap gap-x-6 gap-y-2 text-xs text-muted-foreground">
           <Link to="/privacy" className="tap-area hover:text-foreground">Privacy Policy</Link>
           <Link to="/terms" className="tap-area hover:text-foreground">Terms of Service</Link>
-          <span>© 2026 {LEGAL.appName}</span>
+          <span>© {new Date().getFullYear()} {LEGAL.appName}</span>
         </footer>
       </main>
     </div>

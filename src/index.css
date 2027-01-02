@@ -25,6 +25,40 @@ body {
 @tailwind components;
 @tailwind utilities;
 
+/* Text sizes behind text-sm … text-4xl (see tailwind.config.ts). Phones get a smaller
+   set; text-xs and the fixed 11px labels stay the same everywhere. */
+:root {
+  --fs-sm: 0.875rem; --lh-sm: 1.25rem;
+  --fs-base: 1rem; --lh-base: 1.5rem;
+  --fs-lg: 1.125rem; --lh-lg: 1.75rem;
+  --fs-xl: 1.25rem; --lh-xl: 1.75rem;
+  --fs-2xl: 1.5rem; --lh-2xl: 2rem;
+  --fs-3xl: 1.875rem; --lh-3xl: 2.25rem;
+  --fs-4xl: 2.25rem; --lh-4xl: 2.5rem;
+  /* Amounts in tiles (.stat-value): share of their full size, and the largest allowed. */
+  --stat-scale: 1;
+  --stat-cap: 3rem;
+}
+@media (max-width: 639.98px) {
+  :root {
+    --fs-sm: 0.8125rem; --lh-sm: 1.1875rem;
+    --fs-base: 0.875rem; --lh-base: 1.3125rem;
+    --fs-lg: 1rem; --lh-lg: 1.5rem;
+    --fs-xl: 1.125rem; --lh-xl: 1.5rem;
+    --fs-2xl: 1.25rem; --lh-2xl: 1.75rem;
+    --fs-3xl: 1.5rem; --lh-3xl: 2rem;
+    --fs-4xl: 1.875rem; --lh-4xl: 2.25rem;
+    --stat-scale: 0.84;
+    --stat-cap: 1.625rem;
+  }
+  /* iPhones zoom the whole page when a field's text is smaller than 16px. */
+  @supports (-webkit-touch-callout: none) {
+    :root :is(input, textarea, select) {
+      font-size: 16px;
+    }
+  }
+}
+
 @layer base {
   :root {
     --background: 222 47% 5%;
@@ -156,6 +190,7 @@ body {
   }
 
   body {
+    font-size: var(--fs-base);
     @apply bg-background text-foreground font-sans antialiased;
     font-family: 'Inter', system-ui, sans-serif;
   }
@@ -209,7 +244,11 @@ body {
   }
   .stat-value {
     font-size: 1rem;
-    font-size: clamp(0.75rem, calc(100cqi / (var(--stat-length, 16) * 0.61)), var(--stat-max, 1.125rem));
+    font-size: clamp(
+      0.75rem,
+      calc(100cqi / (var(--stat-length, 16) * 0.61)),
+      min(var(--stat-max, 1.125rem) * var(--stat-scale), var(--stat-cap))
+    );
     line-height: 1.5;
     white-space: nowrap;
   }
