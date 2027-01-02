@@ -28,15 +28,21 @@ const Privacy = () => {
           </li>
           <li>
             <strong>Financial information you add.</strong> Income, expenses, budgets, debts, savings
-            goals, assets, and any accounts and balances you enter.
+            goals, assets, any accounts and balances you enter, and the goals and income range you
+            choose when you set up the app.
           </li>
           <li>
-            <strong>Things you share with other people.</strong> Split-expense groups, posts, comments,
-            circles, challenges and friend connections.
+            <strong>Details of other people you add.</strong> The names and email addresses of people in
+            your split-expense groups and household. Please add them only if they agree.
           </li>
           <li>
-            <strong>Usage information.</strong> Basic in-app activity (for example, which features you
-            open) and clicks on partner links, so we can keep the app working and improve it.
+            <strong>Questions you ask the assistant.</strong> They are sent to our AI provider to get an
+            answer. We do not save the conversation in your account.
+          </li>
+          <li>
+            <strong>Technical and usage information.</strong> Your IP address and browser type when you
+            sign in or use the app, and basic in-app activity (for example, which goal you focus on), so
+            we can keep the app secure and improve it.
           </li>
         </ul>
       ),
@@ -45,8 +51,8 @@ const Privacy = () => {
       heading: 'What we do not collect',
       body: (
         <p>
-          {LEGAL.appName} does not ask for or store your online-banking passwords, and we do not sell
-          your personal data.
+          {LEGAL.appName} does not ask for or store your online-banking passwords. We do not sell your
+          personal data, and the app has no advertising or advertising trackers.
         </p>
       ),
     },
@@ -60,7 +66,11 @@ const Privacy = () => {
             or request insights, the text you enter and a summary of the relevant financial data are
             sent to an AI provider to produce the result.
           </li>
-          <li>To send emails you have asked for or that relate to your account, such as invitations, replies and digests.</li>
+          <li>
+            To turn speech into text, if you use voice entry. Your browser or device does this, and it may
+            send the recording to its maker, such as Google or Apple. We receive only the text.
+          </li>
+          <li>To send emails you have asked for or that relate to your account, such as invitations and password resets.</li>
           <li>To keep the service secure and to fix problems.</li>
         </ul>
       ),
@@ -72,12 +82,26 @@ const Privacy = () => {
           <p>We use the following service providers. They process data only to provide their service to us.</p>
           <ul>
             <li><strong>Supabase</strong>: database, sign-in and hosting of the app's back end.</li>
-            <li><strong>Google</strong>: Google sign-in.</li>
+            <li><strong>Google</strong>: Google sign-in, and the fonts the app loads, for which your browser sends Google your IP address.</li>
             <li><strong>Anthropic</strong>: the AI models behind the in-app assistant and the other AI features.</li>
             <li><strong>Resend</strong>: email delivery.</li>
+            <li><strong>Our web hosting provider</strong>: delivers the web version of the app to your browser.</li>
           </ul>
-          <p>These providers may process data outside your country of residence, including outside the UAE.</p>
+          <p>
+            Our database is hosted in Mumbai, India. These providers may also process data in other
+            countries outside the UAE, including the United States.
+          </p>
         </>
+      ),
+    },
+    {
+      heading: 'What is stored on your device',
+      body: (
+        <p>
+          The app keeps you signed in and remembers a few preferences, such as your display currency, in
+          your browser's storage and one cookie for the menu. We do not use cookies to follow you on other
+          websites.
+        </p>
       ),
     },
     {
@@ -88,8 +112,9 @@ const Privacy = () => {
           <p>
             When you delete your account, your profile and personal financial records are deleted. In
             split-expense groups that other people still use, your entries stay so their balances remain
-            correct, but your name and email are removed from them. Copies may remain in backups for up
-            to {backups}.
+            correct, but your name and email are removed from them. Details that other people typed in
+            about you, such as an invitation to your email address, stay in their accounts. Copies may
+            remain in backups for up to {backups}.
           </p>
         </>
       ),
@@ -100,9 +125,12 @@ const Privacy = () => {
         <>
           <ul>
             <li><strong>See and correct</strong> your information at any time in the app.</li>
-            <li><strong>Export</strong> your data using "Export Data" in the app's search menu.</li>
             <li>
-              <strong>Delete your account</strong> and its data in the app under Settings, then Data,
+              <strong>Export</strong> your transactions, income, budgets, debts, assets and savings goals
+              using "Export Data" in the app's search menu.
+            </li>
+            <li>
+              <strong>Delete your account</strong> and its data in the app under Settings, then Account,
               then Delete account.
             </li>
           </ul>
@@ -118,8 +146,8 @@ const Privacy = () => {
       heading: 'Security',
       body: (
         <p>
-          Data is encrypted in transit, and database rules restrict each account to its own records. No
-          system is perfectly secure, so please use a strong, unique password.
+          Data is encrypted in transit, and database rules restrict each account to its own records and
+          the groups it shares. No system is perfectly secure, so please use a strong, unique password.
         </p>
       ),
     },

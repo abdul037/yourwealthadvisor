@@ -49,10 +49,10 @@ const Terms = () => {
       ),
     },
     {
-      heading: 'Community and shared features',
+      heading: 'Sharing with other people',
       body: (
         <>
-          <p>When you post, comment, join circles or share expenses with others, you agree not to:</p>
+          <p>When you share expenses or anything else with other people in the app, you agree not to:</p>
           <ul>
             <li>post anything unlawful, abusive, misleading or that infringes someone else's rights;</li>
             <li>promote financial products or schemes, or present yourself as a licensed adviser;</li>
@@ -86,8 +86,8 @@ const Terms = () => {
       heading: 'Ending your account',
       body: (
         <p>
-          You can delete your account at any time in the app under Settings, then Data, then Delete
-          account. We may suspend or close an account that breaks these terms. Our{' '}
+          You can delete your account at any time in the app under Settings, then Account, then
+          Delete account. We may suspend or close an account that breaks these terms. Our{' '}
           <Link to="/privacy">Privacy Policy</Link> explains what happens to your data.
         </p>
       ),

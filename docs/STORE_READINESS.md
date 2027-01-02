@@ -43,6 +43,8 @@ To bring a section back:
 3. For Trends or AI Tools, make sure people can get it: either paid plans work, or the
    section's row in `app_modules` has `required_tier = 'free'`.
 4. Mention it on the welcome page (`src/pages/Welcome.tsx`) if it is worth advertising.
+5. Add what it collects to the Privacy Policy (`src/pages/Privacy.tsx`): posts, comments, circles
+   and friends for Social, clicks on partner links for Partners. Both were taken out while hidden.
 
 While hidden: the weekly Social email stays scheduled but sends nothing, because it only goes
 to members of circles with new posts. Admins cannot start reminders by hand (that button is

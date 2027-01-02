@@ -17,9 +17,9 @@ export const LEGAL = {
   contactEmail: '',
   /** Governing law / courts for the Terms, e.g. "the laws of the United Arab Emirates". */
   governingLaw: '',
-  /** How long deleted data can remain in backups, e.g. "30 days". */
-  backupRetention: '',
-  lastUpdated: '22 November 2026',
+  /** How long deleted data can remain in backups. Supabase's Pro plan keeps daily backups for 7 days. */
+  backupRetention: '7 days',
+  lastUpdated: '2 January 2027',
 };
 
 /** Shows the value, or a visible placeholder while the field is still empty. */
