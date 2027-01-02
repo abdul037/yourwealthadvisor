@@ -53,6 +53,22 @@ const scenarios = new Set(
     .split(',').map(v => v.trim()).filter(Boolean),
 );
 
+// More people than the one who is signed in, and the pages an admin can switch on and off.
+if (scenarios.has('people')) {
+  SEED.profiles.push(
+    { ...SEED.profiles[0], id: 'person-2', user_id: 'person-2', full_name: 'Omar Haddad' },
+    { ...SEED.profiles[0], id: 'person-3', user_id: 'person-3', full_name: null },
+  );
+  SEED.app_modules = ([
+    ['dashboard', 'Home', '/', 'Net worth and this month'],
+    ['expenses', 'Expenses', '/expenses', 'Money going out'],
+    ['split', 'Split Expenses', '/split', 'Share costs with friends'],
+    ['trends', 'Trends', '/trends', 'Charts over time'],
+  ] as const).map(([name, display_name, route, description], i) => ({
+    id: `module-${i}`, name, display_name, route, description, icon: null, is_live: true, required_tier: 'free',
+    display_order: i, category: 'core', created_at: now, updated_at: now,
+  }));
+}
 if (scenarios.has('onboarding')) {
   SEED.profiles[0].onboarding_completed = false;
 }
@@ -216,7 +232,7 @@ function makeBuilder(table: string) {
     const stamp = new Date().toISOString();
     if (op === 'insert') {
       const added = (Array.isArray(payload) ? payload : [payload]).map((p: any) => ({
-        id: `${table}-mock-${++mockIdCounter}`, created_at: stamp, updated_at: stamp, ...p,
+        id: `${table}-mock-${++mockIdCounter}`, created_at: stamp, updated_at: stamp, performed_at: stamp, ...p,
       }));
       rows.push(...added);
       return resultFor(added, single);

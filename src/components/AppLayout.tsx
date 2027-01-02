@@ -7,6 +7,7 @@ import { OnboardingTour } from '@/components/OnboardingTour';
 import { TourProvider } from '@/hooks/useOnboardingTour';
 import { QuickAddSheet } from '@/components/QuickAddSheet';
 import { NaylaChat } from '@/components/NaylaChat';
+import { ErrorScreen } from '@/components/ErrorScreen';
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -32,7 +33,7 @@ export function AppLayout({ children }: AppLayoutProps) {
               <NaylaChat open={naylaOpen} onOpenChange={setNaylaOpen} />
             </div>
             <main className="flex-1">
-              {children}
+              <ErrorScreen>{children}</ErrorScreen>
             </main>
           </SidebarInset>
           <MobileBottomNav onQuickAdd={() => setQuickAddOpen(true)} />

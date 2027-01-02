@@ -20,6 +20,7 @@ import Trends from "./pages/Trends";
 import SavingsGoals from "./pages/SavingsGoals";
 import AITools from "./pages/AITools";
 import AdminPortal from "./pages/AdminPortal";
+import { ErrorScreen } from '@/components/ErrorScreen';
 import Auth from "./pages/Auth";
 import Welcome from "./pages/Welcome";
 import Install from "./pages/Install";
@@ -94,6 +95,7 @@ const App = () => (
           <BrowserRouter>
             <NativeAppBridge />
             <MoveOldVacationPlans />
+            <ErrorScreen>
             <Routes>
               {/* Public pages without layout */}
               <Route path="/welcome" element={<Welcome />} />
@@ -130,6 +132,7 @@ const App = () => (
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </ErrorScreen>
           </BrowserRouter>
         </TooltipProvider>
       </CurrencyProvider>
