@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { format, subDays, subMonths } from 'date-fns';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Label } from '@/components/ui/label';
 import { TharwaLogo } from '@/components/TharwaLogo';
@@ -15,6 +16,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import { SetupWizardBankConnection } from '@/components/SetupWizardBankConnection';
 import { BankAccount } from '@/lib/mockBankingData';
+import { DEMO_FLOWS } from '@/lib/buildFlags';
 
 // ─── Data ──────────────────────────────────────────────────────────────────────
 const GOAL_OPTIONS = [
@@ -44,10 +46,13 @@ const INCOME_RANGES = [
 
 
 // ─── Steps rail ────────────────────────────────────────────────────────────────
+// The account-connection step is a simulated flow, so it only exists in demo builds.
 const STEPS = [
   { label: 'Your Goals',       sub: 'Preferences & income range' },
-  { label: 'Connect Accounts', sub: 'Banks, investments & more'  },
+  ...(DEMO_FLOWS ? [{ label: 'Connect Accounts', sub: 'Banks, investments & more' }] : []),
 ];
+// Uses the flag directly (not STEPS.length) so the build can drop the step's code.
+const HAS_CONNECT_STEP = DEMO_FLOWS;
 
 // ─── Demo seeder ───────────────────────────────────────────────────────────────
 async function runDemoSeed(userId: string) {
@@ -98,7 +103,7 @@ async function runDemoSeed(userId: string) {
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 export default function Onboarding() {
-  const { user, displayName, completeOnboarding } = useUserProfile();
+  const { user, profile, displayName, completeOnboarding } = useUserProfile();
 
   const [step, setStep] = useState(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -122,9 +127,13 @@ export default function Onboarding() {
 
   const handleStep1Next = async () => {
     if (user) {
-      await supabase.from('profiles').update({ preferences: preferences as any }).eq('id', user.id);
+      await supabase.from('profiles').update({ preferences: { ...(profile?.preferences as object | null), ...preferences } }).eq('id', user.id);
     }
-    setStep(1);
+    if (HAS_CONNECT_STEP) {
+      setStep(1);
+    } else {
+      await handleComplete(false);
+    }
   };
 
   const handleAccountsConnected = (accounts: BankAccount[]) =>
@@ -163,7 +172,7 @@ export default function Onboarding() {
       return `You're all set${displayName ? `, ${displayName}` : ''}! Taking you to your dashboard 🎉`;
     if (step === 0) {
       if (preferences.goals.length === 0)
-        return `Hi${displayName ? ` ${displayName}` : ''}! I'm Nayla 👋 What brings you here today? Select everything that applies.`;
+        return `Hi${displayName ? ` ${displayName}` : ''}! I'm Nayla, your AI assistant 👋 What brings you here today? Select everything that applies.`;
       if (preferences.goals.length === 1)
         return `Nice choice! Any other goals on your list? You can always change these later.`;
       if (preferences.goals.length < 4)
@@ -221,7 +230,8 @@ export default function Onboarding() {
 
         if (error) throw error;
 
-        const reply = typeof data?.reply === 'string' ? data.reply.trim() : '';
+        // Past the daily limit the reply only says so: show the built-in tip instead.
+        const reply = typeof data?.reply === 'string' && !data.limited ? data.reply.trim() : '';
         const isSetupError = /ANTHROPIC_API_KEY|not fully set up|invalid.*api key/i.test(reply);
 
         if (!cancelled) {
@@ -259,6 +269,7 @@ export default function Onboarding() {
           <TharwaLogo size="md" />
 
           {/* Steps rail */}
+          {HAS_CONNECT_STEP && (
           <nav className="space-y-1">
             {STEPS.map((s, i) => {
               const isDone   = i < step;
@@ -281,21 +292,14 @@ export default function Onboarding() {
               );
             })}
           </nav>
+          )}
         </div>
 
         {/* Mascot with speech bubble */}
         <div className="space-y-4">
           {/* Demo data toggle */}
           <label className="flex items-center gap-2.5 p-3 rounded-lg border border-border/50 bg-background/50 cursor-pointer hover:bg-muted/30 transition-colors">
-            <div
-              onClick={() => setUseDemo(v => !v)}
-              className={cn(
-                'w-9 h-5 rounded-full transition-colors flex-shrink-0',
-                useDemo ? 'bg-primary' : 'bg-muted',
-              )}
-            >
-              <div className={cn('w-4 h-4 rounded-full bg-white shadow-sm mt-0.5 transition-transform', useDemo ? 'translate-x-4' : 'translate-x-0.5')} />
-            </div>
+            <Switch aria-label="Use sample data" checked={useDemo} onCheckedChange={setUseDemo} />
             <span className="text-xs text-muted-foreground leading-tight">
               Load demo data on start
             </span>
@@ -314,7 +318,7 @@ export default function Onboarding() {
             </div>
             <div className="pt-2 flex flex-col items-center gap-1">
               <NaylaMascot state={mascotState} size="lg" />
-              <span className="text-[10px] font-medium text-muted-foreground tracking-wide uppercase">Nayla</span>
+              <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Nayla</span>
             </div>
           </div>
 
@@ -330,16 +334,20 @@ export default function Onboarding() {
         {/* Mobile header */}
         <header className="lg:hidden flex items-center justify-between px-5 pt-5 pb-3">
           <TharwaLogo size="sm" />
-          <span className="text-xs text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
+          {HAS_CONNECT_STEP && (
+            <span className="text-xs text-muted-foreground">Step {step + 1} of {STEPS.length}</span>
+          )}
         </header>
 
         {/* Mobile progress bar */}
-        <div className="lg:hidden h-1 bg-muted mx-5 rounded-full overflow-hidden mb-3">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500"
-            style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
-          />
-        </div>
+        {HAS_CONNECT_STEP && (
+          <div className="lg:hidden h-1 bg-muted mx-5 rounded-full overflow-hidden mb-3">
+            <div
+              className="h-full bg-primary rounded-full transition-all duration-500"
+              style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+            />
+          </div>
+        )}
 
         {/* Mobile Nayla guide strip */}
         <div className="lg:hidden mx-5 mb-4 flex items-end gap-3 rounded-2xl border border-border/40 bg-muted/20 px-4 py-3">
@@ -407,7 +415,7 @@ export default function Onboarding() {
                     value={preferences.preferred_currency}
                     onValueChange={v => setPreferences(p => ({ ...p, preferred_currency: v }))}
                   >
-                    <SelectTrigger>
+                    <SelectTrigger aria-label="Primary currency">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -442,22 +450,22 @@ export default function Onboarding() {
                             <span className="text-xs font-semibold flex-1">{range.label}</span>
                             {selected && <CheckCircle2 className="w-3.5 h-3.5 text-primary flex-shrink-0" />}
                           </div>
-                          <span className="text-[11px] text-muted-foreground leading-tight">{range.sub}</span>
+                          <span className="text-xs text-muted-foreground leading-tight">{range.sub}</span>
                         </button>
                       );
                     })}
                   </div>
                 </div>
 
-                <Button onClick={handleStep1Next} className="w-full gap-2" size="lg">
-                  Continue
+                <Button onClick={handleStep1Next} className="w-full gap-2" size="lg" disabled={isSubmitting}>
+                  {isSubmitting ? 'Setting up...' : HAS_CONNECT_STEP ? 'Continue' : 'Go to Dashboard'}
                   <ArrowRight className="w-4 h-4" />
                 </Button>
               </div>
             )}
 
             {/* ── Step 2: Connect Accounts ─────────────────────────────── */}
-            {step === 1 && (
+            {DEMO_FLOWS && step === 1 && (
               <div className="space-y-6">
                 <div>
                   <h1 className="text-2xl font-bold tracking-tight">Connect your accounts</h1>

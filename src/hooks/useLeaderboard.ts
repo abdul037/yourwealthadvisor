@@ -6,6 +6,7 @@ import { useIncomes } from './useIncomes';
 import { useExpenses } from '@/hooks/useTransactions';
 import { toast } from '@/hooks/use-toast';
 import { Tables } from '@/integrations/supabase/types';
+import { convertToAED } from '@/lib/currencyUtils';
 
 export type LeaderboardEntry = Tables<'leaderboard_entries'>;
 export type LeaderboardCategory = 'overall' | 'stocks' | 'crypto' | 'real_estate' | 'savings_rate';
@@ -89,15 +90,15 @@ export function useLeaderboard(filters: LeaderboardFilters = { category: 'overal
       case 'stocks':
         return assets
           .filter(a => a.category?.toLowerCase().includes('stock') || a.category?.toLowerCase().includes('equity'))
-          .reduce((sum, a) => sum + (a.amount || 0), 0);
+          .reduce((sum, a) => sum + convertToAED(a.amount || 0, a.currency), 0);
       case 'crypto':
         return assets
           .filter(a => a.category?.toLowerCase().includes('crypto'))
-          .reduce((sum, a) => sum + (a.amount || 0), 0);
+          .reduce((sum, a) => sum + convertToAED(a.amount || 0, a.currency), 0);
       case 'real_estate':
         return assets
           .filter(a => a.category?.toLowerCase().includes('property') || a.category?.toLowerCase().includes('real estate'))
-          .reduce((sum, a) => sum + (a.amount || 0), 0);
+          .reduce((sum, a) => sum + convertToAED(a.amount || 0, a.currency), 0);
       case 'savings_rate':
         const currentMonth = new Date().getMonth();
         const currentYear = new Date().getFullYear();
@@ -106,12 +107,12 @@ export function useLeaderboard(filters: LeaderboardFilters = { category: 'overal
             const date = new Date(t.transaction_date);
             return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
           })
-          .reduce((sum, t) => sum + t.amount, 0);
+          .reduce((sum, t) => sum + convertToAED(t.amount, t.currency), 0);
         const savings = (totalMonthlyIncome || 0) - monthlyExpenses;
         return totalMonthlyIncome ? Math.round((savings / totalMonthlyIncome) * 100) : 0;
       case 'overall':
       default:
-        return assets.reduce((sum, a) => sum + (a.amount || 0), 0);
+        return assets.reduce((sum, a) => sum + convertToAED(a.amount || 0, a.currency), 0);
     }
   };
 

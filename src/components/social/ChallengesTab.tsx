@@ -73,7 +73,7 @@ export function ChallengesTab() {
       <Card className="border-purple-500/20 bg-gradient-to-r from-purple-500/10 to-transparent">
         <CardContent className="flex items-center justify-between p-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-purple-500/20 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-lg bg-purple-500/20 flex items-center justify-center">
               <Sparkles className="w-5 h-5 text-purple-400" />
             </div>
             <div>
@@ -215,14 +215,14 @@ function ChallengeCard({
             <span>Challenge timeline</span>
             <span>{format(new Date(challenge.end_date), 'MMM d')}</span>
           </div>
-          <Progress value={timeProgress} className="h-1.5" />
+          <Progress aria-label="Time passed" value={timeProgress} className="h-1.5" />
         </div>
 
         <div className="flex gap-2">
           <Button className="flex-1" onClick={onJoin}>
             Join & start
           </Button>
-          <Button variant="outline" size="icon" onClick={onViewLeaderboard}>
+          <Button aria-label="View leaderboard" variant="outline" size="icon" onClick={onViewLeaderboard}>
             <BarChart3 className="h-4 w-4" />
           </Button>
         </div>
@@ -285,7 +285,7 @@ function MyChallengeCard({
               {challenge.myProgress || 0} / {challenge.target_value || '∞'}
             </span>
           </div>
-          <Progress value={progressPercent} className="h-2" />
+          <Progress aria-label="Your progress" value={progressPercent} className="h-2" />
         </div>
 
         <div className="flex items-center justify-between">

@@ -4,10 +4,11 @@ import { PageHeader } from '@/components/PageHeader';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AccessOverview } from '@/components/access/AccessOverview';
 import { TierCard } from '@/components/subscription/TierCard';
 import { CurrentPlanCard } from '@/components/subscription/CurrentPlanCard';
 import { MockCheckoutModal } from '@/components/subscription/MockCheckoutModal';
-import { useSubscription, SubscriptionTier } from '@/hooks/useSubscription';
+import { useSubscription, SubscriptionTier, PAID_PLANS_AVAILABLE } from '@/hooks/useSubscription';
 
 export default function Membership() {
   const {
@@ -38,7 +39,7 @@ export default function Membership() {
   if (isLoading) {
     return (
       <AppLayout>
-        <div className="container max-w-6xl py-6 space-y-8">
+        <div className="container mx-auto max-w-full space-y-4 px-4 pb-6 pt-4 sm:space-y-6 sm:px-6 sm:py-8">
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-40 w-full" />
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -53,10 +54,10 @@ export default function Membership() {
 
   return (
     <AppLayout>
-      <div className="container max-w-6xl py-6 space-y-8">
+      <div className="container mx-auto max-w-full space-y-4 px-4 pb-6 pt-4 sm:space-y-6 sm:px-6 sm:py-8">
         <PageHeader
           title="Membership"
-          description="Choose the plan that's right for your wealth building journey"
+          description="Your plan and what it includes"
         />
 
         {/* Current Plan */}
@@ -65,7 +66,12 @@ export default function Membership() {
           tier={currentTier}
           onCancel={() => cancelSubscription(false)}
           isCancelling={isCancelling}
+          upgradesAvailable={PAID_PLANS_AVAILABLE}
         />
+        <AccessOverview />
+
+        {PAID_PLANS_AVAILABLE && (
+        <>
 
         {/* Billing Toggle */}
         <div className="flex items-center justify-center gap-4 py-4">
@@ -143,6 +149,8 @@ export default function Membership() {
           onConfirm={handleConfirmSubscription}
           isLoading={isSubscribing}
         />
+        </>
+        )}
       </div>
     </AppLayout>
   );

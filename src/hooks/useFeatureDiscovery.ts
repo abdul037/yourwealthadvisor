@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { isHiddenSection } from '@/lib/navigation';
 
 export interface FeatureTip {
   id: string;
@@ -10,7 +11,7 @@ export interface FeatureTip {
   icon: 'sparkles' | 'mic' | 'users' | 'bot' | 'repeat' | 'shield' | 'trending';
 }
 
-const FEATURE_TIPS: FeatureTip[] = [
+const ALL_FEATURE_TIPS: FeatureTip[] = [
   {
     id: 'voice_input',
     title: 'Did you know?',
@@ -60,6 +61,8 @@ const FEATURE_TIPS: FeatureTip[] = [
     icon: 'trending'
   }
 ];
+
+const FEATURE_TIPS = ALL_FEATURE_TIPS.filter(tip => !tip.actionPath || !isHiddenSection(tip.actionPath));
 
 const STORAGE_KEY = 'tharwa_seen_tips';
 const SESSION_KEY = 'tharwa_session_tip_shown';

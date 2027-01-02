@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { useNotifications } from '@/hooks/useNotifications';
+import { getCurrentUser } from '@/lib/session';
 
 interface ProcessingResult {
   success: boolean;
@@ -74,7 +75,7 @@ export function NotificationTestPanel() {
 
   const createTestNotification = async (type: 'bill_reminder' | 'budget_alert' | 'goal_milestone') => {
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) {
         toast({
           title: "Error",

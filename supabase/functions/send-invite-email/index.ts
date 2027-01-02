@@ -1,190 +1,121 @@
-import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders, getAdminClient, jsonResponse, readJson, requireUser } from '../_shared/guard.ts';
+import { emailIsSetUp, escapeHtml, sendEmail, siteUrl } from '../_shared/email.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+// Emails a split-group invite to someone the group's creator added by email.
+// The address comes from the member record, never from the request, so this cannot be
+// used to email strangers.
 
-interface InviteEmailRequest {
-  groupId: string;
-  recipientEmail: string;
-  recipientName?: string;
-}
+const buildInviteEmail = ({ senderName, recipientName, groupName, inviteUrl }: {
+  senderName: string;
+  recipientName: string;
+  groupName: string;
+  inviteUrl: string;
+}): string => `
+  <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+    <div style="text-align: center; margin-bottom: 30px;">
+      <h1 style="color: #1a1a1a; margin: 0;">Tharwa Net</h1>
+      <p style="color: #666; margin: 5px 0;">Split Expenses Made Easy</p>
+    </div>
 
-const handler = async (req: Request): Promise<Response> => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+    <div style="background: #f8f9fa; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
+      <h2 style="color: #1a1a1a; margin: 0 0 16px 0;">You're Invited!</h2>
+      <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 0;">
+        Hi${recipientName ? ` ${escapeHtml(recipientName)}` : ''},
+      </p>
+      <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 16px 0;">
+        <strong>${escapeHtml(senderName)}</strong> has invited you to join the expense group
+        "<strong>${escapeHtml(groupName)}</strong>" on Tharwa Net.
+      </p>
+      <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 16px 0 24px 0;">
+        Click the button below to join and start tracking shared expenses together.
+      </p>
+      <a href="${escapeHtml(inviteUrl)}"
+         style="display: inline-block; background: #0066ff; color: white; padding: 14px 28px; border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">
+        Join Group
+      </a>
+    </div>
+
+    <p style="color: #888; font-size: 14px; text-align: center;">
+      If the button doesn't work, copy and paste this link:<br>
+      <a href="${escapeHtml(inviteUrl)}" style="color: #0066ff;">${escapeHtml(inviteUrl)}</a>
+    </p>
+
+    <div style="border-top: 1px solid #eee; margin-top: 24px; padding-top: 16px; text-align: center;">
+      <p style="color: #888; font-size: 12px; margin: 0;">
+        © ${new Date().getFullYear()} Tharwa Net. All rights reserved.
+      </p>
+    </div>
+  </div>
+`;
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
   try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const lovableApiKey = Deno.env.get("LOVABLE_API_KEY");
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const body = await readJson<{ groupId?: unknown; memberId?: unknown }>(req, 2 * 1024);
+    if (body instanceof Response) return body;
+    const { groupId, memberId } = body;
+    if (typeof groupId !== 'string' || typeof memberId !== 'string') {
+      return jsonResponse({ error: 'Missing group or member.' }, 400);
+    }
 
-    // Verify auth
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
+    const admin = getAdminClient();
+    const { data: group } = await admin
+      .from('expense_groups')
+      .select('name, invite_code, user_id')
+      .eq('id', groupId)
+      .maybeSingle();
+    // Same answer for "no such group" and "not yours", so ids cannot be probed.
+    if (!group || group.user_id !== auth.user.id) {
+      return jsonResponse({ error: "Only the group's creator can send invites." }, 403);
+    }
+    if (!group.invite_code) return jsonResponse({ error: 'This group has no invite link.' }, 409);
+
+    const { data: member } = await admin
+      .from('expense_group_members')
+      .select('name, email')
+      .eq('id', memberId)
+      .eq('group_id', groupId)
+      .maybeSingle();
+    if (!member?.email) return jsonResponse({ error: 'This member has no email address.' }, 404);
+
+    if (!emailIsSetUp()) {
+      return jsonResponse({ error: "Email isn't set up yet. Please share the invite link instead." }, 503);
+    }
+
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('full_name')
+      .eq('id', auth.user.id)
+      .maybeSingle();
+    const senderName = profile?.full_name || auth.user.email?.split('@')[0] || 'Someone';
+
+    if (!(await takeFromAllowance(auth.user.id, 'invite_email'))) {
+      return jsonResponse({ error: "You've reached today's limit for invite emails. Please share the invite link instead." }, 429);
+    }
+    try {
+      await sendEmail({
+        to: member.email,
+        subject: `Join "${group.name}" on Tharwa Net`,
+        html: buildInviteEmail({
+          senderName,
+          recipientName: member.name,
+          groupName: group.name,
+          inviteUrl: `${siteUrl()}/split/join/${encodeURIComponent(group.invite_code)}`,
+        }),
       });
+    } catch (error) {
+      await returnToAllowance(auth.user.id, 'invite_email');
+      throw error;
     }
 
-    const token = authHeader.replace("Bearer ", "");
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: "Invalid token" }), {
-        status: 401,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    const { groupId, recipientEmail, recipientName }: InviteEmailRequest = await req.json();
-
-    if (!groupId || !recipientEmail) {
-      return new Response(JSON.stringify({ error: "Missing required fields" }), {
-        status: 400,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    // Fetch group details
-    const { data: group, error: groupError } = await supabase
-      .from("expense_groups")
-      .select("name, invite_code, currency")
-      .eq("id", groupId)
-      .single();
-
-    if (groupError || !group) {
-      console.error("Group fetch error:", groupError);
-      return new Response(JSON.stringify({ error: "Group not found" }), {
-        status: 404,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      });
-    }
-
-    // Get sender's profile
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name")
-      .eq("id", user.id)
-      .single();
-
-    const senderName = profile?.full_name || user.email?.split("@")[0] || "Someone";
-    const origin = req.headers.get("origin") || "https://tharwa.app";
-    const inviteUrl = `${origin}/split/join/${group.invite_code}`;
-
-    // If Lovable API key is available, use AI to send email
-    if (lovableApiKey) {
-      try {
-        const emailHtml = `
-          <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-            <div style="text-align: center; margin-bottom: 30px;">
-              <h1 style="color: #1a1a1a; margin: 0;">Tharwa Net</h1>
-              <p style="color: #666; margin: 5px 0;">Split Expenses Made Easy</p>
-            </div>
-            
-            <div style="background: #f8f9fa; border-radius: 12px; padding: 24px; margin-bottom: 24px;">
-              <h2 style="color: #1a1a1a; margin: 0 0 16px 0;">You're Invited!</h2>
-              <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 0;">
-                Hi${recipientName ? ` ${recipientName}` : ""},
-              </p>
-              <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 16px 0;">
-                <strong>${senderName}</strong> has invited you to join the expense group 
-                "<strong>${group.name}</strong>" on Tharwa Net.
-              </p>
-              <p style="color: #444; font-size: 16px; line-height: 1.6; margin: 16px 0 24px 0;">
-                Click the button below to join and start tracking shared expenses together.
-              </p>
-              <a href="${inviteUrl}" 
-                 style="display: inline-block; background: #0066ff; color: white; padding: 14px 28px; 
-                        border-radius: 8px; text-decoration: none; font-weight: 600; font-size: 16px;">
-                Join Group
-              </a>
-            </div>
-            
-            <p style="color: #888; font-size: 14px; text-align: center;">
-              If the button doesn't work, copy and paste this link:<br>
-              <a href="${inviteUrl}" style="color: #0066ff;">${inviteUrl}</a>
-            </p>
-            
-            <div style="border-top: 1px solid #eee; margin-top: 24px; padding-top: 16px; text-align: center;">
-              <p style="color: #888; font-size: 12px; margin: 0;">
-                © ${new Date().getFullYear()} Tharwa Net. All rights reserved.
-              </p>
-            </div>
-          </div>
-        `;
-
-        console.log(`Sending invite email to ${recipientEmail} for group ${group.name}`);
-        console.log(`Invite URL: ${inviteUrl}`);
-        console.log(`Email HTML generated successfully`);
-
-        // Return success - in production, integrate with Resend or similar
-        return new Response(
-          JSON.stringify({
-            success: true,
-            message: "Invite email prepared",
-            emailContent: {
-              to: recipientEmail,
-              subject: `Join "${group.name}" on Tharwa Net`,
-              html: emailHtml,
-              inviteUrl,
-            },
-          }),
-          {
-            status: 200,
-            headers: { "Content-Type": "application/json", ...corsHeaders },
-          }
-        );
-      } catch (aiError) {
-        console.error("AI email generation error:", aiError);
-      }
-    }
-
-    // Fallback: Return mailto format
-    const subject = `Join "${group.name}" on Tharwa Net`;
-    const body = `Hi${recipientName ? ` ${recipientName}` : ""},
-
-${senderName} has invited you to join the expense group "${group.name}" on Tharwa Net.
-
-Click the link below to join and start tracking shared expenses:
-${inviteUrl}
-
-Best regards,
-Tharwa Net Team`;
-
-    console.log(`Invite email prepared for ${recipientEmail} to join group ${group.name}`);
-
-    return new Response(
-      JSON.stringify({
-        success: true,
-        emailContent: {
-          to: recipientEmail,
-          subject,
-          body,
-          inviteUrl,
-        },
-      }),
-      {
-        status: 200,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
-  } catch (error: any) {
-    console.error("Error in send-invite-email function:", error);
-    return new Response(
-      JSON.stringify({ error: error.message }),
-      {
-        status: 500,
-        headers: { "Content-Type": "application/json", ...corsHeaders },
-      }
-    );
+    return jsonResponse({ success: true });
+  } catch (error) {
+    console.error('[send-invite-email]', error);
+    return jsonResponse({ error: "The invite couldn't be sent. Please try again." }, 502);
   }
-};
-
-serve(handler);
+});

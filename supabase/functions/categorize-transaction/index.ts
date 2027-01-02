@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { readJson, requireUser } from '../_shared/guard.ts';
+import { aiErrorResponse, askForJson } from '../_shared/ai.ts';
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -33,13 +34,23 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  try {
-    const { transactions, type = 'expense' } = await req.json() as { 
-      transactions: TransactionToCategorize[];
-      type?: 'income' | 'expense';
-    };
+  // Signed-in users only: this calls a paid AI API.
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
-    if (!transactions || !Array.isArray(transactions) || transactions.length === 0) {
+  try {
+    const body = await readJson<{ transactions?: unknown; type?: unknown }>(req, 32 * 1024);
+    if (body instanceof Response) return body;
+    const type: 'income' | 'expense' = body.type === 'income' ? 'income' : 'expense';
+    const transactions: TransactionToCategorize[] | null = Array.isArray(body.transactions)
+      ? (body.transactions as TransactionToCategorize[]).map(t => ({
+          description: String(t?.description ?? '').slice(0, 200),
+          amount: Number(t?.amount) || 0,
+        }))
+      : null;
+
+    // The app sends batches of 10; allow some headroom.
+    if (!transactions || transactions.length === 0 || transactions.length > 25) {
       return new Response(
         JSON.stringify({ error: "No transactions provided" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -59,64 +70,44 @@ For each transaction, provide:
 2. A confidence score (0.0 to 1.0)
 3. Brief reasoning (max 15 words)
 
-Transactions to categorize:
-${transactions.map((t, i) => `${i + 1}. "${t.description}" - Amount: ${t.amount}`).join('\n')}
+Transactions to categorize (index: description - amount):
+${transactions.map((t, i) => `${i}: "${t.description}" - Amount: ${t.amount}`).join('\n')}
 
-Respond ONLY with a JSON array in this exact format:
-[
-  {"index": 0, "category": "Food & Dining", "confidence": 0.95, "reasoning": "Restaurant name indicates dining expense"},
-  ...
-]`;
+Return one entry per transaction, using its index.`;
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${Deno.env.get("LOVABLE_API_KEY")}`,
+    const { categorizations } = await askForJson<{
+      categorizations: { index: number; category: string; confidence: number; reasoning: string }[];
+    }>({
+      userId: auth.user.id,
+      allowance: 'ai_entry',
+      system: "You are a precise financial categorization assistant.",
+      prompt,
+      schema: {
+        type: "object",
+        properties: {
+          categorizations: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                index: { type: "integer", description: "The transaction's index from the list" },
+                category: { type: "string", enum: categories },
+                confidence: { type: "number", description: "0.0 to 1.0" },
+                reasoning: { type: "string", description: "Brief reasoning, max 15 words" },
+              },
+              required: ["index", "category", "confidence", "reasoning"],
+              additionalProperties: false,
+            },
+          },
+        },
+        required: ["categorizations"],
+        additionalProperties: false,
       },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: "You are a precise financial categorization assistant. Always respond with valid JSON only." },
-          { role: "user", content: prompt }
-        ],
-        temperature: 0.2,
-      }),
     });
-
-    if (!response.ok) {
-      console.error("AI Gateway error:", response.status, await response.text());
-      throw new Error(`AI Gateway error: ${response.status}`);
-    }
-
-    const aiResult = await response.json();
-    const content = aiResult.choices?.[0]?.message?.content || "";
-    
-    console.log("AI Response:", content);
-
-    // Parse the AI response
-    let categorizations: any[];
-    try {
-      // Extract JSON from response (handle markdown code blocks)
-      const jsonMatch = content.match(/\[[\s\S]*\]/);
-      if (!jsonMatch) {
-        throw new Error("No JSON array found in response");
-      }
-      categorizations = JSON.parse(jsonMatch[0]);
-    } catch (parseError) {
-      console.error("Failed to parse AI response:", parseError);
-      // Return default categorization if parsing fails
-      categorizations = transactions.map((_, i) => ({
-        index: i,
-        category: "Other",
-        confidence: 0.5,
-        reasoning: "Unable to determine category automatically"
-      }));
-    }
 
     // Map results back to transactions
     const results: CategorizedResult[] = transactions.map((t, i) => {
-      const cat = categorizations.find((c: any) => c.index === i) || categorizations[i];
+      const cat = categorizations.find((c) => c.index === i) ?? categorizations[i];
       return {
         description: t.description,
         suggestedCategory: cat?.category || "Other",
@@ -132,12 +123,7 @@ Respond ONLY with a JSON array in this exact format:
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
 
-  } catch (error: unknown) {
-    console.error("Categorization error:", error);
-    const errorMessage = error instanceof Error ? error.message : "Failed to categorize transactions";
-    return new Response(
-      JSON.stringify({ error: errorMessage }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+  } catch (error) {
+    return aiErrorResponse(error);
   }
 });

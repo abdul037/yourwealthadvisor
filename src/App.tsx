@@ -1,15 +1,17 @@
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "next-themes";
 import { CurrencyProvider } from "@/components/CurrencyConverter";
 import { AppLayout } from "@/components/AppLayout";
 import { AdminRoute } from "@/components/AdminRoute";
 import { ModuleGate } from "@/components/ModuleGate";
+import { isHiddenSection } from "@/lib/navigation";
 import Index from "./pages/Index";
 import Income from "./pages/Income";
+import Accounts from "./pages/Accounts";
 import Investments from "./pages/Investments";
 import Expenses from "./pages/Expenses";
 import BudgetPlanner from "./pages/BudgetPlanner";
@@ -17,8 +19,8 @@ import DebtTracker from "./pages/DebtTracker";
 import Trends from "./pages/Trends";
 import SavingsGoals from "./pages/SavingsGoals";
 import AITools from "./pages/AITools";
-import MyAccess from "./pages/MyAccess";
 import AdminPortal from "./pages/AdminPortal";
+import { ErrorScreen } from '@/components/ErrorScreen';
 import Auth from "./pages/Auth";
 import Welcome from "./pages/Welcome";
 import Install from "./pages/Install";
@@ -32,7 +34,12 @@ import Social from "./pages/Social";
 import Partners from "./pages/Partners";
 import Membership from "./pages/Membership";
 import UserManagement from "./pages/UserManagement";
+import Privacy from "./pages/Privacy";
+import Terms from "./pages/Terms";
+import { NativeAppBridge } from "@/components/NativeAppBridge";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useMoveOldVacationPlans } from '@/hooks/useVacationPlans';
+import { clearPrivateDataOnSignOut, queryClient } from '@/lib/session';
 
 // Protected route wrapper — redirects unauthenticated users to welcome,
 // and funnels new users through /onboarding before reaching the app.
@@ -63,10 +70,20 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     return <Navigate to="/" replace />;
   }
 
+  // Old links and bookmarks to a section that is not in this release open Home.
+  if (isHiddenSection(location.pathname)) {
+    return <Navigate to="/" replace />;
+  }
+
   return <>{children}</>;
 }
 
-const queryClient = new QueryClient();
+clearPrivateDataOnSignOut();
+
+function MoveOldVacationPlans() {
+  useMoveOldVacationPlans();
+  return null;
+}
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
@@ -76,11 +93,16 @@ const App = () => (
           <Toaster />
           <Sonner />
           <BrowserRouter>
+            <NativeAppBridge />
+            <MoveOldVacationPlans />
+            <ErrorScreen>
             <Routes>
               {/* Public pages without layout */}
               <Route path="/welcome" element={<Welcome />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/install" element={<Install />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/terms" element={<Terms />} />
 
               {/* Onboarding — protected but no app layout */}
               <Route path="/onboarding" element={<ProtectedRoute><Onboarding /></ProtectedRoute>} />
@@ -88,6 +110,7 @@ const App = () => (
               {/* Protected app pages with layout */}
               <Route path="/" element={<ProtectedRoute><AppLayout><Index /></AppLayout></ProtectedRoute>} />
               <Route path="/income" element={<ProtectedRoute><AppLayout><Income /></AppLayout></ProtectedRoute>} />
+              <Route path="/accounts" element={<ProtectedRoute><AppLayout><Accounts /></AppLayout></ProtectedRoute>} />
               <Route path="/investments" element={<ProtectedRoute><AppLayout><Investments /></AppLayout></ProtectedRoute>} />
               <Route path="/expenses" element={<ProtectedRoute><AppLayout><Expenses /></AppLayout></ProtectedRoute>} />
               <Route path="/budget" element={<ProtectedRoute><AppLayout><BudgetPlanner /></AppLayout></ProtectedRoute>} />
@@ -101,14 +124,15 @@ const App = () => (
               <Route path="/split/join/:inviteCode" element={<JoinSplitGroup />} />
               <Route path="/split/:groupId" element={<ProtectedRoute><SplitGroupDetail /></ProtectedRoute>} />
               <Route path="/partners" element={<ProtectedRoute><Partners /></ProtectedRoute>} />
-              <Route path="/membership" element={<ProtectedRoute><AppLayout><Membership /></AppLayout></ProtectedRoute>} />
-              <Route path="/my-access" element={<ProtectedRoute><AppLayout><MyAccess /></AppLayout></ProtectedRoute>} />
+              <Route path="/membership" element={<ProtectedRoute><Membership /></ProtectedRoute>} />
+              <Route path="/my-access" element={<Navigate to="/membership" replace />} />
               <Route path="/users" element={<ProtectedRoute><AdminRoute><AppLayout><UserManagement /></AppLayout></AdminRoute></ProtectedRoute>} />
               <Route path="/s/:code" element={<ShortInvite />} />
               
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
+            </ErrorScreen>
           </BrowserRouter>
         </TooltipProvider>
       </CurrencyProvider>

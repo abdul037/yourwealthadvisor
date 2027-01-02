@@ -1,8 +1,58 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { aiErrorResponse, askForJson } from '../_shared/ai.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+
+const RECOMMENDATIONS_SCHEMA = {
+  type: 'object',
+  properties: {
+    summary: {
+      type: 'string',
+      description: "A brief 1-2 sentence summary of the user's spending patterns",
+    },
+    challenges: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Challenge name (catchy and motivating)' },
+          description: { type: 'string', description: 'Brief description of the challenge' },
+          type: {
+            type: 'string',
+            enum: ['savings', 'no_spend', 'budget', 'reduce', 'streak'],
+            description: 'Type of challenge',
+          },
+          target_value: { type: 'number', description: 'Target amount or percentage' },
+          duration_days: { type: 'integer', description: 'Challenge duration in days' },
+          difficulty: {
+            type: 'string',
+            enum: ['easy', 'medium', 'hard'],
+            description: 'Difficulty level',
+          },
+          category: {
+            type: ['string', 'null'],
+            description: 'Spending category this challenge targets, or null if none',
+          },
+          reasoning: { type: 'string', description: 'Why this challenge is recommended for this user' },
+          potential_savings: {
+            type: ['number', 'null'],
+            description: 'Estimated savings from completing this challenge, or null if unknown',
+          },
+        },
+        required: [
+          'name', 'description', 'type', 'target_value', 'duration_days',
+          'difficulty', 'category', 'reasoning', 'potential_savings',
+        ],
+        additionalProperties: false,
+      },
+    },
+  },
+  required: ['summary', 'challenges'],
+  additionalProperties: false,
 };
 
 Deno.serve(async (req) => {
@@ -13,11 +63,6 @@ Deno.serve(async (req) => {
   try {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
-    
-    if (!lovableApiKey) {
-      throw new Error('LOVABLE_API_KEY is not configured');
-    }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
 
@@ -135,98 +180,16 @@ Challenge types available:
 
     const userPrompt = `Based on this user's financial data, recommend personalized challenges:
 
-${JSON.stringify(financialContext, null, 2)}
+${JSON.stringify(financialContext, null, 2)}`;
 
-Return recommendations using the suggest_challenges function.`;
-
-    // Call Lovable AI Gateway with tool calling
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt },
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'suggest_challenges',
-              description: 'Return personalized challenge recommendations based on spending analysis',
-              parameters: {
-                type: 'object',
-                properties: {
-                  summary: {
-                    type: 'string',
-                    description: 'A brief 1-2 sentence summary of the user\'s spending patterns',
-                  },
-                  challenges: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        name: { type: 'string', description: 'Challenge name (catchy and motivating)' },
-                        description: { type: 'string', description: 'Brief description of the challenge' },
-                        type: { 
-                          type: 'string', 
-                          enum: ['savings', 'no_spend', 'budget', 'reduce', 'streak'],
-                          description: 'Type of challenge' 
-                        },
-                        target_value: { type: 'number', description: 'Target amount or percentage' },
-                        duration_days: { type: 'number', description: 'Challenge duration in days' },
-                        difficulty: { 
-                          type: 'string', 
-                          enum: ['easy', 'medium', 'hard'],
-                          description: 'Difficulty level' 
-                        },
-                        category: { type: 'string', description: 'Spending category this challenge targets (if applicable)' },
-                        reasoning: { type: 'string', description: 'Why this challenge is recommended for this user' },
-                        potential_savings: { type: 'number', description: 'Estimated savings from completing this challenge' },
-                      },
-                      required: ['name', 'description', 'type', 'target_value', 'duration_days', 'difficulty', 'reasoning'],
-                    },
-                  },
-                },
-                required: ['summary', 'challenges'],
-              },
-            },
-          },
-        ],
-        tool_choice: { type: 'function', function: { name: 'suggest_challenges' } },
-      }),
+    const recommendations = await askForJson({
+      userId: user.id,
+      allowance: 'ai_insights',
+      system: systemPrompt,
+      prompt: userPrompt,
+      schema: RECOMMENDATIONS_SCHEMA,
+      effort: 'medium',
     });
-
-    if (!aiResponse.ok) {
-      if (aiResponse.status === 429) {
-        return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      if (aiResponse.status === 402) {
-        return new Response(
-          JSON.stringify({ error: 'AI credits exhausted. Please add funds.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      const errorText = await aiResponse.text();
-      console.error('AI Gateway error:', aiResponse.status, errorText);
-      throw new Error('Failed to get AI recommendations');
-    }
-
-    const aiData = await aiResponse.json();
-    const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
-    
-    if (!toolCall?.function?.arguments) {
-      throw new Error('Invalid AI response format');
-    }
-
-    const recommendations = JSON.parse(toolCall.function.arguments);
 
     return new Response(
       JSON.stringify({
@@ -241,11 +204,6 @@ Return recommendations using the suggest_challenges function.`;
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (error) {
-    console.error('Error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    return new Response(
-      JSON.stringify({ error: message }),
-      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-    );
+    return aiErrorResponse(error);
   }
 });

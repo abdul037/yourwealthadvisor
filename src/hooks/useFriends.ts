@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
+import { getCurrentUser } from '@/lib/session';
 
 export interface UserConnection {
   id: string;
@@ -33,7 +34,7 @@ export function useFriends() {
   const { data: connections = [], isLoading } = useQuery({
     queryKey: ['user-connections'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return [];
 
       const { data, error } = await supabase
@@ -50,7 +51,7 @@ export function useFriends() {
   const { data: friendsWithProfiles = [] } = useQuery({
     queryKey: ['friends-with-profiles', connections],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user || connections.length === 0) return [];
 
       const friendIds = connections.map(conn => 
@@ -80,7 +81,7 @@ export function useFriends() {
   // Send friend request
   const sendRequest = useMutation({
     mutationFn: async (addresseeEmail: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       // Find user by email in profiles (we need to search differently)

@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { getCurrentUser } from '@/lib/session';
 
 export type SocialEventName =
   | 'social_view'
@@ -27,7 +28,7 @@ export function trackSocialEvent(name: SocialEventName, meta?: SocialEvent['meta
   const event: SocialEvent = { name, meta };
 
   void (async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentUser();
     if (!user) return;
     const { error } = await (supabase
       .from('social_events' as any)

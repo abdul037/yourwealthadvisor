@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useAssets } from '@/hooks/useAssets';
+import { useNetWorth } from '@/hooks/useNetWorth';
 import { useIncomes, IncomeSource as DBIncomeSource } from '@/hooks/useIncomes';
 import { useExpenses, Transaction } from '@/hooks/useTransactions';
 import { useMilestones, Milestone as DBMilestone } from '@/hooks/useMilestones';
@@ -11,8 +11,10 @@ import { PageHeader } from '@/components/PageHeader';
 import { DashboardSkeleton } from '@/components/DashboardSkeleton';
 import { Leaderboard } from '@/components/Leaderboard';
 import { ModuleGate } from '@/components/ModuleGate';
-import { generateNetWorthHistory, calculateProjection, Milestone } from '@/lib/categoryData';
+import { generateNetWorthHistory, calculateProjection, Milestone, NetWorthSnapshot } from '@/lib/categoryData';
+import { DEMO_FLOWS } from '@/lib/buildFlags';
 import { IncomeSource } from '@/lib/incomeData';
+import { isInMonth, localToday, sumInAED } from '@/lib/finance';
 
 // Adapter to convert DB income to component format
 const adaptIncome = (dbIncome: DBIncomeSource): IncomeSource => ({
@@ -23,7 +25,7 @@ const adaptIncome = (dbIncome: DBIncomeSource): IncomeSource => ({
   amount: dbIncome.amount,
   currency: (dbIncome.currency || 'AED') as IncomeSource['currency'],
   frequency: (dbIncome.frequency || 'monthly') as IncomeSource['frequency'],
-  date: dbIncome.created_at?.split('T')[0] || new Date().toISOString().split('T')[0],
+  date: dbIncome.created_at || new Date().toISOString(),
 });
 
 // Adapter to convert DB milestone to component format
@@ -38,32 +40,31 @@ const adaptMilestone = (dbMilestone: DBMilestone): Milestone => ({
 });
 
 const Trends = () => {
-  const { totalNetWorth, isLoading: assetsLoading } = useAssets();
+  const { netWorth: currentNetWorth, owned, debts, isLoading: netWorthLoading } = useNetWorth();
   const { incomes, totalMonthlyIncome, isLoading: incomesLoading } = useIncomes();
   const { transactions, isLoading: expensesLoading } = useExpenses();
   const { milestones: dbMilestones, isLoading: milestonesLoading, addMilestone, deleteMilestone, toggleAchieved } = useMilestones();
   
-  const isLoading = assetsLoading || incomesLoading || expensesLoading || milestonesLoading;
+  const isLoading = netWorthLoading || incomesLoading || expensesLoading || milestonesLoading;
   
   // Convert DB data to component format
   const incomeSources: IncomeSource[] = incomes.map(adaptIncome);
   const milestones: Milestone[] = dbMilestones.map(adaptMilestone);
   
-  // Use real net worth or fallback
-  const currentNetWorth = totalNetWorth || 0;
-  
-  // Generate historical data (simulated for now - would need historical snapshots table)
-  const history = generateNetWorthHistory(currentNetWorth);
+  // Past net worth is not recorded yet (it needs a snapshots table). Demo builds draw
+  // a made-up past year; real builds show only today's figure, which is real.
+  const history: NetWorthSnapshot[] = DEMO_FLOWS
+    ? generateNetWorthHistory(currentNetWorth)
+    : [{
+        date: localToday(),
+        totalAssets: owned,
+        totalLiabilities: debts,
+        netWorth: currentNetWorth,
+      }];
+  const hasHistory = history.length > 1;
   
   // Calculate monthly expenses from transactions
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const currentMonthExpenses = transactions
-    .filter(t => {
-      const date = new Date(t.transaction_date);
-      return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
-    })
-    .reduce((sum, t) => sum + t.amount, 0);
+  const currentMonthExpenses = sumInAED(transactions.filter(t => isInMonth(t.transaction_date)));
   
   const monthlySavings = (totalMonthlyIncome || 0) - currentMonthExpenses;
   
@@ -99,9 +100,12 @@ const Trends = () => {
   
   // Calculate stats
   const previousMonthNetWorth = history[history.length - 2]?.netWorth || currentNetWorth;
-  const monthlyChange = previousMonthNetWorth > 0 
-    ? ((currentNetWorth - previousMonthNetWorth) / previousMonthNetWorth) * 100 
-    : 0;
+  // null = not known yet (no history to compare with)
+  const monthlyChange = !hasHistory
+    ? null
+    : previousMonthNetWorth > 0 
+      ? ((currentNetWorth - previousMonthNetWorth) / previousMonthNetWorth) * 100 
+      : 0;
   const yearAgoNetWorth = history[0]?.netWorth || currentNetWorth;
   const yearlyChange = yearAgoNetWorth > 0 
     ? ((currentNetWorth - yearAgoNetWorth) / yearAgoNetWorth) * 100 
@@ -111,11 +115,10 @@ const Trends = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
+        <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
           <PageHeader 
-            title="Financial Trends"
+            title="Trends"
             description="Visualize your wealth growth and track milestones"
-            breadcrumb={[{ label: 'Trends', path: '/trends' }]}
           />
           <DashboardSkeleton variant="full" />
         </main>
@@ -126,12 +129,11 @@ const Trends = () => {
   return (
     <ModuleGate module="trends">
       <div className="min-h-screen bg-background">
-        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
+        <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
         {/* Page Header */}
         <PageHeader 
-          title="Financial Trends"
+          title="Trends"
           description="Visualize your wealth growth and track milestones"
-          breadcrumb={[{ label: 'Trends', path: '/trends' }]}
         />
         
         {/* Wealth Stats */}
@@ -174,13 +176,6 @@ const Trends = () => {
         <div className="mb-6 sm:mb-8">
           <Leaderboard />
         </div>
-        
-          {/* Footer */}
-          <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-border text-center">
-            <p className="text-xs text-muted-foreground">
-              Tharwa Net • Net Worth Trends & Projections
-            </p>
-          </footer>
         </main>
       </div>
     </ModuleGate>

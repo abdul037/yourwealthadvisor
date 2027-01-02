@@ -1,4 +1,6 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { escapeHtml } from '../_shared/email.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -34,12 +36,12 @@ const buildReplyEmail = ({
     </div>
     <div style="background: #f3f4f6; border-radius: 12px; padding: 24px;">
       <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 12px;">
-        Hi ${recipientName},
+        Hi ${escapeHtml(recipientName)},
       </p>
       <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 12px;">
-        <strong>${commenterName}</strong> replied: "${snippet}"
+        <strong>${escapeHtml(commenterName)}</strong> replied: "${escapeHtml(snippet)}"
       </p>
-      <a href="${actionUrl}"
+      <a href="${escapeHtml(actionUrl)}"
          style="display: inline-block; background: #2563eb; color: #ffffff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">
         View reply
       </a>
@@ -89,7 +91,7 @@ Deno.serve(async (req) => {
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     const resendApiKey = Deno.env.get('RESEND_API_KEY');
-    const emailFrom = Deno.env.get('EMAIL_FROM') || 'Tharwa Net <no-reply@tharwa.net>';
+    const emailFrom = Deno.env.get('EMAIL_FROM') || 'Tharwa Net <no-reply@tharwanet.com>';
 
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
@@ -171,7 +173,7 @@ Deno.serve(async (req) => {
       resolvedCircleSlug = circle?.slug || undefined;
     }
 
-    const actionUrl = resolvedCircleSlug ? `/social?circle=${resolvedCircleSlug}` : '/social';
+    const actionUrl = resolvedCircleSlug ? `/social?circle=${encodeURIComponent(resolvedCircleSlug)}` : '/social';
 
     const { error: insertError } = await supabase
       .from('notifications')
@@ -194,21 +196,27 @@ Deno.serve(async (req) => {
     if (resendApiKey) {
       const { data: recipientUser } = await supabase.auth.admin.getUserById(post.author_id);
       const recipientEmail = recipientUser?.user?.email;
-      if (recipientEmail) {
+      // Past the daily limit the author still gets the notification in the app, just no email.
+      if (recipientEmail && (await takeFromAllowance(user.id, 'reply_email'))) {
         const recipientName = recipientUser?.user?.user_metadata?.full_name || 'there';
         const html = buildReplyEmail({
           recipientName,
           commenterName,
           snippet,
-          actionUrl: `${Deno.env.get('PUBLIC_SITE_URL') || 'https://tharwa.app'}${actionUrl}`,
+          actionUrl: `${Deno.env.get('PUBLIC_SITE_URL') || 'https://tharwanet.com'}${actionUrl}`,
         });
-        await sendEmail({
-          apiKey: resendApiKey,
-          from: emailFrom,
-          to: recipientEmail,
-          subject: 'New reply on your post',
-          html,
-        });
+        try {
+          await sendEmail({
+            apiKey: resendApiKey,
+            from: emailFrom,
+            to: recipientEmail,
+            subject: 'New reply on your post',
+            html,
+          });
+        } catch (error) {
+          await returnToAllowance(user.id, 'reply_email');
+          throw error;
+        }
       }
     }
 

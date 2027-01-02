@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { format, subDays, subMonths } from 'date-fns';
+import { getCurrentUser } from '@/lib/session';
 
 interface SeedProgress {
   step: string;
@@ -104,7 +105,7 @@ export function DemoDataSeeder() {
     setIsComplete(false);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       // 1. Create a partner for income sources
@@ -247,14 +248,14 @@ export function DemoDataSeeder() {
       <DialogTrigger asChild>
         <Button variant="outline" className="gap-2 border-dashed">
           <Sparkles className="w-4 h-4" />
-          Load Demo Data
+          Load example data
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Database className="w-5 h-5 text-primary" />
-            Load Demo Data
+            Load example data
           </DialogTitle>
           <DialogDescription>
             Populate your account with sample income, expenses, budgets, assets, and savings goals to explore all features.
@@ -319,7 +320,7 @@ export function DemoDataSeeder() {
                   </span>
                   <span className="text-muted-foreground">{item.progress}%</span>
                 </div>
-                <Progress value={item.progress} className="h-1" />
+                <Progress aria-label="Loading" value={item.progress} className="h-1" />
               </div>
             ))}
           </div>
@@ -345,7 +346,7 @@ export function DemoDataSeeder() {
               </Button>
               <Button onClick={seedDemoData} className="gap-2">
                 <Sparkles className="w-4 h-4" />
-                Load Demo Data
+                Load example data
               </Button>
             </>
           )}

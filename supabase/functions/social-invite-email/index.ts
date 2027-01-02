@@ -1,45 +1,19 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+import { corsHeaders, getAdminClient, jsonResponse, readJson, requireUser } from '../_shared/guard.ts';
+import { emailIsSetUp, escapeHtml, sendEmail, siteUrl } from '../_shared/email.ts';
+import { returnToAllowance, takeFromAllowance } from '../_shared/limits.ts';
 
 interface SocialInviteRequest {
-  recipientEmail: string;
-  recipientName?: string;
-  inviteLink?: string;
-  circleSlug?: string;
+  recipientEmail?: unknown;
 }
-
-const buildInviteLink = ({
-  origin,
-  userId,
-  circleSlug,
-  inviteLink,
-}: {
-  origin: string;
-  userId: string;
-  circleSlug?: string;
-  inviteLink?: string;
-}) => {
-  if (inviteLink) return inviteLink;
-  const redirectTarget = circleSlug ? `/social?circle=${circleSlug}` : '/social';
-  const redirectParam = encodeURIComponent(redirectTarget);
-  const refParam = userId ? `&ref=${userId}` : '';
-  return `${origin}/auth?mode=signup&redirect=${redirectParam}${refParam}`;
-};
 
 const buildInviteEmail = ({
   senderName,
-  recipientName,
   inviteLink,
 }: {
   senderName: string;
-  recipientName?: string;
   inviteLink: string;
 }) => {
-  const greetingName = recipientName ? ` ${recipientName}` : '';
+  const link = escapeHtml(inviteLink);
   return `
     <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
       <div style="text-align: center; margin-bottom: 24px;">
@@ -49,142 +23,70 @@ const buildInviteEmail = ({
       <div style="background: #f3f4f6; border-radius: 12px; padding: 24px;">
         <h2 style="color: #111827; margin: 0 0 12px;">You're invited</h2>
         <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 16px;">
-          Hi${greetingName},
+          Hi,
         </p>
         <p style="color: #374151; font-size: 15px; line-height: 1.6; margin: 0 0 16px;">
-          <strong>${senderName}</strong> invited you to join Tharwa Net and connect on Tharwa Social.
+          <strong>${escapeHtml(senderName)}</strong> invited you to join Tharwa Net and connect on Tharwa Social.
         </p>
-        <a href="${inviteLink}"
+        <a href="${link}"
            style="display: inline-block; background: #2563eb; color: #ffffff; padding: 12px 20px; border-radius: 8px; text-decoration: none; font-weight: 600;">
           Accept invite
         </a>
       </div>
       <p style="color: #6b7280; font-size: 13px; margin: 16px 0 0; text-align: center;">
         If the button doesn't work, copy this link:<br />
-        <a href="${inviteLink}" style="color: #2563eb;">${inviteLink}</a>
+        <a href="${link}" style="color: #2563eb;">${link}</a>
       </p>
     </div>
   `;
 };
 
-const sendEmail = async ({
-  apiKey,
-  from,
-  to,
-  subject,
-  html,
-}: {
-  apiKey: string;
-  from: string;
-  to: string;
-  subject: string;
-  html: string;
-}) => {
-  const response = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      subject,
-      html,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Resend error: ${response.status} ${errorText}`);
-  }
-};
-
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
+  if (req.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+
+  const auth = await requireUser(req);
+  if (auth.error) return auth.error;
 
   try {
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const resendApiKey = Deno.env.get('RESEND_API_KEY');
-    const emailFrom = Deno.env.get('EMAIL_FROM') || 'Tharwa Net <no-reply@tharwa.net>';
-
-    if (!resendApiKey) {
-      return new Response(JSON.stringify({ error: 'Email provider not configured' }), {
-        status: 500,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+    const body = await readJson<SocialInviteRequest>(req, 2 * 1024);
+    if (body instanceof Response) return body;
+    const recipientEmail = typeof body.recipientEmail === 'string' ? body.recipientEmail.trim() : '';
+    if (!/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(recipientEmail) || recipientEmail.length > 254) {
+      return jsonResponse({ error: 'Please enter a valid email address.' }, 400);
     }
 
-    const supabase = createClient(supabaseUrl, supabaseServiceKey);
-
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
+    if (!emailIsSetUp()) {
+      return jsonResponse({ error: "Email isn't set up yet. Please try again later." }, 503);
     }
 
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Invalid token' }), {
-        status: 401,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
-    }
-
-    const { recipientEmail, recipientName, inviteLink, circleSlug }: SocialInviteRequest = await req.json();
-    if (!recipientEmail) {
-      return new Response(JSON.stringify({ error: 'Missing recipient email' }), {
-        status: 400,
-        headers: { 'Content-Type': 'application/json', ...corsHeaders },
-      });
-    }
-
-    const { data: profile } = await supabase
+    const { data: profile } = await getAdminClient()
       .from('profiles')
       .select('full_name')
-      .eq('id', user.id)
-      .single();
+      .eq('id', auth.user.id)
+      .maybeSingle();
+    const senderName = profile?.full_name || auth.user.email?.split('@')[0] || 'Someone';
 
-    const senderName = profile?.full_name || user.email?.split('@')[0] || 'Someone';
-    const origin = req.headers.get('origin') || Deno.env.get('PUBLIC_SITE_URL') || 'https://tharwa.app';
-    const resolvedInviteLink = buildInviteLink({
-      origin,
-      userId: user.id,
-      circleSlug,
-      inviteLink,
-    });
+    // Always our own site: a link chosen by the caller could point anywhere.
+    const redirect = encodeURIComponent('/social');
+    const inviteLink = `${siteUrl()}/auth?mode=signup&redirect=${redirect}&ref=${auth.user.id}`;
 
-    const subject = `${senderName} invited you to Tharwa Net`;
-    const html = buildInviteEmail({
-      senderName,
-      recipientName,
-      inviteLink: resolvedInviteLink,
-    });
+    if (!(await takeFromAllowance(auth.user.id, 'invite_email'))) {
+      return jsonResponse({ error: "You've reached today's limit for invite emails. You can send more tomorrow." }, 429);
+    }
+    try {
+      await sendEmail({
+        to: recipientEmail,
+        subject: `${senderName} invited you to Tharwa Net`,
+        html: buildInviteEmail({ senderName, inviteLink }),
+      });
+    } catch (error) {
+      await returnToAllowance(auth.user.id, 'invite_email');
+      throw error;
+    }
 
-    await sendEmail({
-      apiKey: resendApiKey,
-      from: emailFrom,
-      to: recipientEmail,
-      subject,
-      html,
-    });
-
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error';
-    console.error('[social-invite-email]', message);
-    return new Response(JSON.stringify({ error: message }), {
-      status: 500,
-      headers: { 'Content-Type': 'application/json', ...corsHeaders },
-    });
+    return jsonResponse({ success: true });
+  } catch (error) {
+    console.error('[social-invite-email]', error);
+    return jsonResponse({ error: "The invite couldn't be sent. Please try again." }, 502);
   }
 });

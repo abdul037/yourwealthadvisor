@@ -1,13 +1,16 @@
 import { Currency } from './portfolioData';
+import { incomeInMonth, monthlyAmountInAED } from './finance';
 
 export interface IncomeSource {
+  /** Name of the person who earns it, when several people do */
+  earner?: string;
   id: string;
   partner: 'Partner 1' | 'Partner 2' | 'Joint';
   type: 'salary' | 'bonus' | 'freelance' | 'investment' | 'rental' | 'other';
   description: string;
   amount: number;
   currency: Currency;
-  frequency: 'monthly' | 'quarterly' | 'annual' | 'one-time';
+  frequency: 'weekly' | 'bi-weekly' | 'monthly' | 'quarterly' | 'annual' | 'annually' | 'one-time';
   date: string;
 }
 
@@ -87,8 +90,8 @@ export function getMonthlyIncomeData(incomeSources: IncomeSource[]): MonthlyInco
   // Get last 6 months
   const months = [];
   for (let i = 5; i >= 0; i--) {
-    const date = new Date();
-    date.setMonth(date.getMonth() - i);
+    const today = new Date();
+    const date = new Date(today.getFullYear(), today.getMonth() - i, 1);
     const key = `${date.getFullYear()}-${date.getMonth()}`;
     const monthName = date.toLocaleString('default', { month: 'short' });
     months.push({ key, monthName, year: date.getFullYear(), month: date.getMonth() });
@@ -104,66 +107,62 @@ export function getMonthlyIncomeData(incomeSources: IncomeSource[]): MonthlyInco
   }
   
   incomeSources.forEach(income => {
-    const date = new Date(income.date);
-    const key = `${date.getFullYear()}-${date.getMonth()}`;
-    
-    if (monthlyData[key]) {
-      // Convert INR to AED for consistency
-      const amount = income.currency === 'INR' ? income.amount * 0.041 : income.amount;
-      
-      // Normalize type for case-insensitive comparison
-      const normalizedType = income.type.toLowerCase();
-      
-      if (normalizedType === 'salary') {
-        if (income.partner === 'Partner 1') {
-          monthlyData[key].partner1 += amount;
-        } else if (income.partner === 'Partner 2') {
-          monthlyData[key].partner2 += amount;
-        } else {
-          // Joint salary goes into other
-          monthlyData[key].other += amount;
-        }
+    const normalizedType = income.type.toLowerCase();
+
+    months.forEach(({ key, year, month }) => {
+      const amount = incomeInMonth(income, new Date(year, month, 1));
+      const data = monthlyData[key];
+
+      if (normalizedType === 'salary' && income.partner === 'Partner 1') {
+        data.partner1 += amount;
+      } else if (normalizedType === 'salary' && income.partner === 'Partner 2') {
+        data.partner2 += amount;
       } else if (normalizedType === 'bonus') {
-        monthlyData[key].bonus += amount;
+        data.bonus += amount;
       } else {
-        // freelance, investment, rental, other all go to 'other'
-        monthlyData[key].other += amount;
+        // joint salary, freelance, investment, rental and other
+        data.other += amount;
       }
-      monthlyData[key].total += amount;
-    }
+      data.total += amount;
+    });
   });
   
   return months.map(m => monthlyData[m.key]);
 }
 
-export function getIncomeByPartner(incomeSources: IncomeSource[], month?: number, year?: number): Record<string, number> {
-  const filtered = month !== undefined && year !== undefined
-    ? incomeSources.filter(i => {
-        const date = new Date(i.date);
-        return date.getMonth() === month && date.getFullYear() === year;
-      })
-    : incomeSources;
-  
-  return filtered.reduce((acc, income) => {
-    const amount = income.currency === 'INR' ? income.amount * 0.041 : income.amount;
-    acc[income.partner] = (acc[income.partner] || 0) + amount;
-    return acc;
-  }, {} as Record<string, number>);
-}
+/** AED per month from one source: in the given month, or what it repeats at when no month is given. */
+const amountFor = (income: IncomeSource, month?: number, year?: number) =>
+  month !== undefined && year !== undefined
+    ? incomeInMonth(income, new Date(year, month, 1))
+    : monthlyAmountInAED(income);
 
 export function getIncomeByType(incomeSources: IncomeSource[], month?: number, year?: number): Record<string, number> {
-  const filtered = month !== undefined && year !== undefined
-    ? incomeSources.filter(i => {
-        const date = new Date(i.date);
-        return date.getMonth() === month && date.getFullYear() === year;
-      })
-    : incomeSources;
-  
-  return filtered.reduce((acc, income) => {
-    const amount = income.currency === 'INR' ? income.amount * 0.041 : income.amount;
-    const normalizedType = income.type.toLowerCase();
-    const type = INCOME_TYPES.find(t => t.name === normalizedType)?.label || 'Other';
+  return incomeSources.reduce((acc, income) => {
+    const amount = amountFor(income, month, year);
+    if (amount === 0) return acc;
+    const type = INCOME_TYPES.find(t => t.name === income.type.toLowerCase())?.label || 'Other';
     acc[type] = (acc[type] || 0) + amount;
     return acc;
   }, {} as Record<string, number>);
 }
+
+/** What the income form asks for. */
+export interface NewIncome {
+  type: IncomeSource['type'];
+  description: string;
+  amount: number;
+  currency: string;
+  frequency: string;
+  /** Only when there are several earners to choose from */
+  partnerId?: string;
+}
+
+/** The same in the words of the database. Without an earner, the first one is used or "Me" is added. */
+export const incomeColumns = (income: NewIncome) => ({
+  source_name: income.description,
+  source_type: income.type,
+  amount: income.amount,
+  currency: income.currency,
+  frequency: income.frequency,
+  partner_id: income.partnerId,
+});

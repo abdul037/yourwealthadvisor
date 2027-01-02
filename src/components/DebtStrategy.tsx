@@ -1,151 +1,60 @@
 import { useState } from 'react';
-import { Snowflake, Flame, ArrowRight, CheckCircle } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Debt, getSnowballOrder, getAvalancheOrder, calculatePayoffProjection, calculateTotalInterest, getMonthsToPayoff, getDebtTypeInfo } from '@/lib/debtData';
+import { ChoiceBar } from '@/components/ChoiceBar';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { Debt, getAvalancheOrder, getSnowballOrder } from '@/lib/debtData';
+import { cn } from '@/lib/utils';
 
-interface DebtStrategyProps {
-  debts: Debt[];
-}
+const WAYS = {
+  cheapest: {
+    label: 'Saves most',
+    why: 'Any money left over goes to the debt with the highest interest. This costs you the least.',
+    order: getAvalancheOrder,
+  },
+  quickest: {
+    label: 'Quick wins',
+    why: 'Any money left over goes to the smallest debt. You finish one sooner, which helps to keep going.',
+    order: getSnowballOrder,
+  },
+};
 
-export function DebtStrategy({ debts }: DebtStrategyProps) {
+/** With several debts: which one to pay off first. */
+export function DebtStrategy({ debts }: { debts: Debt[] }) {
   const { formatAmount } = useFormattedCurrency();
-  const [strategy, setStrategy] = useState<'snowball' | 'avalanche'>('avalanche');
-  
-  const orderedDebts = strategy === 'snowball' ? getSnowballOrder(debts) : getAvalancheOrder(debts);
-  
-  // Calculate total stats for each strategy
-  const calculateStrategyStats = (orderedDebts: Debt[]) => {
-    let totalInterest = 0;
-    let maxMonths = 0;
-    
-    orderedDebts.forEach(debt => {
-      const projection = calculatePayoffProjection(debt);
-      totalInterest += calculateTotalInterest(projection);
-      const months = getMonthsToPayoff(projection);
-      if (months > maxMonths) maxMonths = months;
-    });
-    
-    return { totalInterest, maxMonths };
-  };
-  
-  const snowballStats = calculateStrategyStats(getSnowballOrder(debts));
-  const avalancheStats = calculateStrategyStats(getAvalancheOrder(debts));
+  const [way, setWay] = useState<keyof typeof WAYS>('cheapest');
 
   return (
-    <div className="wealth-card">
-      <h3 className="font-semibold mb-4">Payoff Strategy</h3>
-      
-      {/* Strategy Selector */}
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <button
-          onClick={() => setStrategy('avalanche')}
-          className={`p-4 rounded-lg border-2 transition-colors text-left ${
-            strategy === 'avalanche' 
-              ? 'border-primary bg-primary/10' 
-              : 'border-border hover:border-muted-foreground'
-          }`}
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <Flame className={`w-5 h-5 ${strategy === 'avalanche' ? 'text-primary' : 'text-muted-foreground'}`} />
-            <span className="font-medium">Avalanche</span>
-          </div>
-          <p className="text-xs text-muted-foreground mb-2">
-            Pay highest interest first. Saves the most money.
-          </p>
-          <div className="text-sm">
-            <span className="text-muted-foreground">Interest: </span>
-            <span className="font-mono text-destructive">{formatAmount(avalancheStats.totalInterest)}</span>
-          </div>
-        </button>
-        
-        <button
-          onClick={() => setStrategy('snowball')}
-          className={`p-4 rounded-lg border-2 transition-colors text-left ${
-            strategy === 'snowball' 
-              ? 'border-primary bg-primary/10' 
-              : 'border-border hover:border-muted-foreground'
-          }`}
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <Snowflake className={`w-5 h-5 ${strategy === 'snowball' ? 'text-primary' : 'text-muted-foreground'}`} />
-            <span className="font-medium">Snowball</span>
-          </div>
-          <p className="text-xs text-muted-foreground mb-2">
-            Pay smallest balance first. Quick wins for motivation.
-          </p>
-          <div className="text-sm">
-            <span className="text-muted-foreground">Interest: </span>
-            <span className="font-mono text-destructive">{formatAmount(snowballStats.totalInterest)}</span>
-          </div>
-        </button>
-      </div>
-      
-      {/* Recommended Order */}
-      <div className="space-y-2">
-        <p className="text-sm text-muted-foreground mb-3">
-          {strategy === 'avalanche' 
-            ? 'Attack highest interest debts first to minimize total interest paid:'
-            : 'Pay off smallest balances first for quick wins:'}
-        </p>
-        
-        {orderedDebts.map((debt, index) => {
-          const typeInfo = getDebtTypeInfo(debt.type);
-          const isFirst = index === 0;
-          
-          return (
-            <div 
-              key={debt.id}
-              className={`flex items-center justify-between p-3 rounded-lg ${
-                isFirst ? 'bg-primary/10 border border-primary/30' : 'bg-muted/50'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
-                  isFirst ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                }`}>
-                  {index + 1}
-                </div>
-                <div>
-                  <p className={`font-medium text-sm ${isFirst ? '' : 'text-muted-foreground'}`}>
-                    {debt.name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {strategy === 'avalanche' 
-                      ? `${debt.interestRate}% APR`
-                      : formatAmount(debt.currentBalance)}
-                  </p>
-                </div>
-              </div>
-              
-              {isFirst ? (
-                <div className="flex items-center gap-2 text-primary text-sm font-medium">
-                  <ArrowRight className="w-4 h-4" />
-                  Focus Here
-                </div>
-              ) : (
-                <span className="text-xs text-muted-foreground">
-                  {strategy === 'avalanche' 
-                    ? formatAmount(debt.currentBalance)
-                    : `${debt.interestRate}% APR`}
-                </span>
+    <section aria-label="Which debt first" className="wealth-card">
+      <h2 className="text-base font-semibold">Which one first?</h2>
+      <ChoiceBar<keyof typeof WAYS>
+        label="Which debt first"
+        options={(Object.keys(WAYS) as (keyof typeof WAYS)[]).map(id => ({ value: id, label: WAYS[id].label }))}
+        value={way}
+        onChange={setWay}
+        className="mt-3"
+      />
+      <p className="mt-3 text-sm text-muted-foreground">{WAYS[way].why}</p>
+      <ol className="-mb-2 mt-1 divide-y divide-border/60">
+        {WAYS[way].order(debts).map((debt, index) => (
+          <li key={debt.id} className="flex items-center gap-3 py-2">
+            <span
+              aria-hidden="true"
+              className={cn(
+                'flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-semibold',
+                index === 0 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
               )}
-            </div>
-          );
-        })}
-      </div>
-      
-      {/* Savings Comparison */}
-      {avalancheStats.totalInterest < snowballStats.totalInterest && (
-        <div className="mt-4 p-3 rounded-lg bg-wealth-positive/10 border border-wealth-positive/30">
-          <div className="flex items-center gap-2 text-wealth-positive text-sm">
-            <CheckCircle className="w-4 h-4" />
-            <span>
-              Avalanche saves {formatAmount(snowballStats.totalInterest - avalancheStats.totalInterest)} in interest
+            >
+              {index + 1}
             </span>
-          </div>
-        </div>
-      )}
-    </div>
+            <div className="min-w-0 flex-1">
+              <p className="break-words text-sm font-medium">{debt.name}</p>
+              <p className="text-xs text-muted-foreground">
+                {index === 0 ? 'Pay extra here' : 'Keep paying the usual amount'} · {debt.interestRate}%
+              </p>
+            </div>
+            <p className="shrink-0 text-sm font-semibold tabular-nums">{formatAmount(debt.currentBalance, debt.currency)}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }

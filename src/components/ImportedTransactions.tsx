@@ -109,7 +109,7 @@ export function ImportedTransactions({ transactions, onCategorize }: ImportedTra
         </div>
         
         <Select value={filterType} onValueChange={(v) => setFilterType(v as typeof filterType)}>
-          <SelectTrigger className="w-32">
+          <SelectTrigger aria-label="Filter by type" className="w-32">
             <SelectValue placeholder="Type" />
           </SelectTrigger>
           <SelectContent>
@@ -120,7 +120,7 @@ export function ImportedTransactions({ transactions, onCategorize }: ImportedTra
         </Select>
 
         <Select value={filterCategory} onValueChange={setFilterCategory}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger aria-label="Filter by category" className="w-40">
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
@@ -151,7 +151,7 @@ export function ImportedTransactions({ transactions, onCategorize }: ImportedTra
             className="flex items-center justify-between p-3 rounded-lg bg-muted/30 hover:bg-muted/50 transition-colors"
           >
             <div className="flex items-center gap-3">
-              <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+              <div className={`w-10 h-10 shrink-0 rounded-full flex items-center justify-center ${
                 transaction.type === 'credit' ? 'bg-green-500/10' : 'bg-red-500/10'
               }`}>
                 {transaction.type === 'credit' ? (

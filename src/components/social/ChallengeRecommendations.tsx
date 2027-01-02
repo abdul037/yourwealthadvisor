@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { useChallenges } from '@/hooks/useChallenges';
@@ -75,7 +76,7 @@ export function ChallengeRecommendations() {
     try {
       const { data, error } = await supabase.functions.invoke('recommend-challenges');
 
-      if (error) throw error;
+      if (error) throw new Error(await getFunctionErrorMessage(error, 'Please try again later'));
       if (!data.success) throw new Error(data.error || 'Failed to get recommendations');
 
       setRecommendations(data.recommendations);

@@ -1,3 +1,5 @@
+import { addMonths } from 'date-fns';
+import { localDate } from './finance';
 import { Currency } from './portfolioData';
 
 export interface Debt {
@@ -97,12 +99,9 @@ export function calculatePayoffProjection(debt: Debt, extraPayment: number = 0):
     const principalPayment = Math.min(payment - interest, balance);
     balance = Math.max(balance - principalPayment, 0);
     
-    const date = new Date(startDate);
-    date.setMonth(date.getMonth() + month);
-    
     projections.push({
       month,
-      date: date.toISOString().split('T')[0],
+      date: localDate(addMonths(startDate, month)),
       payment: principalPayment + interest,
       principal: principalPayment,
       interest,
@@ -126,6 +125,10 @@ export function getPayoffDate(projections: PayoffProjection[]): string | null {
   return projections[projections.length - 1].date;
 }
 
+/** The calculation stops after 30 years: a debt that isn't gone by then never will be at this payment. */
+export const isPaidOff = (projections: PayoffProjection[]) =>
+  projections.length > 0 && projections[projections.length - 1].balance <= 0;
+
 // Calculate months to payoff
 export function getMonthsToPayoff(projections: PayoffProjection[]): number {
   return projections.length;
@@ -148,7 +151,7 @@ export function calculateDebtFreeDate(debts: Debt[], strategy: 'snowball' | 'ava
   const orderedDebts = strategy === 'snowball' ? getSnowballOrder(debts) : getAvalancheOrder(debts);
   let maxPayoffDate = new Date();
   
-  let availableExtra = extraPayment;
+  const availableExtra = extraPayment;
   
   orderedDebts.forEach((debt, index) => {
     const projection = calculatePayoffProjection({

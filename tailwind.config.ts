@@ -2,6 +2,8 @@ import type { Config } from "tailwindcss";
 
 export default {
   darkMode: ["class"],
+  // A tap would otherwise leave the hover colour behind on phones.
+  future: { hoverOnlyWhenSupported: true },
   content: ["./pages/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}", "./app/**/*.{ts,tsx}", "./src/**/*.{ts,tsx}"],
   prefix: "",
   theme: {
@@ -15,7 +17,17 @@ export default {
     extend: {
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
-        mono: ['JetBrains Mono', 'monospace'],
+        mono: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      // Smaller on phones: the sizes are set at the top of src/index.css.
+      fontSize: {
+        'sm': ['var(--fs-sm)', { lineHeight: 'var(--lh-sm)' }],
+        'base': ['var(--fs-base)', { lineHeight: 'var(--lh-base)' }],
+        'lg': ['var(--fs-lg)', { lineHeight: 'var(--lh-lg)' }],
+        'xl': ['var(--fs-xl)', { lineHeight: 'var(--lh-xl)' }],
+        '2xl': ['var(--fs-2xl)', { lineHeight: 'var(--lh-2xl)' }],
+        '3xl': ['var(--fs-3xl)', { lineHeight: 'var(--lh-3xl)' }],
+        '4xl': ['var(--fs-4xl)', { lineHeight: 'var(--lh-4xl)' }],
       },
       colors: {
         border: "hsl(var(--border))",

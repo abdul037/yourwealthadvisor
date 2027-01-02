@@ -107,7 +107,7 @@ export function Leaderboard() {
           </div>
           <div className="flex items-center gap-2">
             <Select value={scope} onValueChange={(v) => setScope(v as LeaderboardScope)}>
-              <SelectTrigger className="w-[140px]">
+              <SelectTrigger aria-label="Who to compare with" className="w-[140px]">
                 <ScopeIcon className="h-4 w-4 mr-2" />
                 <SelectValue />
               </SelectTrigger>
@@ -251,7 +251,7 @@ export function Leaderboard() {
                     {userEntry.is_public ? 'Visible on leaderboard' : 'Hidden from leaderboard'}
                   </span>
                 </div>
-                <Switch
+                <Switch aria-label="Show me on the leaderboard"
                   checked={userEntry.is_public}
                   onCheckedChange={handleTogglePublic}
                 />

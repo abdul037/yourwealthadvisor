@@ -4,6 +4,8 @@ interface TharwaLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'full' | 'icon-only';
   className?: string;
+  /** For narrow bars that also hold buttons: only the name on phones. */
+  hideTaglineOnPhone?: boolean;
 }
 
 const sizeMap = {
@@ -13,25 +15,25 @@ const sizeMap = {
   xl: { icon: 64, text: 'text-2xl' },
 };
 
-export function TharwaLogo({ size = 'md', variant = 'full', className = '' }: TharwaLogoProps) {
+export function TharwaLogo({ size = 'md', variant = 'full', className = '', hideTaglineOnPhone = false }: TharwaLogoProps) {
   const { icon, text } = sizeMap[size];
   
   return (
     <div className={`flex items-center gap-2 ${className}`}>
       <img 
         src={logoIcon} 
-        alt="Tharwa Net Logo" 
+        alt={variant === 'full' ? '' : 'Tharwa Net'} 
         width={icon} 
         height={icon}
-        className="object-contain"
+        className="shrink-0 object-contain"
       />
       {variant === 'full' && (
         <div className="min-w-0">
-          <h1 className={`${text} font-bold tracking-tight truncate bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent`}>
+          <p className={`${text} font-bold tracking-tight truncate bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent`}>
             Tharwa Net
-          </h1>
+          </p>
           {size !== 'sm' && (
-            <p className="text-[10px] text-muted-foreground">Your Personalized Wealth Manager</p>
+            <p className={`${hideTaglineOnPhone ? 'hidden sm:block ' : ''}text-[11px] text-muted-foreground`}>Your Personalized Wealth Manager</p>
           )}
         </div>
       )}

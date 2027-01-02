@@ -48,7 +48,7 @@ export default function Social() {
     <AppLayout>
       <ModuleGate module="social">
         <div className="min-h-screen bg-background">
-          <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden space-y-6 pb-20 md:pb-6">
+          <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden space-y-6 pb-20 md:pb-6">
             <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
               <PageHeader
                 title="Tharwa Social"

@@ -1,24 +1,24 @@
 import { useState, useRef } from 'react';
-import { Plus, Trash2, Upload, Download, RefreshCw, Palette, Building2, Users, Droplets, FileSpreadsheet, Database } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Category, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, parseCSVData, BulkUploadRow } from '@/lib/categoryData';
 import { toast } from '@/hooks/use-toast';
-import { BankConnection } from '@/components/BankConnection';
-import { ConnectedAccounts } from '@/components/ConnectedAccounts';
-import { ImportedTransactions } from '@/components/ImportedTransactions';
-import { PartnerManagement } from '@/components/PartnerManagement';
-import { LiquiditySettings } from '@/components/LiquiditySettings';
-import { ComprehensiveBulkUpload } from '@/components/ComprehensiveBulkUpload';
+import { BankingSettings } from '@/components/BankingSettings';
+import { People } from '@/components/People';
+import { ImportData } from '@/components/ImportData';
 import { PageHeader } from '@/components/PageHeader';
 import { DemoDataSeeder } from '@/components/DemoDataSeeder';
 import { ClearDemoData } from '@/components/ClearDemoData';
-import { BankAccount, BankTransaction, DEMO_TRANSACTIONS } from '@/lib/mockBankingData';
+import { ChangePassword } from '@/components/ChangePassword';
+import { DeleteAccount } from '@/components/DeleteAccount';
+import { DEMO_FLOWS } from '@/lib/buildFlags';
 const AVAILABLE_ICONS = [
   'UtensilsCrossed', 'Car', 'Zap', 'Gamepad2', 'ShoppingBag', 'Heart', 'GraduationCap',
   'CreditCard', 'Home', 'Baby', 'Briefcase', 'Gift', 'Laptop', 'TrendingUp', 'Coins',
@@ -33,7 +33,29 @@ const AVAILABLE_COLORS = [
   'hsl(173, 80%, 40%)', 'hsl(215, 20%, 55%)'
 ];
 
+// Tabs on this page, plus older names other screens still link to.
+// Banking is a simulated connection, and Categories are forgotten when the page is left and not
+// offered in any form yet, so both only exist in demo builds.
+const SETTINGS_TABS = ['data', 'partners', ...(DEMO_FLOWS ? ['banking', 'categories'] : []), 'import'];
+const TAB_ALIASES: Record<string, string> = { connections: 'banking', accounts: 'banking', account: 'data' };
+
+const SettingCard = ({ title, description, children }: { title: string; description: string; children: React.ReactNode }) => (
+  <section aria-label={title} className="wealth-card">
+    <h2 className="text-base font-semibold">{title}</h2>
+    <p className="mb-4 mt-0.5 text-sm text-muted-foreground">{description}</p>
+    {children}
+  </section>
+);
+
 const AdminPortal = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab') ?? '';
+  const resolvedTab = TAB_ALIASES[requestedTab] ?? requestedTab;
+  const activeTab = SETTINGS_TABS.includes(resolvedTab) ? resolvedTab : 'data';
+  const handleTabChange = (tab: string) => {
+    setSearchParams(tab === 'data' ? {} : { tab }, { replace: true });
+  };
+
   const [expenseCategories, setExpenseCategories] = useState<Category[]>(DEFAULT_EXPENSE_CATEGORIES);
   const [incomeCategories, setIncomeCategories] = useState<Category[]>(DEFAULT_INCOME_CATEGORIES);
   const [addDialogOpen, setAddDialogOpen] = useState(false);
@@ -42,46 +64,11 @@ const AdminPortal = () => {
   const [categoryType, setCategoryType] = useState<'income' | 'expense'>('expense');
   const fileInputRef = useRef<HTMLInputElement>(null);
   
-  // Bank connection state
-  const [connectedAccounts, setConnectedAccounts] = useState<BankAccount[]>([]);
-  const [importedTransactions, setImportedTransactions] = useState<BankTransaction[]>([]);
-  
   const [newCategory, setNewCategory] = useState({
     name: '',
     icon: 'MoreHorizontal',
     color: 'hsl(215, 20%, 55%)',
   });
-
-  const handleBankConnectionSuccess = (accounts: BankAccount[]) => {
-    setConnectedAccounts(prev => [...prev, ...accounts]);
-    // Import transactions for the connected accounts
-    const newTransactions = DEMO_TRANSACTIONS.filter(t => 
-      accounts.some(acc => acc.id === t.accountId || acc.id.includes('acc-'))
-    );
-    setImportedTransactions(prev => [...prev, ...newTransactions]);
-  };
-
-  const handleAccountRefresh = (accountId: string) => {
-    setConnectedAccounts(prev => 
-      prev.map(acc => 
-        acc.id === accountId 
-          ? { ...acc, lastSynced: new Date().toISOString() }
-          : acc
-      )
-    );
-  };
-
-  const handleAccountRemove = (accountId: string) => {
-    setConnectedAccounts(prev => prev.filter(acc => acc.id !== accountId));
-  };
-
-  const handleTransactionsImported = (transactions: BankTransaction[]) => {
-    setImportedTransactions(prev => {
-      const existingIds = new Set(prev.map(t => t.id));
-      const newTxns = transactions.filter(t => !existingIds.has(t.id));
-      return [...prev, ...newTxns];
-    });
-  };
 
   const handleAddCategory = (type: 'income' | 'expense') => {
     const category: Category = {
@@ -166,7 +153,7 @@ const AdminPortal = () => {
         >
           <div className="flex items-center gap-3">
             <div 
-              className="w-10 h-10 rounded-lg flex items-center justify-center"
+              className="w-10 h-10 shrink-0 rounded-lg flex items-center justify-center"
               style={{ backgroundColor: `${category.color}20` }}
             >
               <div 
@@ -182,14 +169,10 @@ const AdminPortal = () => {
             </div>
           </div>
           {!category.isDefault && (
-            <Button 
-              variant="ghost" 
-              size="icon"
-              className="opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:text-destructive"
-              onClick={() => handleDeleteCategory(category.id, type)}
-            >
-              <Trash2 className="w-4 h-4" />
-            </Button>
+            <ConfirmDeleteButton
+              itemName={`The category "${category.name}"`}
+              onConfirm={() => handleDeleteCategory(category.id, type)}
+            />
           )}
         </div>
       ))}
@@ -198,92 +181,35 @@ const AdminPortal = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
+      <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
         {/* Page Header */}
         <PageHeader 
           title="Settings"
-          description="Manage categories, bank connections, and customize your experience"
-          breadcrumb={[{ label: 'Settings', path: '/admin' }]}
+          description={DEMO_FLOWS
+            ? 'Manage categories, bank connections, and customize your experience'
+            : 'Your account, who earns in your home, and your data'}
         />
         
-        <Tabs defaultValue="partners" className="space-y-4 sm:space-y-6">
-          <TabsList className="w-full overflow-x-auto flex flex-nowrap">
-            <TabsTrigger value="partners" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Users className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Partners</span>
-              <span className="sm:hidden">Partners</span>
-            </TabsTrigger>
-            <TabsTrigger value="liquidity" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Droplets className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Liquidity</span>
-              <span className="sm:hidden">Liquid</span>
-            </TabsTrigger>
-            <TabsTrigger value="banking" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Building2 className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Banking</span>
-              <span className="sm:hidden">Bank</span>
-            </TabsTrigger>
-            <TabsTrigger value="categories" className="text-xs sm:text-sm flex-shrink-0">Categories</TabsTrigger>
-            <TabsTrigger value="import" className="text-xs sm:text-sm flex-shrink-0">Import</TabsTrigger>
-            <TabsTrigger value="data" className="gap-1 sm:gap-2 text-xs sm:text-sm flex-shrink-0">
-              <Database className="w-3 h-3 sm:w-4 sm:h-4" />
-              <span className="hidden sm:inline">Data</span>
-              <span className="sm:hidden">Data</span>
-            </TabsTrigger>
+        <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4 sm:space-y-6">
+          <TabsList>
+            <TabsTrigger value="data">Account</TabsTrigger>
+            <TabsTrigger value="partners">People</TabsTrigger>
+            {DEMO_FLOWS && <TabsTrigger value="banking">Banking</TabsTrigger>}
+            {DEMO_FLOWS && <TabsTrigger value="categories">Categories</TabsTrigger>}
+            <TabsTrigger value="import">Import</TabsTrigger>
           </TabsList>
           
           <TabsContent value="partners" className="space-y-6">
-            <PartnerManagement />
+            <People />
           </TabsContent>
           
-          <TabsContent value="liquidity" className="space-y-6">
-            <LiquiditySettings />
-          </TabsContent>
+{DEMO_FLOWS && (
+            <TabsContent value="banking" className="space-y-6">
+              <BankingSettings />
+            </TabsContent>
+          )}
           
-          <TabsContent value="banking" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Connected Banks */}
-              <div className="wealth-card">
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h3 className="font-semibold">Connected Bank Accounts</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Link your bank for automatic transaction imports
-                    </p>
-                  </div>
-                  <BankConnection 
-                    onConnectionSuccess={handleBankConnectionSuccess}
-                    connectedAccounts={connectedAccounts}
-                  />
-                </div>
-                <ConnectedAccounts />
-              </div>
-              
-              {/* Imported Transactions */}
-              <div className="wealth-card">
-                <div className="mb-4">
-                  <h3 className="font-semibold">Imported Transactions</h3>
-                  <p className="text-sm text-muted-foreground">
-                    Transactions synced from your connected banks
-                  </p>
-                </div>
-                <ImportedTransactions 
-                  transactions={importedTransactions}
-                />
-              </div>
-            </div>
-            
-            <Alert className="bg-primary/5 border-primary/20">
-              <Building2 className="h-4 w-4 text-primary" />
-              <AlertDescription>
-                <strong>Demo Mode Active:</strong> This is a simulated Open Banking integration. 
-                Connect any bank and use any 6-digit OTP to test the flow. Real Lean Technologies 
-                integration requires API credentials.
-              </AlertDescription>
-            </Alert>
-          </TabsContent>
-          
-          <TabsContent value="categories" className="space-y-6">
+          {DEMO_FLOWS && <TabsContent value="categories" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Expense Categories */}
               <div className="wealth-card">
@@ -315,7 +241,7 @@ const AdminPortal = () => {
                         <div className="space-y-4">
                           <div className="space-y-2">
                             <Label>Category Name</Label>
-                            <Input 
+                            <Input aria-label="Category Name" 
                               value={newCategory.name}
                               onChange={(e) => setNewCategory({...newCategory, name: e.target.value})}
                               placeholder="e.g., Pet Supplies"
@@ -327,7 +253,7 @@ const AdminPortal = () => {
                               value={newCategory.icon} 
                               onValueChange={(v) => setNewCategory({...newCategory, icon: v})}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Icon">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -341,10 +267,11 @@ const AdminPortal = () => {
                             <Label>Color</Label>
                             <div className="flex flex-wrap gap-2">
                               {AVAILABLE_COLORS.map((color, index) => (
-                                <button
+                                <button aria-label={`Color ${index + 1}`}
                                   key={index}
-                                  className={`w-8 h-8 rounded-full border-2 transition-transform ${
-                                    newCategory.color === color ? 'border-white scale-110' : 'border-transparent'
+                                  aria-pressed={newCategory.color === color}
+                      className={`tap-area w-8 h-8 rounded-full border-2 transition-transform ${
+                                    newCategory.color === color ? 'border-foreground scale-110' : 'border-transparent'
                                   }`}
                                   style={{ backgroundColor: color }}
                                   onClick={() => setNewCategory({...newCategory, color})}
@@ -360,7 +287,7 @@ const AdminPortal = () => {
                     </Dialog>
                   </div>
                 </div>
-                <div className="max-h-[400px] overflow-y-auto">
+                <div className="sm:max-h-[400px] sm:overflow-y-auto" tabIndex={0} role="group" aria-label="Categories">
                   {renderCategoryList(expenseCategories, 'expense')}
                 </div>
               </div>
@@ -395,7 +322,7 @@ const AdminPortal = () => {
                         <div className="space-y-4">
                           <div className="space-y-2">
                             <Label>Category Name</Label>
-                            <Input 
+                            <Input aria-label="Category Name" 
                               value={newCategory.name}
                               onChange={(e) => setNewCategory({...newCategory, name: e.target.value})}
                               placeholder="e.g., Consulting"
@@ -407,7 +334,7 @@ const AdminPortal = () => {
                               value={newCategory.icon} 
                               onValueChange={(v) => setNewCategory({...newCategory, icon: v})}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger aria-label="Icon">
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
@@ -421,10 +348,11 @@ const AdminPortal = () => {
                             <Label>Color</Label>
                             <div className="flex flex-wrap gap-2">
                               {AVAILABLE_COLORS.map((color, index) => (
-                                <button
+                                <button aria-label={`Color ${index + 1}`}
                                   key={index}
-                                  className={`w-8 h-8 rounded-full border-2 transition-transform ${
-                                    newCategory.color === color ? 'border-white scale-110' : 'border-transparent'
+                                  aria-pressed={newCategory.color === color}
+                      className={`tap-area w-8 h-8 rounded-full border-2 transition-transform ${
+                                    newCategory.color === color ? 'border-foreground scale-110' : 'border-transparent'
                                   }`}
                                   style={{ backgroundColor: color }}
                                   onClick={() => setNewCategory({...newCategory, color})}
@@ -440,66 +368,40 @@ const AdminPortal = () => {
                     </Dialog>
                   </div>
                 </div>
-                <div className="max-h-[400px] overflow-y-auto">
+                <div className="sm:max-h-[400px] sm:overflow-y-auto" tabIndex={0} role="group" aria-label="Categories">
                   {renderCategoryList(incomeCategories, 'income')}
                 </div>
               </div>
             </div>
-          </TabsContent>
+          </TabsContent>}
           
           <TabsContent value="import" className="space-y-6">
-            <ComprehensiveBulkUpload />
+            <ImportData />
           </TabsContent>
           
-          <TabsContent value="data" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Load Demo Data */}
-              <div className="wealth-card">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <Database className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Demo Data</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Load sample data to explore all features
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground mb-4">
-                  New to Tharwa Net? Load demo data to see how the app works with realistic income, expenses, budgets, assets, and savings goals.
-                </p>
+          <TabsContent value="data">
+            <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
+              <SettingCard title="Password" description="How you sign in to Tharwa Net.">
+                <ChangePassword />
+              </SettingCard>
+              <SettingCard title="Example data" description="Fill the app with made-up figures to see how it works.">
                 <DemoDataSeeder />
-              </div>
-              
-              {/* Clear All Data */}
-              <div className="wealth-card border-destructive/20">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-lg bg-destructive/20 flex items-center justify-center">
-                    <Trash2 className="w-5 h-5 text-destructive" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Clear All Data</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Remove all financial data and start fresh
-                    </p>
-                  </div>
+              </SettingCard>
+              <SettingCard title="Privacy and terms" description="How your data is handled, and the terms of use.">
+                <div className="flex flex-wrap gap-2">
+                  <Button asChild variant="outline" size="sm"><Link to="/privacy">Privacy Policy</Link></Button>
+                  <Button asChild variant="outline" size="sm"><Link to="/terms">Terms of Service</Link></Button>
                 </div>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Ready to add your real finances? Clear all demo data and start tracking your actual income, expenses, and investments.
-                </p>
+              </SettingCard>
+              <SettingCard title="Start again" description="Delete everything you entered and keep your account.">
                 <ClearDemoData />
-              </div>
+              </SettingCard>
+              <SettingCard title="Delete account" description="Close your account and delete all your records. This cannot be undone.">
+                <DeleteAccount />
+              </SettingCard>
             </div>
           </TabsContent>
         </Tabs>
-        
-        {/* Footer */}
-        <footer className="mt-12 pt-8 border-t border-border text-center">
-          <p className="text-xs text-muted-foreground">
-            Tharwa Net • Admin Portal
-          </p>
-        </footer>
       </main>
     </div>
   );

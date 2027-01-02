@@ -1,278 +1,135 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { Users, Loader2, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ChevronRight, Link2Off, Loader2, Users } from 'lucide-react';
+import { EmptyState } from '@/components/EmptyState';
+import { FormError } from '@/components/FormError';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Alert, AlertDescription } from '@/components/ui/alert';
-import { supabase } from '@/integrations/supabase/client';
 import { useUserProfile } from '@/hooks/useUserProfile';
-import { toast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
-interface GroupMember {
-  id: string;
-  name: string;
-  email?: string | null;
-  user_id: string | null;
-}
-
+/** Opened from an invite link: say who you are in the group, and you're in. */
 export default function JoinSplitGroup() {
-  const { inviteCode } = useParams<{ inviteCode: string }>();
+  const { inviteCode = '' } = useParams<{ inviteCode: string }>();
+  // Older links have the group's name in front: "dubai-trip-tharwanet-abc123".
+  const code = inviteCode.split('-').pop() ?? '';
   const navigate = useNavigate();
-  const { user, profile, isAuthenticated, loading: authLoading } = useUserProfile();
-  
-  const [group, setGroup] = useState<{ id: string; name: string; description: string | null } | null>(null);
-  const [existingMembers, setExistingMembers] = useState<GroupMember[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [joining, setJoining] = useState(false);
+  const queryClient = useQueryClient();
+  const { user, profile, isAuthenticated, loading } = useUserProfile();
+  const [name, setName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [memberName, setMemberName] = useState('');
-  const [nameConflict, setNameConflict] = useState<GroupMember | null>(null);
+  const [joining, setJoining] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (profile?.full_name) {
-      setMemberName(profile.full_name);
-    }
-  }, [profile]);
+  const invite = useQuery({
+    queryKey: ['split-invite', code, user?.id],
+    enabled: isAuthenticated,
+    queryFn: async () => {
+      const [group, places] = await Promise.all([
+        supabase.rpc('get_group_by_invite_code', { p_invite_code: code }).maybeSingle(),
+        supabase.rpc('get_open_places_by_invite_code', { p_invite_code: code }),
+      ]);
+      if (group.error) throw group.error;
+      if (places.error) throw places.error;
+      return group.data ? { name: group.data.name, places: places.data ?? [] } : null;
+    },
+  });
 
-  useEffect(() => {
-    if (!inviteCode) return;
-    
-    const fetchGroup = async () => {
-      setLoading(true);
-      
-      // Extract actual invite code - support formats:
-      // New: "group-name-tharwanet-abc123" -> extract "abc123"
-      // Legacy: "group-name-abc123" -> extract "abc123"
-      // Old: "abc123" -> use as-is
-      const actualCode = inviteCode.includes('-') 
-        ? inviteCode.split('-').pop() 
-        : inviteCode;
-      
-      // Use secure RPC function to fetch group by invite code
-      // This bypasses RLS to allow join page access while keeping groups private
-      const { data, error } = await supabase
-        .rpc('get_group_by_invite_code', { p_invite_code: actualCode })
-        .maybeSingle();
-      
-      if (error || !data) {
-        setError('Invalid or expired invite link');
-        setLoading(false);
-        return;
-      }
-      
-      setGroup(data);
-
-      // Fetch existing members
-      const { data: members } = await supabase
-        .from('expense_group_members')
-        .select('id, name, user_id')
-        .eq('group_id', data.id);
-      
-      setExistingMembers(members || []);
-      setLoading(false);
-    };
-
-    fetchGroup();
-  }, [inviteCode]);
-
-  // Check for name conflicts as user types
-  useEffect(() => {
-    if (!memberName.trim() || existingMembers.length === 0) {
-      setNameConflict(null);
+  const join = async (who: { p_member_id: string } | { p_name: string }) => {
+    setError(null);
+    setJoining('p_member_id' in who ? who.p_member_id : 'new');
+    const { data, error: problem } = await supabase.rpc('join_expense_group', { p_invite_code: code, ...who });
+    if (problem) {
+      setError(problem.message);
+      setJoining(null);
+      invite.refetch();
       return;
     }
-
-    const conflict = existingMembers.find(
-      m => m.name.toLowerCase() === memberName.trim().toLowerCase() && !m.user_id
-    );
-    setNameConflict(conflict || null);
-  }, [memberName, existingMembers]);
-
-  const handleJoin = async () => {
-    if (!group || !memberName.trim()) return;
-    
-    setJoining(true);
-    try {
-      // Check if user already has a linked member entry
-      const existingByUserId = existingMembers.find(m => m.user_id === user?.id);
-      if (existingByUserId) {
-        toast({ title: 'Already a member', description: 'You are already part of this group' });
-        navigate(`/split/${group.id}`);
-        return;
-      }
-
-      // Check if there's an invited member entry with matching email that we can link
-      const userEmail = user?.email;
-      if (userEmail) {
-        const existingByEmail = existingMembers.find(
-          m => m.email?.toLowerCase() === userEmail.toLowerCase() && !m.user_id
-        );
-
-        if (existingByEmail) {
-          const { error: updateError } = await supabase
-            .from('expense_group_members')
-            .update({ user_id: user?.id, name: memberName.trim() })
-            .eq('id', existingByEmail.id);
-
-          if (updateError) throw updateError;
-
-          toast({ title: 'Joined successfully!', description: `You are now part of ${group.name}` });
-          navigate(`/split/${group.id}`);
-          return;
-        }
-      }
-
-      // If there's a name conflict with an unlinked member, link to that member
-      if (nameConflict) {
-        const { error: updateError } = await supabase
-          .from('expense_group_members')
-          .update({ user_id: user?.id })
-          .eq('id', nameConflict.id);
-
-        if (updateError) throw updateError;
-
-        toast({ title: 'Joined successfully!', description: `Linked to existing member "${nameConflict.name}"` });
-        navigate(`/split/${group.id}`);
-        return;
-      }
-
-      // Check if name already exists for a linked member (different person)
-      const linkedMemberWithSameName = existingMembers.find(
-        m => m.name.toLowerCase() === memberName.trim().toLowerCase() && m.user_id
-      );
-      if (linkedMemberWithSameName) {
-        toast({ 
-          title: 'Name already taken', 
-          description: 'Someone else is using this name. Please choose a different name.',
-          variant: 'destructive'
-        });
-        setJoining(false);
-        return;
-      }
-
-      // Add as new member
-      const { error } = await supabase
-        .from('expense_group_members')
-        .insert({
-          group_id: group.id,
-          name: memberName.trim(),
-          user_id: user?.id,
-          is_creator: false,
-        });
-
-      if (error) throw error;
-
-      toast({ title: 'Joined successfully!', description: `You are now part of ${group.name}` });
-      navigate(`/split/${group.id}`);
-    } catch (err: any) {
-      toast({ title: 'Error', description: err.message, variant: 'destructive' });
-    } finally {
-      setJoining(false);
-    }
+    await queryClient.invalidateQueries({ queryKey: ['split-groups'] });
+    navigate(`/split/${data}`, { replace: true });
   };
 
-  if (authLoading || loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-      </div>
-    );
-  }
+  const myName = name ?? profile?.full_name ?? '';
+  const handleNew = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!myName.trim()) return setError('Enter your name.');
+    join({ p_name: myName.trim() });
+  };
 
-  if (!isAuthenticated) {
+  const content = () => {
+    if (loading || (isAuthenticated && invite.isPending)) {
+      return <Loader2 className="mx-auto h-8 w-8 animate-spin text-muted-foreground" aria-label="Loading" />;
+    }
+    if (!isAuthenticated) {
+      return (
+        <EmptyState
+          icon={Users}
+          title="You're invited to split costs"
+          description="Sign in or make a free account, and you come straight back here."
+          actionLabel="Sign in to join"
+          actionPath={`/auth?redirect=/split/join/${inviteCode}`}
+        />
+      );
+    }
+    if (!invite.data) {
+      return invite.isError ? (
+        <EmptyState icon={Link2Off} title="This didn't load" description="Check your internet connection." actionLabel="Try again" onAction={() => invite.refetch()} />
+      ) : (
+        <EmptyState icon={Link2Off} title="This link doesn't work" description="Ask the person who sent it for a new one." actionLabel="Go to my groups" actionPath="/split" />
+      );
+    }
+    const { name: groupName, places } = invite.data;
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardHeader className="text-center">
-            <Users className="h-12 w-12 mx-auto text-primary mb-2" />
-            <CardTitle>Sign in to Join</CardTitle>
-            <CardDescription>
-              You need to sign in to join this expense group
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button className="w-full" onClick={() => navigate(`/auth?redirect=/split/join/${inviteCode}`)}>
-              Sign In
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <section className="wealth-card">
+        <h1 className="break-words text-xl font-bold tracking-tight">Join {groupName}</h1>
+        {places.length > 0 && (
+          <>
+            <p className="mt-1 text-sm text-muted-foreground">Which one are you?</p>
+            <ul className="mt-2 divide-y divide-border/60">
+              {places.map(place => (
+                <li key={place.id}>
+                  <button
+                    type="button"
+                    onClick={() => join({ p_member_id: place.id })}
+                    disabled={joining !== null}
+                    className="flex min-h-14 w-full items-center gap-3 py-2 text-left transition-opacity hover:opacity-80 disabled:opacity-50"
+                  >
+                    <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-sm font-medium text-muted-foreground">
+                      {place.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span className="min-w-0 flex-1 break-words text-sm font-medium">{place.name}</span>
+                    {joining === place.id
+                      ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />
+                      : <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        <form onSubmit={handleNew} className={places.length > 0 ? 'mt-3 space-y-3 border-t border-border/60 pt-4' : 'mt-4 space-y-3'} noValidate>
+          <div className="space-y-2">
+            <Label htmlFor="join-name">{places.length > 0 ? 'Not in the list? Your name' : 'Your name'}</Label>
+            <Input id="join-name" value={myName} onChange={e => setName(e.target.value)} maxLength={60} autoComplete="name" />
+          </div>
+          <FormError message={error} />
+          <Button type="submit" variant={places.length > 0 ? 'secondary' : 'default'} className="w-full" disabled={joining !== null}>
+            {joining === 'new' ? 'Joining...' : places.length > 0 ? 'Join as someone new' : 'Join'}
+          </Button>
+        </form>
+      </section>
     );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="max-w-md w-full">
-          <CardHeader className="text-center">
-            <XCircle className="h-12 w-12 mx-auto text-destructive mb-2" />
-            <CardTitle>Invalid Invite</CardTitle>
-            <CardDescription>{error}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button variant="outline" className="w-full" onClick={() => navigate('/split')}>
-              Go to Split Expenses
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (!group) return null;
+  };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <Card className="max-w-md w-full">
-        <CardHeader className="text-center">
-          <CheckCircle className="h-12 w-12 mx-auto text-green-500 mb-2" />
-          <CardTitle>Join "{group.name}"</CardTitle>
-          {group.description && (
-            <CardDescription>{group.description}</CardDescription>
-          )}
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Label htmlFor="name">Your Name</Label>
-            <Input
-              id="name"
-              placeholder="Enter your name"
-              value={memberName}
-              onChange={(e) => setMemberName(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">This name will be shown to other group members</p>
-          </div>
-
-          {nameConflict && (
-            <Alert>
-              <AlertTriangle className="h-4 w-4" />
-              <AlertDescription>
-                A member named "{nameConflict.name}" already exists but hasn't joined yet. 
-                Clicking "Join" will link your account to this existing member.
-              </AlertDescription>
-            </Alert>
-          )}
-
-          <Button 
-            className="w-full" 
-            onClick={handleJoin} 
-            disabled={joining || !memberName.trim()}
-          >
-            {joining ? (
-              <>
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Joining...
-              </>
-            ) : nameConflict ? (
-              'Join as Existing Member'
-            ) : (
-              'Join Group'
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-    </div>
+    <main className="flex min-h-screen items-center justify-center bg-background p-4">
+      <div className="w-full max-w-md space-y-4">
+        {content()}
+        <p className="text-center text-sm text-muted-foreground">
+          <Link to="/" className="tap-area hover:text-foreground hover:underline underline-offset-4">Tharwa Net</Link>
+        </p>
+      </div>
+    </main>
   );
 }

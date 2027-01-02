@@ -42,6 +42,24 @@ export const CATEGORY_COLORS: Record<AssetCategory, string> = {
   'DigiGold': 'hsl(var(--asset-gold))',
 };
 
+/** How the stored kinds of assets are called on screen. */
+const ASSET_NAMES: Record<string, string> = {
+  'Land Asset': 'Property',
+  TokenRE: 'Tokenised property',
+  Stocks: 'Stocks & funds',
+  PF: 'Provident fund',
+  DigiGold: 'Digital gold',
+};
+export const assetName = (category: string) => ASSET_NAMES[category] ?? category;
+
+/** How fast an asset can become cash, from the stored level. */
+export const LIQUIDITY_LEVELS: { value: LiquidityLevel; label: string }[] = [
+  { value: 'L1', label: 'Within days' },
+  { value: 'L2', label: 'Within weeks' },
+  { value: 'L3', label: 'Takes months or longer' },
+  { value: 'NL', label: 'Locked, not for sale' },
+];
+
 export const LIQUIDITY_LABELS: Record<LiquidityLevel, string> = {
   'L1': 'Highly Liquid',
   'L2': 'Liquid',
@@ -108,36 +126,19 @@ export interface Transaction {
   date: string;
 }
 
-export const EXCHANGE_RATES: Record<string, number> = {
-  'AED_USD': 0.27,
-  'AED_INR': 24.44,
-  'USD_AED': 3.67,
-  'USD_INR': 89.86,
-  'INR_AED': 0.041,
-  'INR_USD': 0.011,
-};
-
-export function convertCurrency(amount: number, from: Currency, to: Currency): number {
-  if (from === to) return amount;
-  const key = `${from}_${to}`;
-  const rate = EXCHANGE_RATES[key];
-  if (rate) return amount * rate;
-  return amount;
-}
-
-export function formatCurrency(amount: number, currency: Currency = 'AED'): string {
-  const symbols: Record<Currency, string> = {
-    'AED': 'AED ',
+export function formatCurrency(amount: number, currency: Currency | string = 'AED'): string {
+  const symbols: Record<string, string> = {
+    'AED': 'AED\u00a0',
     'USD': '$',
     'INR': '₹',
     'PND': '£',
-    'KWD': 'KWD ',
-    'OMR': 'OMR ',
-    'JOR': 'JOD ',
-    'SAR': 'SAR ',
+    'KWD': 'KWD\u00a0',
+    'OMR': 'OMR\u00a0',
+    'JOR': 'JOD\u00a0',
+    'SAR': 'SAR\u00a0',
   };
   
-  return `${symbols[currency]}${amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
+  return `${symbols[currency] ?? `${currency}\u00a0`}${amount.toLocaleString('en-US', { maximumFractionDigits: 0 })}`;
 }
 
 export function formatCompact(amount: number): string {

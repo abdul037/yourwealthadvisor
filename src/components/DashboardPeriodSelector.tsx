@@ -26,7 +26,7 @@ export function DashboardPeriodSelector({ value, onChange }: DashboardPeriodSele
           key={period.value}
           value={period.value}
           size="sm"
-          className="text-xs px-3 py-1.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground rounded-md"
+          className="tap-area text-xs px-3 py-1.5 data-[state=on]:bg-primary data-[state=on]:text-primary-foreground rounded-md"
         >
           {period.label}
         </ToggleGroupItem>

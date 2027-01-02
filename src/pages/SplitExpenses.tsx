@@ -1,200 +1,123 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Users, Calendar, ArrowRight, Utensils, Plane, PartyPopper, ShoppingBag } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge';
-import { PageHeader } from '@/components/PageHeader';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronRight, Plus, Users } from 'lucide-react';
 import { AppLayout } from '@/components/AppLayout';
-import { useExpenseGroups } from '@/hooks/useExpenseGroups';
-import { format } from 'date-fns';
+import { EmptyState } from '@/components/EmptyState';
+import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { PageHeader } from '@/components/PageHeader';
+import { SplitGroupDialog } from '@/components/SplitGroupDialog';
+import { SummaryCard } from '@/components/SummaryCard';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useSplitGroups } from '@/hooks/useSplitGroups';
+import { convertToAED } from '@/lib/currencyUtils';
+import { balancesOf, isEven, moneyIn, type SplitGroup } from '@/lib/split';
 
-const categoryIcons: Record<string, React.ElementType> = {
-  trip: Plane,
-  food: Utensils,
-  party: PartyPopper,
-  shopping: ShoppingBag,
-  other: Users,
-};
-
-const categoryColors: Record<string, string> = {
-  trip: 'bg-blue-500/10 text-blue-500 border-blue-500/20',
-  food: 'bg-orange-500/10 text-orange-500 border-orange-500/20',
-  party: 'bg-purple-500/10 text-purple-500 border-purple-500/20',
-  shopping: 'bg-green-500/10 text-green-500 border-green-500/20',
-  other: 'bg-gray-500/10 text-gray-500 border-gray-500/20',
+/** "Sara, Omar and 2 more" */
+const peopleIn = (group: SplitGroup, userId?: string) => {
+  const others = group.members.filter(member => member.user_id !== userId).map(member => member.name);
+  if (others.length === 0) return 'Only you so far';
+  if (others.length <= 2) return others.join(' and ');
+  return `${others.slice(0, 2).join(', ')} and ${others.length - 2} more`;
 };
 
 export default function SplitExpenses() {
-  const { groups, isLoading, createGroup } = useExpenseGroups();
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [newGroup, setNewGroup] = useState({
-    name: '',
-    description: '',
-    category: 'other',
-    currency: 'AED',
-  });
+  const { groups, isLoading, isError, refetch, addGroup, userId } = useSplitGroups();
+  const { formatAmount } = useFormattedCurrency();
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
 
-  const handleCreate = async () => {
-    if (!newGroup.name.trim()) return;
-    await createGroup.mutateAsync(newGroup);
-    setIsCreateOpen(false);
-    setNewGroup({ name: '', description: '', category: 'other', currency: 'AED' });
-  };
+  const rows = groups.map(group => ({
+    group,
+    balance: balancesOf(group).find(({ member }) => member.user_id === userId)?.balance ?? 0,
+  }));
+  const inAED = rows.filter(row => !isEven(row.balance)).map(row => convertToAED(row.balance, row.group.currency));
+  const toGet = inAED.filter(amount => amount > 0).reduce((sum, amount) => sum + amount, 0);
+  const toPay = -inAED.filter(amount => amount < 0).reduce((sum, amount) => sum + amount, 0);
+  const net = toGet - toPay;
 
   return (
     <AppLayout>
-      <div className="container py-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <PageHeader 
-            title="Split Expenses" 
-            description="Split bills with friends for trips, dinners, and outings"
-          />
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2">
-                <Plus className="h-4 w-4" />
-                New Group
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create Split Group</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 pt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Group Name</Label>
-                  <Input
-                    id="name"
-                    placeholder="e.g. Dubai Trip, Team Lunch"
-                    value={newGroup.name}
-                    onChange={(e) => setNewGroup({ ...newGroup, name: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description (optional)</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="What's this group for?"
-                    value={newGroup.description}
-                    onChange={(e) => setNewGroup({ ...newGroup, description: e.target.value })}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Category</Label>
-                    <Select value={newGroup.category} onValueChange={(v) => setNewGroup({ ...newGroup, category: v })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="trip">🛫 Trip</SelectItem>
-                        <SelectItem value="food">🍽️ Food & Dining</SelectItem>
-                        <SelectItem value="party">🎉 Party</SelectItem>
-                        <SelectItem value="shopping">🛍️ Shopping</SelectItem>
-                        <SelectItem value="other">📋 Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Currency</Label>
-                    <Select value={newGroup.currency} onValueChange={(v) => setNewGroup({ ...newGroup, currency: v })}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="AED">AED</SelectItem>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="INR">INR</SelectItem>
-                        <SelectItem value="PKR">PKR</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <Button 
-                  className="w-full" 
-                  onClick={handleCreate}
-                  disabled={!newGroup.name.trim() || createGroup.isPending}
-                >
-                  {createGroup.isPending ? 'Creating...' : 'Create Group'}
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
-        </div>
+      <div className="container mx-auto max-w-full px-4 pt-4 pb-6 sm:px-6 sm:py-8">
+        <PageHeader
+          title="Split Expenses"
+          description="Share the cost of a trip, a dinner or a flat, and see who owes whom"
+          actions={groups.length > 0 && (
+            <Button size="sm" onClick={() => setAdding(true)} className="gap-1.5">
+              <Plus className="h-4 w-4" />
+              New group
+            </Button>
+          )}
+        />
 
         {isLoading ? (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {[1, 2, 3].map((i) => (
-              <Card key={i} className="animate-pulse">
-                <CardHeader>
-                  <div className="h-6 bg-muted rounded w-2/3" />
-                  <div className="h-4 bg-muted rounded w-1/2 mt-2" />
-                </CardHeader>
-                <CardContent>
-                  <div className="h-10 bg-muted rounded" />
-                </CardContent>
-              </Card>
-            ))}
+          <div className="space-y-4">
+            <Skeleton className="h-28 rounded-2xl" />
+            <Skeleton className="h-40 rounded-2xl" />
           </div>
+        ) : isError ? (
+          <EmptyState icon={Users} title="Your groups didn't load" description="Check your internet connection." actionLabel="Try again" onAction={() => refetch()} />
         ) : groups.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Users className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No split groups yet</h3>
-              <p className="text-muted-foreground text-center mb-4">
-                Create a group to start splitting expenses with friends
-              </p>
-              <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-                <Plus className="h-4 w-4" />
-                Create Your First Group
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Users}
+            title="Split a bill with friends"
+            description="Make a group for a trip or a dinner. Add who paid what, and see who owes whom."
+            actionLabel="New group"
+            onAction={() => setAdding(true)}
+          />
         ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {groups.map((group) => {
-              const Icon = categoryIcons[group.category] || Users;
-              return (
-                <Link key={group.id} to={`/split/${group.id}`}>
-                  <Card className="hover:shadow-lg transition-all hover:border-primary/50 cursor-pointer h-full">
-                    <CardHeader className="pb-3">
-                      <div className="flex items-start justify-between">
-                        <div className={`p-2 rounded-lg ${categoryColors[group.category]}`}>
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        {group.is_settled && (
-                          <Badge variant="secondary">Settled</Badge>
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
+            <SummaryCard
+              label={isEven(net) ? 'Between you and your friends' : net > 0 ? 'You get back' : 'You owe'}
+              value={isEven(net) ? 'All even' : formatAmount(Math.abs(net))}
+              tone={isEven(net) ? undefined : net > 0 ? 'positive' : 'negative'}
+              note={groups.length === 1 ? 'In 1 group' : `In ${groups.length} groups`}
+              stats={toGet > 0 && toPay > 0 ? [
+                { label: 'You get back', value: formatAmount(toGet), tone: 'positive' },
+                { label: 'You owe', value: formatAmount(toPay), tone: 'negative' },
+              ] : []}
+            />
+            <section aria-label="Your groups" className="wealth-card">
+              <h2 className="text-base font-semibold">Your groups</h2>
+              <ul className="-mb-2 mt-1 divide-y divide-border/60">
+                {rows.map(({ group, balance }) => (
+                  <li key={group.id}>
+                    <Link to={`/split/${group.id}`} className="flex min-h-14 items-center gap-3 py-2.5 transition-opacity hover:opacity-80">
+                      <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                        <Users className="h-4 w-4" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="line-clamp-2 break-words text-sm font-medium">{group.name}</span>
+                        <span className="block truncate text-xs text-muted-foreground">{peopleIn(group, userId)}</span>
+                      </span>
+                      <span className="shrink-0 text-right">
+                        {isEven(balance) ? (
+                          <span className="text-xs text-muted-foreground">{group.expenses.length > 0 ? 'Even' : 'No costs yet'}</span>
+                        ) : (
+                          <>
+                            <span className="block text-sm font-semibold tabular-nums">{moneyIn(group.currency, Math.abs(balance))}</span>
+                            <span className={balance > 0 ? 'block text-xs text-wealth-positive' : 'block text-xs text-wealth-negative'}>
+                              {balance > 0 ? 'you get back' : 'you owe'}
+                            </span>
+                          </>
                         )}
-                      </div>
-                      <CardTitle className="mt-3">{group.name}</CardTitle>
-                      {group.description && (
-                        <CardDescription className="line-clamp-2">{group.description}</CardDescription>
-                      )}
-                    </CardHeader>
-                    <CardContent>
-                      <div className="flex items-center justify-between text-sm text-muted-foreground">
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          {format(new Date(group.created_at), 'MMM d, yyyy')}
-                        </div>
-                        <div className="flex items-center gap-1 text-primary">
-                          View <ArrowRight className="h-4 w-4" />
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
+                      </span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           </div>
         )}
       </div>
+
+      {adding && (
+        <SplitGroupDialog
+          onClose={() => setAdding(false)}
+          onSave={async values => { navigate(`/split/${await addGroup.mutateAsync(values)}`); }}
+        />
+      )}
     </AppLayout>
   );
 }

@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
+import { getCurrentUser } from '@/lib/session';
 
 export interface Circle {
   id: string;
@@ -49,7 +50,7 @@ export function useCircles() {
   const { data: memberships = [] } = useQuery({
     queryKey: ['circle-memberships'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return [];
 
       const { data, error } = await supabase
@@ -65,7 +66,7 @@ export function useCircles() {
   // Join a circle
   const joinCircle = useMutation({
     mutationFn: async (circleId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase
@@ -92,7 +93,7 @@ export function useCircles() {
   // Leave a circle
   const leaveCircle = useMutation({
     mutationFn: async (circleId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase

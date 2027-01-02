@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
 
 export interface LinkedAccount {
   id: string;
@@ -30,19 +31,25 @@ export interface CreateLinkedAccountInput {
 
 export interface UpdateLinkedAccountInput {
   id: string;
+  platform_name?: string;
+  account_type?: string;
+  account_number?: string | null;
   opening_balance?: number;
+  currency?: string;
   is_active?: boolean;
   last_synced?: string;
 }
 
+/** platform_id for accounts the user adds and updates by hand (no bank connection). */
+export const MANUAL_PLATFORM_ID = 'manual';
+
 export function useLinkedAccounts() {
   const queryClient = useQueryClient();
 
-  const { data: accounts = [], isLoading, error } = useQuery({
+  const { data: accounts = [], isLoading, error, isLoadingError } = useQuery({
     queryKey: ['linked-accounts'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      console.log('[useLinkedAccounts] Fetching for user:', user?.id);
+      const user = await getCurrentUser();
       if (!user) return [];
 
       const { data, error } = await supabase
@@ -51,18 +58,14 @@ export function useLinkedAccounts() {
         .eq('is_active', true)
         .order('created_at', { ascending: true });
 
-      if (error) {
-        console.error('[useLinkedAccounts] Fetch error:', error);
-        throw error;
-      }
-      console.log('[useLinkedAccounts] Fetched:', data?.length, 'linked accounts');
+      if (error) throw error;
       return data as LinkedAccount[];
     },
   });
 
   const createAccount = useMutation({
     mutationFn: async (input: CreateLinkedAccountInput) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { data, error } = await supabase
@@ -86,8 +89,8 @@ export function useLinkedAccounts() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['linked-accounts'] });
       toast({
-        title: 'Account Connected',
-        description: 'Bank account has been linked successfully.',
+        title: 'Account added',
+        description: 'It now counts towards your net worth.',
       });
     },
     onError: (error) => {
@@ -115,8 +118,8 @@ export function useLinkedAccounts() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['linked-accounts'] });
       toast({
-        title: 'Account Updated',
-        description: 'Account balance has been updated.',
+        title: 'Account updated',
+        description: 'Your changes are saved.',
       });
     },
     onError: (error) => {
@@ -141,9 +144,8 @@ export function useLinkedAccounts() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['linked-accounts'] });
       toast({
-        title: 'Account Disconnected',
-        description: 'Bank account has been unlinked.',
-        variant: 'destructive',
+        title: 'Account removed',
+        description: 'It no longer counts towards your net worth.',
       });
     },
     onError: (error) => {
@@ -180,6 +182,7 @@ export function useLinkedAccounts() {
     accounts,
     isLoading,
     error,
+    isLoadingError,
     createAccount,
     updateAccount,
     deleteAccount,

@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import { Home, ArrowLeft, Search, FileQuestion } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TharwaLogo } from "@/components/TharwaLogo";
+import { isHiddenSection } from "@/lib/navigation";
 
 const NotFound = () => {
   const location = useLocation();
@@ -39,12 +40,10 @@ const NotFound = () => {
         
         {/* Navigation Options */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center mb-8">
-          <Link to="/">
-            <Button className="gap-2 w-full sm:w-auto">
+          <Button asChild className="gap-2 w-full sm:w-auto"><Link to="/">
               <Home className="w-4 h-4" />
               Go to Dashboard
-            </Button>
-          </Link>
+            </Link></Button>
           <Button variant="outline" onClick={() => window.history.back()} className="gap-2">
             <ArrowLeft className="w-4 h-4" />
             Go Back
@@ -55,27 +54,15 @@ const NotFound = () => {
         <div className="pt-6 border-t border-border">
           <p className="text-sm text-muted-foreground mb-3">Quick links:</p>
           <div className="flex flex-wrap gap-2 justify-center">
-            <Link to="/income">
-              <Button variant="ghost" size="sm">Income</Button>
-            </Link>
-            <Link to="/expenses">
-              <Button variant="ghost" size="sm">Expenses</Button>
-            </Link>
-            <Link to="/budget">
-              <Button variant="ghost" size="sm">Budget</Button>
-            </Link>
-            <Link to="/savings">
-              <Button variant="ghost" size="sm">Savings</Button>
-            </Link>
-            <Link to="/investments">
-              <Button variant="ghost" size="sm">Investments</Button>
-            </Link>
-            <Link to="/debt">
-              <Button variant="ghost" size="sm">Debt</Button>
-            </Link>
-            <Link to="/trends">
-              <Button variant="ghost" size="sm">Trends</Button>
-            </Link>
+            <Button asChild variant="ghost" size="sm"><Link to="/income">Income</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link to="/expenses">Expenses</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link to="/budget">Budget</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link to="/savings">Savings</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link to="/investments">Investments</Link></Button>
+            <Button asChild variant="ghost" size="sm"><Link to="/debt">Debt</Link></Button>
+            {!isHiddenSection('/trends') && (
+              <Button asChild variant="ghost" size="sm"><Link to="/trends">Trends</Link></Button>
+            )}
           </div>
         </div>
       </div>

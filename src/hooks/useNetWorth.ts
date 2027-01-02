@@ -1,52 +1,26 @@
 import { useMemo } from 'react';
 import { useAssets } from './useAssets';
+import { useDebts } from './useDebts';
 import { useTransactions } from './useTransactions';
 import { useLinkedAccounts } from './useLinkedAccounts';
-import { convertToAED } from '@/lib/currencyUtils';
+import { calculateNetWorth } from '@/lib/finance';
 
+/** The person's net worth. Every screen that shows it should use this hook. */
 export function useNetWorth() {
-  const { assets, isLoading: assetsLoading } = useAssets();
-  const { transactions, isLoading: transactionsLoading } = useTransactions();
-  const { accounts: linkedAccounts, isLoading: linkedAccountsLoading } = useLinkedAccounts();
+  const { assets, isLoading: assetsLoading, isLoadingError: assetsFailed } = useAssets();
+  const { debts, isLoading: debtsLoading, isLoadingError: debtsFailed } = useDebts();
+  const { transactions, isLoading: transactionsLoading, isLoadingError: transactionsFailed } = useTransactions();
+  const { accounts, isLoading: accountsLoading, isLoadingError: accountsFailed } = useLinkedAccounts();
 
-  const isLoading = assetsLoading || transactionsLoading || linkedAccountsLoading;
-
-  const { totalIncome, totalExpenses, cashPosition } = useMemo(() => {
-    const income = transactions
-      .filter(t => t.type === 'income')
-      .reduce((sum, t) => sum + convertToAED(t.amount, t.currency || 'AED'), 0);
-    
-    const expenses = transactions
-      .filter(t => t.type === 'expense')
-      .reduce((sum, t) => sum + convertToAED(t.amount, t.currency || 'AED'), 0);
-
-    return {
-      totalIncome: income,
-      totalExpenses: expenses,
-      cashPosition: income - expenses,
-    };
-  }, [transactions]);
-
-  const assetsTotal = useMemo(() => 
-    assets.reduce((sum, asset) => 
-      sum + convertToAED(asset.amount || 0, asset.currency || 'AED'), 0
-    ), [assets]);
-
-  const linkedAccountsBalance = useMemo(() => 
-    (linkedAccounts || []).reduce((sum, acc) => {
-      const valueInAED = convertToAED(acc.opening_balance, acc.currency);
-      return sum + (valueInAED > 0 ? valueInAED : 0);
-    }, 0), [linkedAccounts]);
-
-  const netWorth = assetsTotal + linkedAccountsBalance + cashPosition;
+  const summary = useMemo(
+    () => calculateNetWorth({ assets, accounts, debts, transactions }),
+    [assets, accounts, debts, transactions],
+  );
 
   return {
-    netWorth,
-    assetsTotal,
-    linkedAccountsBalance,
-    cashPosition,
-    totalIncome,
-    totalExpenses,
-    isLoading,
+    ...summary,
+    isLoading: assetsLoading || debtsLoading || transactionsLoading || accountsLoading,
+    /** True when part of the data could not be loaded, so the figures would be wrong. */
+    isLoadingError: assetsFailed || debtsFailed || transactionsFailed || accountsFailed,
   };
 }

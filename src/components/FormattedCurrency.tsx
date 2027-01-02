@@ -1,15 +1,15 @@
 import { useCurrency } from '@/components/CurrencyConverter';
 import { Currency } from '@/lib/portfolioData';
+import { convertToAED } from '@/lib/currencyUtils';
 
 type ExtendedCurrency = 'AED' | 'USD' | 'INR' | 'PKR';
 
-// Helper to convert any currency to ExtendedCurrency for display
-const toExtendedCurrency = (currency: string): ExtendedCurrency => {
-  if (['AED', 'USD', 'INR', 'PKR'].includes(currency)) {
-    return currency as ExtendedCurrency;
-  }
-  return 'AED'; // Default fallback
-};
+// The display code knows four currencies. Amounts in any other one are turned into AED first,
+// so EUR 100 is never shown as AED 100.
+const toDisplayable = (amount: number, currency: string): [number, ExtendedCurrency] =>
+  ['AED', 'USD', 'INR', 'PKR'].includes(currency)
+    ? [amount, currency as ExtendedCurrency]
+    : [convertToAED(amount, currency), 'AED'];
 
 interface FormattedCurrencyProps {
   amount: number;
@@ -27,10 +27,10 @@ export function FormattedCurrency({
   compact = false
 }: FormattedCurrencyProps) {
   const { format, convert, displayCurrency } = useCurrency();
-  const fromCurrency = toExtendedCurrency(from);
+  const [value, fromCurrency] = toDisplayable(amount, from);
   
   if (compact) {
-    const converted = convert(amount, fromCurrency);
+    const converted = convert(value, fromCurrency);
     const symbols: Record<ExtendedCurrency, string> = {
       'AED': 'AED',
       'USD': '$',
@@ -50,12 +50,12 @@ export function FormattedCurrency({
     
     return (
       <span className={className}>
-        {showSymbol ? `${symbols[displayCurrency]} ` : ''}{formatCompact(converted)}
+        {showSymbol ? `${symbols[displayCurrency]}\u00a0` : ''}{formatCompact(converted)}
       </span>
     );
   }
   
-  return <span className={className}>{format(amount, fromCurrency)}</span>;
+  return <span className={className}>{format(value, fromCurrency)}</span>;
 }
 
 // Hook for getting formatted currency values
@@ -70,20 +70,19 @@ export function useFormattedCurrency() {
   };
   
   const formatAmount = (amount: number, from: ExtendedCurrency | Currency | string = 'AED') => {
-    const fromCurrency = toExtendedCurrency(from);
-    return format(amount, fromCurrency);
+    return format(...toDisplayable(amount, from));
   };
   
   const formatCompact = (amount: number, from: ExtendedCurrency | Currency | string = 'AED') => {
-    const fromCurrency = toExtendedCurrency(from);
-    const converted = convert(amount, fromCurrency);
+    const [value, fromCurrency] = toDisplayable(amount, from);
+    const converted = convert(value, fromCurrency);
     if (converted >= 1000000) {
-      return `${symbols[displayCurrency]} ${(converted / 1000000).toFixed(1)}M`;
+      return `${symbols[displayCurrency]}\u00a0${(converted / 1000000).toFixed(1)}M`;
     }
     if (converted >= 1000) {
-      return `${symbols[displayCurrency]} ${(converted / 1000).toFixed(1)}K`;
+      return `${symbols[displayCurrency]}\u00a0${(converted / 1000).toFixed(1)}K`;
     }
-    return format(amount, fromCurrency);
+    return format(value, fromCurrency);
   };
   
   return { formatAmount, formatCompact, convert, displayCurrency, symbol: symbols[displayCurrency] };

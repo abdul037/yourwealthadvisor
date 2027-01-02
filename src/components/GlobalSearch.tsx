@@ -19,6 +19,7 @@ import {
   Target,
   Sparkles,
   Settings,
+  KeyRound,
   Search,
   FileDown,
 } from 'lucide-react';
@@ -27,18 +28,20 @@ import { useAssets } from '@/hooks/useAssets';
 import { useTransactions } from '@/hooks/useTransactions';
 import { useDebts } from '@/hooks/useDebts';
 import { useMilestones } from '@/hooks/useMilestones';
+import { isHiddenSection } from '@/lib/navigation';
 
 const navigationItems = [
   { name: 'Dashboard', path: '/', icon: LayoutDashboard, keywords: ['home', 'overview'] },
   { name: 'Income', path: '/income', icon: DollarSign, keywords: ['salary', 'earnings', 'revenue'] },
   { name: 'Expenses', path: '/expenses', icon: Receipt, keywords: ['spending', 'costs', 'bills'] },
-  { name: 'Budget Planner', path: '/budget', icon: Wallet, keywords: ['allocation', 'planning'] },
-  { name: 'Debt Tracker', path: '/debt', icon: TrendingDown, keywords: ['loans', 'mortgage', 'credit'] },
-  { name: 'Financial Trends', path: '/trends', icon: LineChart, keywords: ['charts', 'analytics', 'net worth'] },
+  { name: 'Budget', path: '/budget', icon: Wallet, keywords: ['allocation', 'planning'] },
+  { name: 'Debt', path: '/debt', icon: TrendingDown, keywords: ['loans', 'mortgage', 'credit'] },
+  { name: 'Trends', path: '/trends', icon: LineChart, keywords: ['charts', 'analytics', 'net worth'] },
   { name: 'Savings Goals', path: '/savings', icon: Target, keywords: ['goals', 'targets', 'milestones'] },
   { name: 'AI Tools', path: '/ai-tools', icon: Sparkles, keywords: ['ai', 'insights', 'categorizer'] },
   { name: 'Settings', path: '/admin', icon: Settings, keywords: ['admin', 'preferences', 'configuration'] },
-];
+  { name: 'Change password', path: '/admin?tab=account', icon: KeyRound, keywords: ['security', 'account', 'sign in'] },
+].filter(item => !isHiddenSection(item.path));
 
 interface GlobalSearchProps {
   onExportClick?: () => void;
@@ -79,13 +82,13 @@ export function GlobalSearch({ onExportClick }: GlobalSearchProps) {
   return (
     <>
       <Button
-        variant="outline"
-        className="relative h-9 w-9 p-0 xl:h-10 xl:w-60 xl:justify-start xl:px-3 xl:py-2"
+        variant="ghost"
+        className="tap-area relative h-9 w-9 p-0 xl:h-10 xl:w-60 xl:justify-start xl:border xl:border-input xl:bg-background xl:px-3 xl:py-2"
         onClick={() => setOpen(true)}
       >
-        <Search className="h-4 w-4 xl:mr-2" />
-        <span className="hidden xl:inline-flex">Search...</span>
-        <kbd className="pointer-events-none absolute right-1.5 top-2 hidden h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 xl:flex">
+        <Search className="h-5 w-5 xl:mr-2 xl:h-4 xl:w-4" />
+        <span className="sr-only xl:not-sr-only">Search...</span>
+        <kbd aria-hidden="true" className="pointer-events-none absolute right-1.5 top-2 hidden h-6 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[11px] font-medium opacity-100 xl:flex">
           <span className="text-xs">⌘</span>K
         </kbd>
       </Button>

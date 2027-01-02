@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 import { useIncomes } from '@/hooks/useIncomes';
 import { useExpenses } from '@/hooks/useTransactions';
 import { useBudgets } from '@/hooks/useBudgets';
-import { useDebts } from '@/hooks/useDebts';
-import { useAssets } from '@/hooks/useAssets';
+import { useNetWorth } from '@/hooks/useNetWorth';
+import { convertToAED } from '@/lib/currencyUtils';
+import { isInMonth } from '@/lib/finance';
 
 interface Insight {
   type: 'warning' | 'success' | 'tip' | 'alert';
@@ -75,17 +77,13 @@ export function AIInsightsPanel() {
   const { totalMonthlyIncome } = useIncomes();
   const { transactions: expenses } = useExpenses();
   const { budgets } = useBudgets();
-  const { debts } = useDebts();
-  const { assets } = useAssets();
+  const { netWorth, debts } = useNetWorth();
 
   const generateInsights = async () => {
     setIsLoading(true);
     setProgress(10);
 
     try {
-      const currentMonth = new Date().getMonth();
-      const currentYear = new Date().getFullYear();
-      
       // Use real income data
       const totalIncome = totalMonthlyIncome || 0;
       
@@ -93,13 +91,10 @@ export function AIInsightsPanel() {
       
       // Calculate expenses by category from real data
       const expensesByCategory: Record<string, number> = {};
-      const currentMonthExpenses = expenses.filter(e => {
-        const d = new Date(e.transaction_date);
-        return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
-      });
+      const currentMonthExpenses = expenses.filter(e => isInMonth(e.transaction_date));
       
       currentMonthExpenses.forEach(e => {
-        expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + e.amount;
+        expensesByCategory[e.category] = (expensesByCategory[e.category] || 0) + convertToAED(e.amount, e.currency);
       });
       
       const totalExpenses = Object.values(expensesByCategory).reduce((a, b) => a + b, 0);
@@ -120,12 +115,6 @@ export function AIInsightsPanel() {
         budgetUtilization[b.category] = b.allocated_amount > 0 ? (spent / b.allocated_amount) * 100 : 0;
       });
       
-      // Calculate real net worth from assets
-      const netWorth = assets.reduce((sum, a) => sum + a.amount, 0);
-      
-      // Calculate real debt total
-      const debtTotal = debts.reduce((sum, d) => sum + d.current_balance, 0);
-      
       setProgress(70);
       
       const financialData = {
@@ -138,7 +127,7 @@ export function AIInsightsPanel() {
         budgetUtilization,
         upcomingBills: 0,
         netWorth,
-        debtTotal,
+        debtTotal: debts,
       };
 
       const { data, error } = await supabase.functions.invoke('generate-insights', {
@@ -147,7 +136,7 @@ export function AIInsightsPanel() {
 
       setProgress(90);
 
-      if (error) throw error;
+      if (error) throw new Error(await getFunctionErrorMessage(error, 'Failed to generate insights'));
       
       if (data.error) {
         throw new Error(data.error);
@@ -214,7 +203,7 @@ export function AIInsightsPanel() {
                 <span className="text-muted-foreground">Analyzing your finances...</span>
                 <span>{progress}%</span>
               </div>
-              <Progress value={progress} />
+              <Progress aria-label="Preparing your insights" value={progress} />
             </div>
           </CardContent>
         )}
@@ -227,7 +216,7 @@ export function AIInsightsPanel() {
           <Card className="border-accent/50 bg-accent/5">
             <CardContent className="p-4">
               <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 shrink-0 rounded-lg bg-accent/20 flex items-center justify-center flex-shrink-0">
                   <TrendingUp className="w-5 h-5 text-accent" />
                 </div>
                 <div className="flex-1">
@@ -276,7 +265,7 @@ export function AIInsightsPanel() {
               >
                 <CardContent className="p-4">
                   <div className="flex items-start gap-3">
-                    <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${INSIGHT_COLORS[insight.type]}`}>
+                    <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${INSIGHT_COLORS[insight.type]}`}>
                       {INSIGHT_ICONS[insight.type]}
                     </div>
                     <div className="flex-1 min-w-0">

@@ -1,230 +1,122 @@
 import { useState } from 'react';
-import { Target, Calendar, TrendingUp, Plus, Trash2, Check, Pencil, Coins } from 'lucide-react';
+import { Check, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Progress } from '@/components/ui/progress';
+import { RowMenu } from '@/components/RowMenu';
 import { SavingsGoal } from '@/hooks/useSavingsGoals';
-import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { localDay } from '@/lib/finance';
 
 interface SavingsGoalCardProps {
   goal: SavingsGoal;
-  onUpdate: (id: string, updates: Partial<SavingsGoal>) => void;
+  onEdit: () => void;
   onDelete: (id: string) => void;
   onAddFunds: (id: string, amount: number) => void;
 }
 
-export function SavingsGoalCard({ goal, onUpdate, onDelete, onAddFunds }: SavingsGoalCardProps) {
+const DAY = 24 * 60 * 60 * 1000;
+
+export function SavingsGoalCard({ goal, onEdit, onDelete, onAddFunds }: SavingsGoalCardProps) {
   const { formatAmount } = useFormattedCurrency();
-  const [addFundsOpen, setAddFundsOpen] = useState(false);
-  const [fundAmount, setFundAmount] = useState('');
-  
-  const progress = Math.min((goal.current_amount / goal.target_amount) * 100, 100);
+  const [adding, setAdding] = useState(false);
+  const [amount, setAmount] = useState('');
+
+  const progress = goal.target_amount > 0 ? Math.min((goal.current_amount / goal.target_amount) * 100, 100) : 0;
   const remaining = Math.max(goal.target_amount - goal.current_amount, 0);
-  
-  const isOverdue = goal.target_date && new Date(goal.target_date) < new Date() && !goal.is_achieved;
-  const daysRemaining = goal.target_date 
-    ? Math.ceil((new Date(goal.target_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
-    : null;
+  const due = goal.target_date ? localDay(goal.target_date) : null;
+  const daysLeft = due ? Math.ceil((due.getTime() - Date.now()) / DAY) : 0;
+  const dueLabel = due?.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
 
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'high': return 'bg-red-500/10 text-red-500 border-red-500/20';
-      case 'medium': return 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20';
-      case 'low': return 'bg-blue-500/10 text-blue-500 border-blue-500/20';
-      default: return 'bg-muted text-muted-foreground';
-    }
-  };
-
-  const getProgressColor = () => {
-    if (goal.is_achieved) return 'hsl(var(--wealth-positive))';
-    if (progress >= 75) return 'hsl(142, 76%, 36%)';
-    if (progress >= 50) return 'hsl(45, 93%, 47%)';
-    if (progress >= 25) return 'hsl(25, 95%, 53%)';
-    return 'hsl(var(--primary))';
-  };
-
-  const handleAddFunds = (e: React.FormEvent) => {
+  const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
-    const amount = parseFloat(fundAmount);
-    if (amount > 0) {
-      onAddFunds(goal.id, amount);
-      setFundAmount('');
-      setAddFundsOpen(false);
-    }
+    const value = Number(amount);
+    if (!(value > 0)) return;
+    onAddFunds(goal.id, value);
+    setAmount('');
+    setAdding(false);
   };
 
-  // Calculate monthly savings needed
-  const monthlyNeeded = daysRemaining && daysRemaining > 0 
-    ? remaining / (daysRemaining / 30)
-    : 0;
+  // What to do about it, in one sentence.
+  let plan = `${formatAmount(remaining)} to go`;
+  if (goal.is_achieved) {
+    plan = goal.achieved_date
+      ? `Reached in ${localDay(goal.achieved_date).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}`
+      : 'Reached';
+  } else if (due && daysLeft > 0) {
+    plan = `${formatAmount(Math.ceil(remaining / Math.max(daysLeft / 30, 1)))} a month gets you there by ${dueLabel}`;
+  } else if (due) {
+    plan = `${formatAmount(remaining)} to go, planned for ${dueLabel}`;
+  }
 
   return (
-    <div className={`p-5 rounded-xl border transition-all hover:shadow-md ${
-      goal.is_achieved 
-        ? 'bg-wealth-positive/5 border-wealth-positive/30' 
-        : 'bg-card border-border'
-    }`}>
-      {/* Header */}
-      <div className="flex items-start justify-between mb-4">
-        <div className="flex items-center gap-3">
-          <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-            goal.is_achieved ? 'bg-wealth-positive/20' : 'bg-primary/10'
-          }`}>
-            {goal.is_achieved ? (
-              <Check className="w-5 h-5 text-wealth-positive" />
-            ) : (
-              <Target className="w-5 h-5 text-primary" />
-            )}
-          </div>
-          <div>
-            <h3 className={`font-semibold ${goal.is_achieved ? 'line-through text-muted-foreground' : ''}`}>
-              {goal.name}
-            </h3>
-            <div className="flex items-center gap-2 mt-1">
-              <Badge variant="outline" className={getPriorityColor(goal.priority)}>
-                {goal.priority}
-              </Badge>
-              {goal.category && (
-                <Badge variant="secondary" className="text-xs">
-                  {goal.category}
-                </Badge>
-              )}
-            </div>
-          </div>
+    <section aria-label={goal.name} className="wealth-card flex flex-col">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="flex items-center gap-2 break-words text-base font-semibold">
+            {goal.is_achieved && <Check className="h-4 w-4 shrink-0 text-wealth-positive" aria-hidden="true" />}
+            {goal.name}
+          </h3>
+          <p className="text-xs text-muted-foreground">
+            {[goal.category, goal.priority === 'high' && !goal.is_achieved && 'High priority'].filter(Boolean).join(' · ')}
+          </p>
         </div>
-        
-        <div className="flex items-center gap-1">
-          {!goal.is_achieved && (
-            <Dialog open={addFundsOpen} onOpenChange={setAddFundsOpen}>
-              <DialogTrigger asChild>
-                <Button variant="ghost" size="icon" className="h-8 w-8">
-                  <Plus className="w-4 h-4" />
-                </Button>
-              </DialogTrigger>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Add Funds to "{goal.name}"</DialogTitle>
-                </DialogHeader>
-                <form onSubmit={handleAddFunds} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Amount</Label>
-                    <Input 
-                      type="number"
-                      value={fundAmount}
-                      onChange={(e) => setFundAmount(e.target.value)}
-                      placeholder="0"
-                      min="0"
-                      step="0.01"
-                      required
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Current: {formatAmount(goal.current_amount)} • Remaining: {formatAmount(remaining)}
-                    </p>
-                  </div>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" className="flex-1" onClick={() => setFundAmount(String(remaining))}>
-                      Complete Goal
-                    </Button>
-                    <Button type="submit" className="flex-1">
-                      <Coins className="w-4 h-4 mr-2" />
-                      Add Funds
-                    </Button>
-                  </div>
-                </form>
-              </DialogContent>
-            </Dialog>
-          )}
-          <Button 
-            variant="ghost" 
-            size="icon"
-            className="h-8 w-8 text-destructive hover:text-destructive"
-            onClick={() => onDelete(goal.id)}
-          >
-            <Trash2 className="w-4 h-4" />
+        <div className="-mt-2">
+          <RowMenu name={goal.name} onEdit={onEdit} onDelete={() => onDelete(goal.id)} />
+        </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+        <p>
+          <span className="font-semibold tabular-nums">{formatAmount(goal.current_amount)}</span>
+          <span className="text-muted-foreground"> of {formatAmount(goal.target_amount)}</span>
+        </p>
+        <p className="font-semibold tabular-nums">{Math.floor(progress)}%</p>
+      </div>
+      <Progress value={progress} className="mt-2 h-2" aria-label={`${goal.name} progress`} />
+      <p className="mt-2 text-xs text-muted-foreground">{plan}</p>
+
+      {!goal.is_achieved && (
+        <div className="mt-auto pt-4">
+          <Button variant="secondary" size="sm" onClick={() => setAdding(true)} aria-label={`Add money to ${goal.name}`} className="w-full gap-1.5">
+            <Plus className="h-4 w-4" />
+            Add money
           </Button>
         </div>
-      </div>
-
-      {/* Progress */}
-      <div className="mb-4">
-        <div className="flex items-center justify-between mb-2">
-          <span className="text-sm text-muted-foreground">Progress</span>
-          <span className="text-sm font-semibold">{progress.toFixed(0)}%</span>
-        </div>
-        <Progress 
-          value={progress} 
-          className="h-3"
-          indicatorColor={getProgressColor()}
-        />
-      </div>
-
-      {/* Amount Info */}
-      <div className="grid grid-cols-2 gap-3 mb-4">
-        <div className="p-3 rounded-lg bg-muted/50">
-          <p className="text-xs text-muted-foreground mb-1">Saved</p>
-          <p className="font-mono font-semibold text-wealth-positive">
-            {formatAmount(goal.current_amount)}
-          </p>
-        </div>
-        <div className="p-3 rounded-lg bg-muted/50">
-          <p className="text-xs text-muted-foreground mb-1">Target</p>
-          <p className="font-mono font-semibold">
-            {formatAmount(goal.target_amount)}
-          </p>
-        </div>
-      </div>
-
-      {/* Remaining & Timeline */}
-      {!goal.is_achieved && (
-        <div className="space-y-2 pt-3 border-t border-border">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">Remaining</span>
-            <span className="font-mono font-medium">{formatAmount(remaining)}</span>
-          </div>
-          
-          {goal.target_date && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-1 text-muted-foreground">
-                <Calendar className="w-3 h-3" />
-                Target Date
-              </span>
-              <span className={`font-medium ${isOverdue ? 'text-destructive' : ''}`}>
-                {new Date(goal.target_date).toLocaleDateString('en-US', { 
-                  month: 'short', 
-                  day: 'numeric',
-                  year: 'numeric' 
-                })}
-                {isOverdue && ' (Overdue)'}
-              </span>
-            </div>
-          )}
-
-          {monthlyNeeded > 0 && daysRemaining && daysRemaining > 0 && (
-            <div className="flex items-center justify-between text-sm">
-              <span className="flex items-center gap-1 text-muted-foreground">
-                <TrendingUp className="w-3 h-3" />
-                Monthly Needed
-              </span>
-              <span className="font-mono font-medium text-primary">
-                {formatAmount(monthlyNeeded)}/mo
-              </span>
-            </div>
-          )}
-        </div>
       )}
 
-      {/* Achieved Date */}
-      {goal.is_achieved && goal.achieved_date && (
-        <div className="pt-3 border-t border-wealth-positive/30">
-          <div className="flex items-center gap-2 text-sm text-wealth-positive">
-            <Check className="w-4 h-4" />
-            <span>Achieved on {new Date(goal.achieved_date).toLocaleDateString()}</span>
-          </div>
-        </div>
-      )}
-    </div>
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Add money to {goal.name}</DialogTitle>
+            <DialogDescription>{formatAmount(remaining)} to go.</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleAdd} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor={`add-to-${goal.id}`}>Amount (AED)</Label>
+              <Input
+                id={`add-to-${goal.id}`}
+                type="number"
+                inputMode="decimal"
+                value={amount}
+                onChange={e => setAmount(e.target.value)}
+                placeholder="0"
+                min="0"
+                step="0.01"
+                required
+              />
+            </div>
+            <div className="flex gap-2">
+              <Button type="button" variant="outline" className="flex-1" onClick={() => setAmount(String(remaining))}>
+                All that's left
+              </Button>
+              <Button type="submit" className="flex-1">Add money</Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </section>
   );
 }

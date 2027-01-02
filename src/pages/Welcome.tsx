@@ -1,14 +1,16 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useRef, useState } from 'react';
 import { 
-  TrendingUp, Wallet, PiggyBank, CreditCard, BarChart3, 
-  Shield, ArrowRight, Sparkles, Brain, Users, Landmark,
-  Trophy, Download, Crown, Check, Globe, Lock, Zap,
+  TrendingDown, Wallet, PiggyBank, CreditCard, BarChart3, 
+  ArrowRight, Sparkles, Users, Landmark, LineChart,
+  Download, Crown, Check, Globe, Trash2,
   UserPlus, Link2, BarChart
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import { StatValue } from '@/components/StatValue';
 import { TharwaLogo } from '@/components/TharwaLogo';
+import { PAID_PLANS_AVAILABLE } from '@/hooks/useSubscription';
 
 // ─── Scroll-reveal hook ───
 function useScrollReveal() {
@@ -40,27 +42,27 @@ function Section({ children, className = '' }: { children: React.ReactNode; clas
 
 // ─── Data ───
 const features = [
+  { icon: Landmark, title: 'Accounts & Net Worth', desc: 'See your balances together, minus what you owe' },
   { icon: Wallet, title: 'Income Tracking', desc: 'Monitor salary, freelance, and passive income across family members' },
-  { icon: CreditCard, title: 'Expense Management', desc: 'Auto-categorize spending and spot leaks in your budget instantly' },
-  { icon: PiggyBank, title: 'Savings Goals', desc: 'Set targets for emergencies, vacations, or big purchases with visual progress' },
+  { icon: CreditCard, title: 'Expense Management', desc: 'Add what you spent in seconds, and see where your money goes' },
   { icon: BarChart3, title: 'Budget Planner', desc: 'Allocate income smartly and get alerts before you overspend' },
-  { icon: Brain, title: 'AI Insights', desc: 'Get personalized recommendations powered by machine learning on your data' },
-  { icon: Landmark, title: 'Debt Payoff', desc: 'Snowball or avalanche strategies with payoff date projections' },
+  { icon: TrendingDown, title: 'Debt Payoff', desc: 'Snowball or avalanche strategies with payoff date projections' },
+  { icon: PiggyBank, title: 'Savings Goals', desc: 'Set targets for emergencies, vacations, or big purchases with visual progress' },
+  { icon: LineChart, title: 'Investments', desc: 'Keep property, stocks, gold, and crypto in one place' },
   { icon: Users, title: 'Split Expenses', desc: 'Share costs with roommates, trips, or family — settle up in seconds' },
-  { icon: Trophy, title: 'Social Challenges', desc: 'Compete with friends on savings streaks and financial milestones' },
 ];
 
 const stats = [
   { icon: Globe, label: 'Built for UAE families' },
   { icon: CreditCard, label: 'AED + multi-currency' },
-  { icon: Sparkles, label: 'AI-powered insights' },
-  { icon: Lock, label: '100% private & secure' },
+  { icon: Sparkles, label: 'Add spending in your own words' },
+  { icon: Trash2, label: 'Delete your data anytime' },
 ];
 
 const steps = [
-  { num: '01', icon: UserPlus, title: 'Sign Up Free', desc: 'Create your account in 30 seconds — no credit card needed' },
+  { num: '01', icon: UserPlus, title: 'Sign Up Free', desc: 'Create your account — no credit card needed' },
   { num: '02', icon: Link2, title: 'Add Your Finances', desc: 'Enter income, expenses, assets, and debts manually or via bulk upload' },
-  { num: '03', icon: BarChart, title: 'Get AI Insights', desc: 'Receive personalized recommendations and track your wealth growth' },
+  { num: '03', icon: BarChart, title: 'See Where You Stand', desc: 'Your net worth, spending, and budget in one place, updated as you add to it' },
 ];
 
 export default function Welcome() {
@@ -68,17 +70,13 @@ export default function Welcome() {
     <div className="min-h-screen bg-background text-foreground overflow-x-hidden">
       {/* ─── Navbar ─── */}
       <header className="sticky top-0 z-50 border-b border-border/50 bg-background/80 backdrop-blur-lg">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <TharwaLogo size="md" variant="full" />
-          <div className="flex items-center gap-3">
-            <Link to="/auth?mode=signin">
-              <Button variant="ghost" size="sm">Sign In</Button>
-            </Link>
-            <Link to="/auth?mode=signup">
-              <Button size="sm" className="gap-1.5">
-                Get Started <ArrowRight className="w-3.5 h-3.5" />
-              </Button>
-            </Link>
+        <div className="container mx-auto px-4 h-16 flex items-center justify-between gap-2">
+          <TharwaLogo size="md" variant="full" hideTaglineOnPhone className="max-[359px]:[&>img]:hidden" />
+          <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+            <Button asChild variant="ghost" size="sm"><Link to="/auth?mode=signin">Sign In</Link></Button>
+            <Button asChild size="sm" className="gap-1.5"><Link to="/auth?mode=signup">
+                Get Started <ArrowRight className="hidden w-3.5 h-3.5 min-[400px]:block" />
+              </Link></Button>
           </div>
         </div>
       </header>
@@ -93,28 +91,26 @@ export default function Welcome() {
           <div className="max-w-3xl mx-auto text-center space-y-6">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-primary/30 bg-primary/5 text-sm text-primary font-medium">
               <Sparkles className="w-4 h-4" />
-              Trusted by families across the UAE
+              Made for families in the UAE
             </div>
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight leading-[1.1]">
               Your Personal{' '}
-              <span className="gradient-text">Wealth Manager</span>
+              <span className="inline-block gradient-text">Wealth Manager</span>
             </h1>
 
             <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto">
-              Track income, expenses, savings goals, and investments for your entire family — 
-              powered by AI insights and built for the UAE.
+              Track income, expenses, savings goals, and investments for your entire family,
+              in one simple app built for the UAE.
             </p>
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-              <Link to="/auth?mode=signup">
-                <Button size="lg" className="gap-2 w-full sm:w-auto text-base px-8 h-12 glow-effect">
+              <Button asChild size="lg" className="gap-2 w-full sm:w-auto text-base px-8 h-12 glow-effect"><Link to="/auth?mode=signup">
                   Get Started Free
                   <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
+                </Link></Button>
             </div>
-            <p className="text-xs text-muted-foreground">No credit card required • Free forever</p>
+            <p className="text-xs text-muted-foreground">Free to use • No credit card required</p>
           </div>
 
           {/* Dashboard Preview Mock */}
@@ -125,11 +121,10 @@ export default function Welcome() {
                 <div className="flex items-center justify-between">
                   <div>
                     <p className="wealth-label">Total Net Worth</p>
-                    <p className="text-3xl sm:text-4xl font-bold font-mono tracking-tight mt-1">AED 847,230</p>
+                    <p className="whitespace-nowrap text-2xl min-[360px]:text-3xl sm:text-4xl font-bold font-mono tracking-tight mt-1">AED 847,230</p>
                   </div>
-                  <div className="flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-wealth-positive/20 text-wealth-positive">
-                    <TrendingUp className="w-3 h-3" />
-                    +12.4%
+                  <div className="px-2.5 py-1 rounded-full text-xs font-medium bg-muted text-muted-foreground">
+                    Example
                   </div>
                 </div>
                 {/* Mock chart bars */}
@@ -143,18 +138,18 @@ export default function Welcome() {
                   ))}
                 </div>
                 {/* Mock stats row */}
-                <div className="grid grid-cols-3 gap-4 pt-2">
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Invested</p>
-                    <p className="font-mono font-semibold text-sm mt-0.5">AED 523,400</p>
+                <div className="stat-grid pt-2 [--stat-max:0.875rem] [--stat-min:7rem]">
+                  <div className="stat-box p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">Invested</p>
+                    <StatValue className="font-mono font-semibold mt-0.5">AED 648,400</StatValue>
                   </div>
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Cash</p>
-                    <p className="font-mono font-semibold text-sm mt-0.5 text-wealth-positive">AED 198,830</p>
+                  <div className="stat-box p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">Cash</p>
+                    <StatValue className="font-mono font-semibold mt-0.5 text-wealth-positive">AED 198,830</StatValue>
                   </div>
-                  <div className="p-3 rounded-lg bg-muted/30">
-                    <p className="text-[10px] uppercase tracking-wider text-muted-foreground">Savings Rate</p>
-                    <p className="font-mono font-semibold text-sm mt-0.5 text-accent">34.2%</p>
+                  <div className="stat-box p-3 rounded-lg bg-muted/30">
+                    <p className="text-xs text-muted-foreground">Savings Rate</p>
+                    <StatValue className="font-mono font-semibold mt-0.5 text-accent">34.2%</StatValue>
                   </div>
                 </div>
               </div>
@@ -187,7 +182,7 @@ export default function Welcome() {
                 <span className="gradient-text">grow your wealth</span>
               </h2>
               <p className="text-muted-foreground mt-3 max-w-lg mx-auto">
-                From daily expense tracking to AI-powered financial insights — one app for your entire family.
+                From daily expenses to long-term savings and investments — one app for your entire family.
               </p>
             </div>
           </Section>
@@ -260,8 +255,8 @@ export default function Welcome() {
                       <div className="space-y-2.5 pt-2">
                         {[
                           'Track school fees, DEWA bills, and rent',
-                          'Monitor savings goals in any currency',
-                          'AI categorization for UAE merchants',
+                          'Keep accounts in AED, USD, INR, and more',
+                          'Set budgets and get a warning before you overspend',
                         ].map((item) => (
                           <div key={item} className="flex items-center gap-2.5">
                             <div className="w-5 h-5 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
@@ -290,28 +285,32 @@ export default function Welcome() {
         <div className="container mx-auto px-4">
           <Section>
             <div className="text-center space-y-4 max-w-lg mx-auto">
-              <div className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center mx-auto">
+              <div className="w-12 h-12 shrink-0 rounded-full bg-accent/10 flex items-center justify-center mx-auto">
                 <Crown className="w-6 h-6 text-accent" />
               </div>
               <h2 className="text-2xl md:text-3xl font-bold tracking-tight">
-                Free forever.{' '}
-                <span className="text-accent">Premium when you're ready.</span>
+                Free to use.
+                {PAID_PLANS_AVAILABLE && (
+                  <>
+                    {' '}
+                    <span className="text-accent">Premium when you're ready.</span>
+                  </>
+                )}
               </h2>
               <p className="text-muted-foreground">
-                All core features are free with no limits. Unlock AI insights, 
-                advanced reports, and priority support with Premium.
+                {PAID_PLANS_AVAILABLE
+                  ? 'The core features are free. Premium adds more when you need it.'
+                  : 'Everything in the app is free today. The AI helpers have a daily limit per person.'}
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
-                <Link to="/auth?mode=signup">
-                  <Button size="lg" className="gap-2 w-full sm:w-auto">
+                <Button asChild size="lg" className="gap-2 w-full sm:w-auto"><Link to="/auth?mode=signup">
                     Start Free <ArrowRight className="w-4 h-4" />
-                  </Button>
-                </Link>
-                <Link to="/membership">
-                  <Button size="lg" variant="outline" className="w-full sm:w-auto">
-                    View Plans
-                  </Button>
-                </Link>
+                  </Link></Button>
+                {PAID_PLANS_AVAILABLE && (
+                  <Button asChild size="lg" variant="outline" className="w-full sm:w-auto"><Link to="/auth?mode=signup&redirect=/membership">
+                      View Plans
+                    </Link></Button>
+                )}
               </div>
             </div>
           </Section>
@@ -324,16 +323,20 @@ export default function Welcome() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-6">
             <TharwaLogo size="sm" variant="full" />
             <nav className="flex flex-wrap items-center justify-center gap-6 text-sm text-muted-foreground">
-              <Link to="/auth" className="hover:text-foreground transition-colors">Dashboard</Link>
-              <Link to="/membership" className="hover:text-foreground transition-colors">Membership</Link>
-              <Link to="/install" className="hover:text-foreground transition-colors flex items-center gap-1.5">
+              <Link to="/auth" className="tap-area hover:text-foreground transition-colors">Dashboard</Link>
+              {PAID_PLANS_AVAILABLE && (
+                <Link to="/auth?redirect=/membership" className="tap-area hover:text-foreground transition-colors">Membership</Link>
+              )}
+              <Link to="/privacy" className="tap-area hover:text-foreground transition-colors">Privacy</Link>
+              <Link to="/terms" className="tap-area hover:text-foreground transition-colors">Terms</Link>
+              <Link to="/install" className="tap-area hover:text-foreground transition-colors flex items-center gap-1.5">
                 <Download className="w-3.5 h-3.5" /> Install App
               </Link>
             </nav>
           </div>
           <div className="mt-8 pt-6 border-t border-border/30 text-center">
             <p className="text-xs text-muted-foreground">
-              © 2026 Tharwa Net • Your Personalized Wealth Manager
+              © {new Date().getFullYear()} Tharwa Net • Your Personalized Wealth Manager
             </p>
           </div>
         </div>

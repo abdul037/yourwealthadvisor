@@ -1,4 +1,5 @@
 import { supabase } from '@/integrations/supabase/client';
+import { getCurrentUser } from '@/lib/session';
 
 export type AppEventName =
   | 'dashboard_focus_selected'
@@ -18,7 +19,7 @@ export function trackAppEvent(name: AppEventName, meta?: AppEvent['meta']) {
   const event: AppEvent = { name, meta };
 
   void (async () => {
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getCurrentUser();
     if (!user) return;
     const { error } = await (supabase
       .from('app_events' as any)

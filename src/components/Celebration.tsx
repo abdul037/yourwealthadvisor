@@ -66,7 +66,7 @@ export function Celebration({ achievement, onClose }: CelebrationProps) {
 
           {/* Achievement Text */}
           <div className="space-y-2 mb-6">
-            <p className="text-xs font-medium text-primary uppercase tracking-wider">
+            <p className="text-xs font-medium text-primary">
               Achievement Unlocked!
             </p>
             <h3 className="text-2xl font-bold">{achievement.name}</h3>

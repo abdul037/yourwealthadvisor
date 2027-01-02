@@ -15,6 +15,8 @@ import {
 import { Progress } from '@/components/ui/progress';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { getCurrentUser } from '@/lib/session';
+import { preferencesWithoutVacationPlans } from '@/hooks/useVacationPlans';
 
 interface ClearProgress {
   step: string;
@@ -45,7 +47,7 @@ export function ClearDemoData() {
     setIsComplete(false);
 
     try {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       // 1. Clear transactions
@@ -106,11 +108,12 @@ export function ClearDemoData() {
             bank_connected: false,
           },
           onboarding_completed: false,
+          preferences: preferencesWithoutVacationPlans(),
         })
         .eq('id', user.id);
       updateProgress('Resetting progress', 100, true);
 
-      // Clear localStorage vacation data
+      // Clear what is kept on this device
       localStorage.removeItem('tharwa-vacation-plans');
       localStorage.removeItem('tharwa-checklist-dismissed');
 
@@ -142,7 +145,7 @@ export function ClearDemoData() {
       <AlertDialogTrigger asChild>
         <Button variant="outline" className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
           <Trash2 className="w-4 h-4" />
-          Clear All Data
+          Delete all my data
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -191,7 +194,7 @@ export function ClearDemoData() {
                   </span>
                   <span className="text-muted-foreground">{item.progress}%</span>
                 </div>
-                <Progress value={item.progress} className="h-1" />
+                <Progress aria-label="Clearing" value={item.progress} className="h-1" />
               </div>
             ))}
           </div>
@@ -219,7 +222,7 @@ export function ClearDemoData() {
                 className="gap-2"
               >
                 <Trash2 className="w-4 h-4" />
-                Clear All Data
+                Delete all my data
               </Button>
             </>
           )}

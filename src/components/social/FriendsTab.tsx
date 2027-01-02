@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { getShareOrigin } from '@/lib/native';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { useFriends, FriendWithProfile } from '@/hooks/useFriends';
@@ -28,9 +29,11 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { supabase } from '@/integrations/supabase/client';
+import { getFunctionErrorMessage } from '@/lib/functionError';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
 import { useUserProfile } from '@/hooks/useUserProfile';
+import { getCurrentUser } from '@/lib/session';
 
 export function FriendsTab() {
   const { 
@@ -62,7 +65,7 @@ export function FriendsTab() {
   const { data: suggestedFriends = [], isLoading: suggestionsLoading } = useQuery({
     queryKey: ['friend-suggestions', acceptedFriends, pendingReceived, pendingSent],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) return [];
       const { data, error } = await supabase
         .from('profiles')
@@ -75,7 +78,7 @@ export function FriendsTab() {
     },
   });
 
-  const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+  const baseUrl = getShareOrigin();
   const inviteLink = `${baseUrl}/auth?mode=signup&redirect=/social${user?.id ? `&ref=${user.id}` : ''}`;
 
   const handleCopyInvite = async () => {
@@ -148,14 +151,14 @@ export function FriendsTab() {
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button 
+                  <Button aria-label="Remove or decline" 
                     size="sm" 
                     variant="outline"
                     onClick={() => removeConnection.mutate(friend.connection.id)}
                   >
                     <X className="w-4 h-4" />
                   </Button>
-                  <Button 
+                  <Button aria-label="Accept request" 
                     size="sm"
                     onClick={() => acceptRequest.mutate(friend.connection.id)}
                   >
@@ -364,7 +367,7 @@ function InviteFriendForm({ onSuccess }: { onSuccess: () => void }) {
             recipientEmail: trimmed,
           },
         });
-        if (error) throw error;
+        if (error) throw new Error(await getFunctionErrorMessage(error, 'Could not send invite email.'));
         toast({ title: 'Invite email sent', description: 'Your friend will receive a link to join.' });
         setInviteValue('');
         onSuccess();

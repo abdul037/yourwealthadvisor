@@ -2,6 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { trackSocialEvent } from '@/lib/socialAnalytics';
+import { getCurrentUser } from '@/lib/session';
 
 export interface Challenge {
   id: string;
@@ -58,7 +59,7 @@ export function useChallenges() {
   const { data: challenges = [], isLoading } = useQuery({
     queryKey: ['challenges'],
     queryFn: async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
 
       const { data, error } = await supabase
         .from('challenges')
@@ -96,7 +97,7 @@ export function useChallenges() {
   // Join a challenge
   const joinChallenge = useMutation({
     mutationFn: async (challengeId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase
@@ -122,7 +123,7 @@ export function useChallenges() {
   // Leave a challenge
   const leaveChallenge = useMutation({
     mutationFn: async (challengeId: string) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase
@@ -146,7 +147,7 @@ export function useChallenges() {
   // Update progress
   const updateProgress = useMutation({
     mutationFn: async ({ challengeId, progress }: { challengeId: string; progress: number }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       const { error } = await supabase
@@ -168,7 +169,7 @@ export function useChallenges() {
   // Create and join a challenge from AI recommendation
   const createAndJoinChallenge = useMutation({
     mutationFn: async (recommendation: CreateChallengeFromRecommendation) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const user = await getCurrentUser();
       if (!user) throw new Error('Not authenticated');
 
       // Map recommendation type to database challenge_type
