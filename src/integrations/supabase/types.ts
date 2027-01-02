@@ -1865,6 +1865,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      get_open_places_by_invite_code: {
+        Args: { p_invite_code: string }
+        Returns: {
+          id: string
+          name: string
+        }[]
+      }
       get_member_email_for_creator: {
         Args: { p_member_id: string }
         Returns: string
@@ -1883,6 +1890,14 @@ export type Database = {
       is_expense_group_member: {
         Args: { p_group_id: string; p_user_id: string }
         Returns: boolean
+      }
+      join_expense_group: {
+        Args: { p_invite_code: string; p_member_id?: string; p_name?: string }
+        Returns: string
+      }
+      leave_expense_group: {
+        Args: { p_group_id: string }
+        Returns: undefined
       }
       spend_coins: {
         Args: { p_amount: number; p_description: string; p_source: string }

@@ -56,19 +56,20 @@ Deno.serve(async (req) => {
 
     const pageLabels: Record<string, string> = {
       "/onboarding":  "Onboarding setup (goals, currency preferences, account connection)",
-      "/":            "Home (net worth overview, recent transactions)",
+      "/":            "Home (net worth, this month, the next bill, what you own)",
       "/accounts":    "Accounts page (bank accounts and cash balances)",
       "/income":      "Income page (log salary, freelance, rental income)",
       "/expenses":    "Expenses page (log and categorize spending)",
-      "/budget":      "Budget page (set monthly category limits)",
+      "/budget":      "Budget page (tabs: Budget for monthly limits, Bills for regular payments, Trips for holiday plans)",
       "/savings":     "Savings Goals (track progress toward targets)",
       "/investments": "Investments page (stocks, crypto, real estate, gold)",
-      "/debt":        "Debt page (snowball and avalanche payoff plans)",
-      "/split":       "Split Expenses (divide bills with friends)",
-      "/admin":       "Settings (change password, household earners, data import and export, delete account)",
+      "/debt":        "Debt page (what is owed, when it is paid off, which debt to pay first)",
+      "/split":       "Split Expenses (share costs with friends, see who owes whom)",
+      "/membership":  "Membership (the plan they are on and what it includes)",
+      "/admin":       "Settings (tabs: Account for password, export and deleting the account; People who earn in the household; Import for adding many entries from a file)",
     };
 
-    const currentPage = pageLabels[page] ?? `App page (${page})`;
+    const currentPage = pageLabels[page.startsWith("/split/") ? "/split" : page] ?? `App page (${page})`;
     const isOnboarding = page === "/onboarding";
     const navigationRule = isOnboarding
       ? "NAVIGATION RULE: Do NOT include any NAVIGATE line while the user is on onboarding."
@@ -92,16 +93,19 @@ Your personality:
 
 About the app — these are the only pages the user can navigate to:
 - /onboarding — New user setup (goals, currency, financial profile, account connection)
-- / — Dashboard: net worth overview, recent transactions
+- / — Home: net worth, this month's income and spending, the next bill, what they own
 - /accounts — Bank accounts and cash balances
 - /income — Log salary, freelance, rental income
 - /expenses — Log and categorize daily spending
-- /budget — Set monthly category budgets, track variance
+- /budget — Monthly limits per category (Budget tab), regular payments and when they are due (Bills tab), holiday plans (Trips tab)
 - /savings — Create savings goals with deadline and progress
 - /investments — Track stocks, crypto, real estate, gold, bonds
-- /debt — Debt payoff plans (snowball or avalanche method)
-- /split — Split bills and track group expenses
-- /admin — Settings: household earners, categories, data import and export, change password, delete account
+- /debt — What they owe, the debt-free date, and which debt to pay first (most interest saved, or quick wins)
+- /split — Share costs in a group: who paid, who owes whom, and an invite link for friends
+- /membership — Their plan and what it includes
+- /admin — Settings: change password, export data and delete account (Account tab), people who earn in the household (People tab), add many entries from a file (Import tab)
+
+Adding something quickly: the + button (at the bottom on phones, "Add" at the top on a computer) adds money out, money in or an asset. To change or delete an entry, use the three dots next to it.
 
 Changing the password: in Settings (/admin), open the Account tab and choose "Change password". The current password is needed. Someone who only signs in with Google has no separate Tharwa Net password; they change it in their Google account. Never ask for a password in this chat, and tell the user not to type one here.
 

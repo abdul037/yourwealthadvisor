@@ -190,6 +190,20 @@ let mockIdCounter = 0;
 // insert/update/delete change the in-memory SEED for this page load, so a preview
 // can add, edit and remove rows. Only `eq` filters are applied, and only on columns
 // a row actually has, so seed rows without that column are never filtered out.
+/** A split group with what belongs to it, as one answer: see useSplitGroups.ts. */
+const withContents = (group: any) => {
+  const of = (table: string, column: string, id: string) => (SEED[table] ?? []).filter((row: any) => row[column] === id);
+  return {
+    ...group,
+    invite_code: 'mock-code',
+    members: of('expense_group_members', 'group_id', group.id).map((member: any) => ({ joined_at: member.created_at, user_id: null, ...member })),
+    expenses: of('expense_group_expenses', 'group_id', group.id).map((cost: any) => ({
+      ...cost, payers: of('expense_payers', 'expense_id', cost.id), splits: of('expense_splits', 'expense_id', cost.id),
+    })),
+    payments: of('expense_settlements', 'group_id', group.id).map((payment: any) => ({ settled_at: payment.created_at, ...payment })),
+  };
+};
+
 function makeBuilder(table: string) {
   let single = false;
   let op: 'select' | 'insert' | 'update' | 'delete' = 'select';
@@ -208,6 +222,7 @@ function makeBuilder(table: string) {
       return resultFor(added, single);
     }
     let hit = rows.filter(matches);
+    if (table === 'expense_groups' && op === 'select' && !single) return resultFor(hit.map(withContents), false);
     if (op === 'update') {
       // New objects, as a real answer would be: React only notices a change that way.
       const old = hit;
@@ -281,7 +296,17 @@ export const supabase: any = {
     setSession: async () => ({ data: { session: mockSession }, error: null }),
   },
   from: (table: string) => makeBuilder(table),
-  rpc: async () => ({ data: null, error: null }),
+  rpc: (name: string) => {
+    const open = [{ id: 'place-1', name: 'Sara' }, { id: 'place-2', name: 'Omar' }];
+    const data = ({
+      get_group_by_invite_code: [{ id: 'group-1', name: 'Dubai trip', currency: 'AED' }],
+      get_open_places_by_invite_code: open,
+      join_expense_group: 'group-1',
+    } as Record<string, unknown>)[name] ?? null;
+    const answer: any = Promise.resolve({ data, error: null });
+    answer.maybeSingle = async () => ({ data: Array.isArray(data) ? data[0] : data, error: null });
+    return answer;
+  },
   channel: () => noopChannel,
   removeChannel: () => Promise.resolve('ok'),
   getChannels: () => [],
@@ -295,6 +320,7 @@ export const supabase: any = {
         const income = /got|salary|bonus/i.test(text);
         return { data: { success: true, transaction: { type: income ? 'income' : 'expense', amount, currency: 'AED', category: income ? 'Bonus' : 'Food & Dining', description: text } }, error: null };
       }
+      if (name === 'parse-split-expense') return { data: { data: { description: 'Dinner', amount, paid_by: text.split(' ')[0], date: null } }, error: null };
       if (name === 'parse-asset') return { data: { asset: { name: text, category: /flat|villa/i.test(text) ? 'Real Estate' : 'Gold', amount, currency: 'AED', liquidity_level: 'L1' } }, error: null };
       return { data: null, error: null };
     },
