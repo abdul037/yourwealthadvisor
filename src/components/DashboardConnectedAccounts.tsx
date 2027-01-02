@@ -70,7 +70,7 @@ export function DashboardConnectedAccounts({
     // We don't have direct remove callback, so just show toast
     toast({
       title: 'Account Disconnected',
-      description: 'To reconnect, use the Admin Portal.',
+      description: 'To reconnect, use the Settings.',
     });
   };
 

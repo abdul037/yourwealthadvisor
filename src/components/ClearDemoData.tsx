@@ -145,7 +145,7 @@ export function ClearDemoData() {
       <AlertDialogTrigger asChild>
         <Button variant="outline" className="gap-2 text-destructive border-destructive/30 hover:bg-destructive/10">
           <Trash2 className="w-4 h-4" />
-          Clear All Data
+          Delete all my data
         </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
@@ -222,7 +222,7 @@ export function ClearDemoData() {
                 className="gap-2"
               >
                 <Trash2 className="w-4 h-4" />
-                Clear All Data
+                Delete all my data
               </Button>
             </>
           )}

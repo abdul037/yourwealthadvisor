@@ -1,406 +1,366 @@
 import { useState } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { differenceInCalendarDays, differenceInMonths, format, isSameMonth, isSameYear, parseISO } from 'date-fns';
+import { Camera, Car, Hotel, MapPin, Plane, Plus, Utensils } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { EmptyState } from '@/components/EmptyState';
+import { FormError } from '@/components/FormError';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { RowMenu } from '@/components/RowMenu';
 import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { 
-  Plane, 
-  Hotel, 
-  Utensils, 
-  Camera, 
-  Car, 
-  Plus, 
-  Trash2, 
-  Calendar,
-  PiggyBank,
-  MapPin,
-  Target,
-  TrendingUp
-} from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
-import { format, differenceInDays, differenceInMonths } from 'date-fns';
-import { FormError } from '@/components/FormError';
-import { useVacationPlans, type Vacation, type VacationExpense } from '@/hooks/useVacationPlans';
+import type { useVacationPlans, Vacation, VacationExpense } from '@/hooks/useVacationPlans';
 
-const categoryIcons = {
-  flights: Plane,
-  accommodation: Hotel,
-  food: Utensils,
-  activities: Camera,
-  transport: Car,
-  other: MapPin,
+const COSTS: Record<VacationExpense['category'], { label: string; icon: typeof Plane }> = {
+  flights: { label: 'Flights', icon: Plane },
+  accommodation: { label: 'Hotel', icon: Hotel },
+  food: { label: 'Food', icon: Utensils },
+  activities: { label: 'Activities', icon: Camera },
+  transport: { label: 'Transport', icon: Car },
+  other: { label: 'Other', icon: MapPin },
 };
 
-const categoryColors = {
-  flights: 'bg-blue-500/20 text-blue-400',
-  accommodation: 'bg-purple-500/20 text-purple-400',
-  food: 'bg-orange-500/20 text-orange-400',
-  activities: 'bg-green-500/20 text-green-400',
-  transport: 'bg-yellow-500/20 text-yellow-400',
-  other: 'bg-gray-500/20 text-gray-400',
+interface VacationPlannerProps {
+  plans: ReturnType<typeof useVacationPlans>;
+  adding: boolean;
+  onAddingChange: (adding: boolean) => void;
+}
+
+/** "12-20 Mar 2027", "28 Mar - 4 Apr 2027" or one day */
+const tripDates = (trip: Vacation) => {
+  const start = parseISO(trip.startDate);
+  if (!trip.endDate || trip.endDate === trip.startDate) return format(start, 'd MMM yyyy');
+  const end = parseISO(trip.endDate);
+  const from = isSameMonth(start, end) ? format(start, 'd') : format(start, isSameYear(start, end) ? 'd MMM' : 'd MMM yyyy');
+  return `${from} – ${format(end, 'd MMM yyyy')}`;
 };
 
-export function VacationPlanner() {
+const daysUntil = (trip: Vacation) => differenceInCalendarDays(parseISO(trip.startDate), new Date());
+
+const countdown = (trip: Vacation) => {
+  const days = daysUntil(trip);
+  if (days > 60) return `in ${Math.round(days / 30.4)} months`;
+  if (days > 1) return `in ${days} days`;
+  if (days === 1) return 'tomorrow';
+  if (days === 0) return 'today';
+  return differenceInCalendarDays(parseISO(trip.endDate || trip.startDate), new Date()) >= 0 ? 'now' : 'over';
+};
+
+/** Trips to save for: what is in the pot, what is still needed and what it will cost. */
+export function VacationPlanner({ plans, adding, onAddingChange }: VacationPlannerProps) {
+  const { vacations, changeVacations, isSaving } = plans;
+  const changeTrip = (id: string, change: (trip: Vacation) => Vacation) =>
+    changeVacations(trips => trips.map(trip => (trip.id === id ? change(trip) : trip)));
+
+  return (
+    <>
+      {vacations.length === 0 ? (
+        <EmptyState
+          icon={Plane}
+          title="Plan your next trip"
+          description="Set a budget and a date, and see how much to put aside each month to get there."
+          actionLabel="Add a trip"
+          onAction={() => onAddingChange(true)}
+        />
+      ) : (
+        <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
+          {[...vacations].sort((a, b) => a.startDate.localeCompare(b.startDate)).map(trip => (
+            <TripCard
+              key={trip.id}
+              trip={trip}
+              saving={isSaving}
+              onChange={change => changeTrip(trip.id, change)}
+              onDelete={async () => { await changeVacations(trips => trips.filter(other => other.id !== trip.id)); }}
+            />
+          ))}
+        </div>
+      )}
+      {adding && (
+        <TripDialog
+          saving={isSaving}
+          onClose={() => onAddingChange(false)}
+          onAdd={trip => changeVacations(trips => [...trips, trip])}
+        />
+      )}
+    </>
+  );
+}
+
+interface TripCardProps {
+  trip: Vacation;
+  saving: boolean;
+  onChange: (change: (trip: Vacation) => Vacation) => Promise<boolean>;
+  onDelete: () => Promise<void>;
+}
+
+function TripCard({ trip, saving, onChange, onDelete }: TripCardProps) {
   const { formatAmount } = useFormattedCurrency();
-  const { vacations, changeVacations, isSaving } = useVacationPlans();
-  const [selectedId, setSelectedId] = useState('');
+  const [open, setOpen] = useState<'money' | 'cost' | 'edit' | null>(null);
+
+  const saved = trip.savedAmount || 0;
+  const missing = Math.max(trip.targetBudget - saved, 0);
+  const progress = trip.targetBudget > 0 ? Math.min((saved / trip.targetBudget) * 100, 100) : 0;
+  const costs = trip.expenses.reduce((sum, cost) => sum + cost.estimatedCost, 0);
+  const left = trip.targetBudget - costs;
+  const months = differenceInMonths(parseISO(trip.startDate), new Date());
+
+  let plan = `${formatAmount(missing)} to go`;
+  if (missing === 0) plan = 'You have the whole budget ready.';
+  else if (months >= 1) plan = `${formatAmount(Math.ceil(missing / months))} a month gets you there in time`;
+
+  return (
+    <section aria-label={`Trip: ${trip.destination}`} className="wealth-card">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h2 className="break-words text-base font-semibold">{trip.destination}</h2>
+          <p className="text-xs text-muted-foreground">{tripDates(trip)} · {countdown(trip)}</p>
+        </div>
+        <div className="-mt-2">
+          <RowMenu
+            name={trip.destination}
+            onEdit={() => setOpen('edit')}
+            onDelete={onDelete}
+            deleteNote="The trip and its costs are deleted. You can't undo this."
+          />
+        </div>
+      </div>
+
+      <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+        <p>
+          <span className="font-semibold tabular-nums">{formatAmount(saved)}</span>
+          <span className="text-muted-foreground"> saved of {formatAmount(trip.targetBudget)}</span>
+        </p>
+        <p className="font-semibold tabular-nums">{Math.floor(progress)}%</p>
+      </div>
+      <Progress value={progress} className="mt-2 h-2" aria-label={`Saved for ${trip.destination}`} />
+      <p className="mt-2 text-xs text-muted-foreground">{plan}</p>
+
+      {trip.expenses.length > 0 && (
+        <div className="mt-4 border-t border-border/60 pt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+            <h3 className="font-semibold">What it will cost</h3>
+            <p className="font-semibold tabular-nums">{formatAmount(costs)}</p>
+          </div>
+          <p className={left < 0 ? 'text-xs font-medium text-wealth-negative' : 'text-xs text-muted-foreground'}>
+            {left < 0 ? `${formatAmount(-left)} over your budget` : `${formatAmount(left)} of the budget is still free`}
+          </p>
+          <ul className="mt-1 divide-y divide-border/60">
+            {trip.expenses.map(cost => {
+              const { label, icon: Icon } = COSTS[cost.category] ?? COSTS.other;
+              return (
+                <li key={cost.id} className="flex items-center gap-3 py-2">
+                  <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="line-clamp-2 break-words text-sm font-medium">{cost.description || label}</p>
+                    {cost.description && <p className="text-xs text-muted-foreground">{label}</p>}
+                  </div>
+                  <p className="shrink-0 text-sm font-semibold tabular-nums">{formatAmount(cost.estimatedCost)}</p>
+                  <div className="-mr-2">
+                    <ConfirmDeleteButton
+                      itemName={`${cost.description || label}, ${formatAmount(cost.estimatedCost)}`}
+                      onConfirm={async () => {
+                        await onChange(t => ({ ...t, expenses: t.expenses.filter(other => other.id !== cost.id) }));
+                      }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
+
+      <div className="mt-4 flex gap-2">
+        {missing > 0 && (
+          <Button variant="secondary" size="sm" className="flex-1 gap-1.5" onClick={() => setOpen('money')} aria-label={`Add money to ${trip.destination}`}>
+            <Plus className="h-4 w-4" />Add money
+          </Button>
+        )}
+        <Button variant="secondary" size="sm" className="flex-1 gap-1.5" onClick={() => setOpen('cost')} aria-label={`Add a cost to ${trip.destination}`}>
+          <Plus className="h-4 w-4" />Add a cost
+        </Button>
+      </div>
+
+      {open === 'money' && (
+        <AddMoneyDialog
+          title={`Add money to ${trip.destination}`}
+          missing={missing}
+          saving={saving}
+          onClose={() => setOpen(null)}
+          onAdd={amount => onChange(t => ({ ...t, savedAmount: (t.savedAmount || 0) + amount }))}
+        />
+      )}
+      {open === 'cost' && (
+        <AddCostDialog
+          destination={trip.destination}
+          saving={saving}
+          onClose={() => setOpen(null)}
+          onAdd={cost => onChange(t => ({ ...t, expenses: [...t.expenses, cost] }))}
+        />
+      )}
+      {open === 'edit' && (
+        <TripDialog trip={trip} saving={saving} onClose={() => setOpen(null)} onAdd={changed => onChange(() => changed)} />
+      )}
+    </section>
+  );
+}
+
+interface DialogProps<T> {
+  saving: boolean;
+  onClose: () => void;
+  /** Resolves to false when it was not saved; the person has been told why. */
+  onAdd: (value: T) => Promise<boolean>;
+}
+
+const closeWhenDone = (onClose: () => void) => (open: boolean) => { if (!open) onClose(); };
+
+function AddMoneyDialog({ title, missing, saving, onClose, onAdd }: DialogProps<number> & { title: string; missing: number }) {
+  const { formatAmount } = useFormattedCurrency();
+  const [amount, setAmount] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [showAddForm, setShowAddForm] = useState(false);
-  const [newVacation, setNewVacation] = useState({
-    destination: '',
-    startDate: '',
-    endDate: '',
-    targetBudget: 0,
-    monthlySavings: 0,
-  });
-  const [newExpense, setNewExpense] = useState({
-    vacationId: '',
-    category: 'other' as VacationExpense['category'],
-    description: '',
-    estimatedCost: 0,
-  });
 
-  const handleAddVacation = async () => {
-    if (!newVacation.destination.trim() || !newVacation.startDate || !(newVacation.targetBudget > 0)) {
-      setError('Enter a destination, a start date and a target budget above zero.');
-      return;
-    }
-    setError(null);
-    
-    const vacation: Vacation = {
-      id: crypto.randomUUID(),
-      ...newVacation,
-      savedAmount: 0,
-      expenses: [],
-    };
-    
-    if (!(await changeVacations(prev => [...prev, vacation]))) return;
-    setSelectedId(vacation.id);
-    setNewVacation({ destination: '', startDate: '', endDate: '', targetBudget: 0, monthlySavings: 0 });
-    setShowAddForm(false);
-  };
-
-  const handleAddExpense = async (vacationId: string) => {
-    if (!newExpense.description || !newExpense.estimatedCost) return;
-    
-    const expense: VacationExpense = {
-      id: crypto.randomUUID(),
-      category: newExpense.category,
-      description: newExpense.description,
-      estimatedCost: newExpense.estimatedCost,
-    };
-    
-    const saved = await changeVacations(prev => prev.map(v => 
-      v.id === vacationId 
-        ? { ...v, expenses: [...v.expenses, expense] }
-        : v
-    ));
-    if (!saved) return;
-    setNewExpense({ vacationId: '', category: 'other', description: '', estimatedCost: 0 });
-  };
-
-  const handleDeleteVacation = (id: string) => {
-    void changeVacations(prev => prev.filter(v => v.id !== id));
-  };
-
-  const handleDeleteExpense = (vacationId: string, expenseId: string) => {
-    void changeVacations(prev => prev.map(v => 
-      v.id === vacationId 
-        ? { ...v, expenses: v.expenses.filter(e => e.id !== expenseId) }
-        : v
-    ));
-  };
-
-  const getTotalExpenses = (expenses: VacationExpense[]) => 
-    expenses.reduce((sum, e) => sum + e.estimatedCost, 0);
-
-  const getProgress = (saved: number, target: number) => 
-    Math.min((saved / target) * 100, 100);
-
-  const getMonthsToGoal = (vacation: Vacation) => {
-    const remaining = vacation.targetBudget - vacation.savedAmount;
-    if (remaining <= 0 || vacation.monthlySavings <= 0) return 0;
-    return Math.ceil(remaining / vacation.monthlySavings);
-  };
-
-  const getDaysUntilTrip = (startDate: string) => {
-    const days = differenceInDays(new Date(startDate), new Date());
-    return days > 0 ? days : 0;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!(Number(amount) > 0)) return setError('Enter an amount above zero.');
+    if (await onAdd(Number(amount))) onClose();
   };
 
   return (
-    <Card className="border-border">
-      <CardHeader>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
-              <Plane className="w-5 h-5 text-primary" />
+    <Dialog open onOpenChange={closeWhenDone(onClose)}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{title}</DialogTitle>
+          <DialogDescription>{formatAmount(missing)} to go.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="space-y-2">
+            <Label htmlFor="trip-money">Amount (AED)</Label>
+            <Input id="trip-money" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" value={amount} onChange={e => setAmount(e.target.value)} />
+          </div>
+          <FormError message={error} />
+          <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : 'Add money'}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function AddCostDialog({ destination, saving, onClose, onAdd }: DialogProps<VacationExpense> & { destination: string }) {
+  const [category, setCategory] = useState<VacationExpense['category']>('flights');
+  const [description, setDescription] = useState('');
+  const [amount, setAmount] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!(Number(amount) > 0)) return setError('Enter an amount above zero.');
+    const cost = { id: crypto.randomUUID(), category, description: description.trim(), estimatedCost: Number(amount) };
+    if (await onAdd(cost)) onClose();
+  };
+
+  return (
+    <Dialog open onOpenChange={closeWhenDone(onClose)}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Add a cost</DialogTitle>
+          <DialogDescription>Something to pay for in {destination}.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="cost-amount">Amount (AED)</Label>
+              <Input id="cost-amount" type="number" inputMode="decimal" min="0" step="0.01" placeholder="0" value={amount} onChange={e => setAmount(e.target.value)} />
             </div>
-            <div>
-              <CardTitle className="text-lg">Vacation Planner</CardTitle>
-              <CardDescription>Plan trips, track savings & manage expenses</CardDescription>
+            <div className="space-y-2">
+              <Label>For</Label>
+              <Select value={category} onValueChange={value => setCategory(value as VacationExpense['category'])}>
+                <SelectTrigger aria-label="For"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {Object.entries(COSTS).map(([value, { label }]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
           </div>
-          <Button 
-            onClick={() => setShowAddForm(!showAddForm)} 
-            size="sm"
-            variant={showAddForm ? "outline" : "default"}
-          >
-            <Plus className="w-4 h-4 mr-1" />
-            {showAddForm ? 'Cancel' : 'Add Trip'}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-6">
-        {/* Add New Vacation Form */}
-        {showAddForm && (
-          <div className="p-4 bg-muted/30 rounded-lg border border-border space-y-4">
-            <h4 className="font-medium flex items-center gap-2">
-              <MapPin className="w-4 h-4" />
-              New Vacation
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <Label htmlFor="destination">Destination</Label>
-                <Input
-                  id="destination"
-                  placeholder="e.g., Maldives Family Trip"
-                  value={newVacation.destination}
-                  onChange={(e) => setNewVacation(prev => ({ ...prev, destination: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="targetBudget">Target Budget</Label>
-                <Input
-                  id="targetBudget"
-                  type="number"
-                  placeholder="25000"
-                  value={newVacation.targetBudget || ''}
-                  onChange={(e) => setNewVacation(prev => ({ ...prev, targetBudget: Number(e.target.value) }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="startDate">Start Date</Label>
-                <Input
-                  id="startDate"
-                  type="date"
-                  value={newVacation.startDate}
-                  onChange={(e) => setNewVacation(prev => ({ ...prev, startDate: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="endDate">End Date</Label>
-                <Input
-                  id="endDate"
-                  type="date"
-                  value={newVacation.endDate}
-                  onChange={(e) => setNewVacation(prev => ({ ...prev, endDate: e.target.value }))}
-                />
-              </div>
-              <div>
-                <Label htmlFor="monthlySavings">Monthly Savings</Label>
-                <Input
-                  id="monthlySavings"
-                  type="number"
-                  placeholder="2500"
-                  value={newVacation.monthlySavings || ''}
-                  onChange={(e) => setNewVacation(prev => ({ ...prev, monthlySavings: Number(e.target.value) }))}
-                />
-              </div>
-            </div>
-            <FormError message={error} />
-            <Button onClick={handleAddVacation} className="w-full sm:w-auto" disabled={isSaving}>
-              {isSaving ? 'Saving...' : 'Create Vacation Plan'}
-            </Button>
+          <div className="space-y-2">
+            <Label htmlFor="cost-name">Description</Label>
+            <Input id="cost-name" placeholder="Emirates, return for two" value={description} onChange={e => setDescription(e.target.value)} />
           </div>
-        )}
+          <FormError message={error} />
+          <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : 'Add cost'}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
-        {/* Vacation List */}
-        <Tabs
-          value={vacations.some(v => v.id === selectedId) ? selectedId : vacations[0]?.id ?? 'empty'}
-          onValueChange={setSelectedId}
-          className="w-full"
-        >
-          <TabsList className="w-full flex-wrap h-auto gap-1 bg-muted/50 p-1">
-            {vacations.map(vacation => (
-              <TabsTrigger 
-                key={vacation.id} 
-                value={vacation.id}
-                className="flex-1 min-w-[120px] text-xs sm:text-sm"
-              >
-                {vacation.destination.split(' ').slice(0, 2).join(' ')}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+/** Adds a trip, or changes the one it gets. */
+function TripDialog({ trip, saving, onClose, onAdd }: DialogProps<Vacation> & { trip?: Vacation }) {
+  const [destination, setDestination] = useState(trip?.destination ?? '');
+  const [budget, setBudget] = useState(trip ? String(trip.targetBudget) : '');
+  const [saved, setSaved] = useState(trip?.savedAmount ? String(trip.savedAmount) : '');
+  const [startDate, setStartDate] = useState(trip?.startDate ?? '');
+  const [endDate, setEndDate] = useState(trip?.endDate ?? '');
+  const [error, setError] = useState<string | null>(null);
 
-          {vacations.map(vacation => {
-            const totalExpenses = getTotalExpenses(vacation.expenses);
-            const progress = getProgress(vacation.savedAmount, vacation.targetBudget);
-            const monthsToGoal = getMonthsToGoal(vacation);
-            const daysUntil = getDaysUntilTrip(vacation.startDate);
-            const budgetDiff = vacation.targetBudget - totalExpenses;
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!destination.trim()) return setError('Enter where you are going.');
+    if (!(Number(budget) > 0)) return setError('Enter a budget above zero.');
+    if (!startDate) return setError('Choose the day you leave.');
+    if (endDate && endDate < startDate) return setError('The last day is before the first.');
+    setError(null);
+    const added = await onAdd({
+      ...(trip ?? { id: crypto.randomUUID(), monthlySavings: 0, expenses: [] }),
+      destination: destination.trim(),
+      startDate,
+      endDate,
+      targetBudget: Number(budget),
+      savedAmount: Math.max(Number(saved) || 0, 0),
+    });
+    if (added) onClose();
+  };
 
-            return (
-              <TabsContent key={vacation.id} value={vacation.id} className="mt-4 space-y-4">
-                {/* Trip Overview */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  <div className="p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                      <Calendar className="w-3 h-3" />
-                      Days Until
-                    </div>
-                    <p className="text-lg font-bold">{daysUntil}</p>
-                  </div>
-                  <div className="p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                      <Target className="w-3 h-3" />
-                      Target
-                    </div>
-                    <p className="text-lg font-bold">{formatAmount(vacation.targetBudget)}</p>
-                  </div>
-                  <div className="p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                      <PiggyBank className="w-3 h-3" />
-                      Saved
-                    </div>
-                    <p className="text-lg font-bold text-primary">{formatAmount(vacation.savedAmount)}</p>
-                  </div>
-                  <div className="p-3 bg-muted/30 rounded-lg">
-                    <div className="flex items-center gap-2 text-muted-foreground text-xs mb-1">
-                      <TrendingUp className="w-3 h-3" />
-                      {monthsToGoal > 0 ? 'Months Left' : 'Goal Met!'}
-                    </div>
-                    <p className="text-lg font-bold">{monthsToGoal > 0 ? monthsToGoal : '✓'}</p>
-                  </div>
-                </div>
-
-                {/* Savings Progress */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-muted-foreground">Savings Progress</span>
-                    <span className="font-medium">{progress.toFixed(0)}%</span>
-                  </div>
-                  <Progress aria-label="Trip savings" value={progress} className="h-2" />
-                  <p className="text-xs text-muted-foreground">
-                    {formatAmount(vacation.targetBudget - vacation.savedAmount)} remaining • 
-                    {vacation.monthlySavings > 0 && ` Saving ${formatAmount(vacation.monthlySavings)}/month`}
-                  </p>
-                </div>
-
-                {/* Expense Breakdown */}
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-medium text-sm">Expense Breakdown</h4>
-                    <Badge variant={budgetDiff >= 0 ? 'default' : 'destructive'} className="text-xs">
-                      {budgetDiff >= 0 ? `${formatAmount(budgetDiff)} under budget` : `${formatAmount(Math.abs(budgetDiff))} over budget`}
-                    </Badge>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    {vacation.expenses.map(expense => {
-                      const Icon = categoryIcons[expense.category];
-                      return (
-                        <div 
-                          key={expense.id} 
-                          className="flex items-center justify-between p-2 bg-muted/20 rounded-lg group"
-                        >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center ${categoryColors[expense.category]}`}>
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-sm font-medium">{expense.description}</p>
-                              <p className="text-xs text-muted-foreground capitalize">{expense.category}</p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-medium">{formatAmount(expense.estimatedCost)}</span>
-                            <ConfirmDeleteButton
-                              itemName={`${expense.description}, ${formatAmount(expense.estimatedCost)}`}
-                              onConfirm={() => handleDeleteExpense(vacation.id, expense.id)}
-                            />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Total */}
-                  <div className="flex items-center justify-between pt-2 border-t border-border">
-                    <span className="font-medium">Total Estimated</span>
-                    <span className="font-bold text-lg">{formatAmount(totalExpenses)}</span>
-                  </div>
-                </div>
-
-                {/* Add Expense Form */}
-                <div className="p-3 bg-muted/20 rounded-lg space-y-3">
-                  <h5 className="text-sm font-medium">Add Expense</h5>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    <select aria-label="Expense type"
-                      className="px-3 py-2 bg-background border border-border rounded-md text-sm"
-                      value={newExpense.category}
-                      onChange={(e) => setNewExpense(prev => ({ 
-                        ...prev, 
-                        category: e.target.value as VacationExpense['category'] 
-                      }))}
-                    >
-                      <option value="flights">Flights</option>
-                      <option value="accommodation">Accommodation</option>
-                      <option value="food">Food & Dining</option>
-                      <option value="activities">Activities</option>
-                      <option value="transport">Transport</option>
-                      <option value="other">Other</option>
-                    </select>
-                    <Input
-                      placeholder="Description"
-                      value={newExpense.description}
-                      onChange={(e) => setNewExpense(prev => ({ ...prev, description: e.target.value }))}
-                      className="sm:col-span-2"
-                    />
-                    <div className="flex gap-2">
-                      <Input
-                        type="number"
-                        placeholder="Cost"
-                        value={newExpense.estimatedCost || ''}
-                        onChange={(e) => setNewExpense(prev => ({ ...prev, estimatedCost: Number(e.target.value) }))}
-                      />
-                      <Button 
-                        size="icon" 
-                        aria-label="Add expense"
-                        onClick={() => handleAddExpense(vacation.id)}
-                        disabled={isSaving || !newExpense.description || !newExpense.estimatedCost}
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Delete Trip Button */}
-                <div className="flex justify-end pt-2">
-                  <ConfirmDeleteButton
-                    label="Delete Trip"
-                    itemName={`The trip to ${vacation.destination} and its expenses`}
-                    onConfirm={() => handleDeleteVacation(vacation.id)}
-                  />
-                </div>
-              </TabsContent>
-            );
-          })}
-
-          {vacations.length === 0 && (
-            <div className="text-center py-8 text-muted-foreground">
-              <Plane className="w-12 h-12 mx-auto mb-3 opacity-50" />
-              <p>No vacation plans yet</p>
-              <p className="text-sm">Click "Add Trip" to start planning!</p>
+  return (
+    <Dialog open onOpenChange={closeWhenDone(onClose)}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{trip ? `Change ${trip.destination}` : 'Add trip'}</DialogTitle>
+          {!trip && <DialogDescription>You can add flights, hotels and other costs after this.</DialogDescription>}
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div className="space-y-2">
+            <Label htmlFor="trip-place">Where to?</Label>
+            <Input id="trip-place" placeholder="Maldives" value={destination} onChange={e => setDestination(e.target.value)} maxLength={80} />
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="trip-start">First day</Label>
+              <Input id="trip-start" type="date" value={startDate} onChange={e => setStartDate(e.target.value)} />
             </div>
-          )}
-        </Tabs>
-      </CardContent>
-    </Card>
+            <div className="space-y-2">
+              <Label htmlFor="trip-end">Last day</Label>
+              <Input id="trip-end" type="date" value={endDate} min={startDate || undefined} onChange={e => setEndDate(e.target.value)} />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="trip-budget">Budget (AED)</Label>
+              <Input id="trip-budget" type="number" inputMode="decimal" min="0" placeholder="0" value={budget} onChange={e => setBudget(e.target.value)} />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="trip-saved">Saved so far</Label>
+              <Input id="trip-saved" type="number" inputMode="decimal" min="0" placeholder="0" value={saved} onChange={e => setSaved(e.target.value)} />
+            </div>
+          </div>
+          <FormError message={error} />
+          <Button type="submit" className="w-full" disabled={saving}>{saving ? 'Saving...' : trip ? 'Save changes' : 'Add trip'}</Button>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

@@ -51,7 +51,7 @@ export default function UserManagement() {
             </TabsTrigger>
             <TabsTrigger value="my-access" className="gap-2">
               <Eye className="w-4 h-4" />
-              My Access
+              My plan
             </TabsTrigger>
           </TabsList>
 
@@ -101,7 +101,7 @@ export default function UserManagement() {
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="my-access" className="gap-2">
               <Eye className="w-4 h-4" />
-              My Access
+              My plan
             </TabsTrigger>
             <TabsTrigger value="modules" className="gap-2">
               <Box className="w-4 h-4" />
@@ -131,20 +131,10 @@ export default function UserManagement() {
     );
   }
 
-  // Regular user view
+  // Everyone else sees only what their own plan includes.
   return (
-    <div className="container mx-auto p-4 space-y-6">
-      <div className="flex items-center justify-between">
-        <PageHeader 
-          title="My Access" 
-          description="View your subscription features and access level"
-        />
-        <Badge variant="outline" className="gap-1">
-          <Crown className="w-3 h-3" />
-          Member
-        </Badge>
-      </div>
-
+    <div className="container mx-auto px-4 pb-6 pt-4 sm:px-6 sm:py-8">
+      <PageHeader title="My plan" description="What your membership includes" />
       <AccessOverview />
     </div>
   );

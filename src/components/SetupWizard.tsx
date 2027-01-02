@@ -342,7 +342,7 @@ export function SetupWizard({ open, onOpenChange, onAccountsConnected }: SetupWi
                 <SetupPathCard
                   icon={Users}
                   title="Guided Setup"
-                  description="Step-by-step: partners, income, expenses"
+                  description="Step by step: who earns, income, expenses"
                   selected={selectedPath === 'guided'}
                   onClick={() => setSelectedPath('guided')}
                 />
@@ -378,7 +378,7 @@ export function SetupWizard({ open, onOpenChange, onAccountsConnected }: SetupWi
                       ? "Your dashboard is ready. Start by adding your first income or expense."
                       : selectedPath === 'bulk-upload' 
                         ? "We'll take you to the import section to upload your data."
-                        : "Let's set up your partners and income sources."
+                        : "Let's start with who earns in your home."
                   }
                 </p>
                 {preferences.goals.length > 0 && (

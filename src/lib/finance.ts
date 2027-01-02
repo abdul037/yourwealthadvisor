@@ -19,6 +19,9 @@ export function sumInAED(items: Money[]): number {
 export const localDate = (day: Date) => format(day, 'yyyy-MM-dd');
 export const localToday = () => localDate(new Date());
 
+/** The day a plain date or a timestamp falls on here. `new Date('2027-01-02')` is midnight in London. */
+export const localDay = (value: string) => new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T00:00` : value);
+
 /** yyyy-MM for a plain date or a timestamp. */
 export function monthKey(value: string | Date): string {
   if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value.slice(0, 7);

@@ -73,7 +73,7 @@ export function EditTransactionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Transaction</DialogTitle>
+          <DialogTitle>Change entry</DialogTitle>
         </DialogHeader>
         
         <div className="grid gap-4 py-4">
@@ -129,7 +129,7 @@ export function EditTransactionDialog({
               id="description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Transaction description"
+              placeholder="What it was for"
             />
           </div>
 
@@ -151,7 +151,7 @@ export function EditTransactionDialog({
               id="notes"
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
-              placeholder="Additional notes"
+              placeholder="Anything to remember"
               rows={2}
             />
           </div>
@@ -162,7 +162,7 @@ export function EditTransactionDialog({
             Cancel
           </Button>
           <Button onClick={handleSave} disabled={isSubmitting || !amount || !category}>
-            {isSubmitting ? 'Saving...' : 'Save Changes'}
+            {isSubmitting ? 'Saving...' : 'Save changes'}
           </Button>
         </DialogFooter>
       </DialogContent>

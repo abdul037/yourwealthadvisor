@@ -115,11 +115,10 @@ const Trends = () => {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-background">
-        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
+        <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
           <PageHeader 
-            title="Financial Trends"
+            title="Trends"
             description="Visualize your wealth growth and track milestones"
-            breadcrumb={[{ label: 'Trends', path: '/trends' }]}
           />
           <DashboardSkeleton variant="full" />
         </main>
@@ -130,12 +129,11 @@ const Trends = () => {
   return (
     <ModuleGate module="trends">
       <div className="min-h-screen bg-background">
-        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
+        <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
         {/* Page Header */}
         <PageHeader 
-          title="Financial Trends"
+          title="Trends"
           description="Visualize your wealth growth and track milestones"
-          breadcrumb={[{ label: 'Trends', path: '/trends' }]}
         />
         
         {/* Wealth Stats */}
@@ -178,13 +176,6 @@ const Trends = () => {
         <div className="mb-6 sm:mb-8">
           <Leaderboard />
         </div>
-        
-          {/* Footer */}
-          <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-border text-center">
-            <p className="text-xs text-muted-foreground">
-              Tharwa Net • Net Worth Trends & Projections
-            </p>
-          </footer>
         </main>
       </div>
     </ModuleGate>

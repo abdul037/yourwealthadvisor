@@ -10,7 +10,7 @@ export type IncomeSourceInsert = TablesInsert<'income_sources'>;
 export type IncomeSourceUpdate = TablesUpdate<'income_sources'>;
 
 /** The person's first earner, created as "Me" when there is none yet: every income source needs one. */
-async function findOrCreateEarner(userId: string): Promise<string> {
+export async function findOrCreateEarner(userId: string): Promise<string> {
   const { data: existing, error } = await supabase
     .from('partners')
     .select('id')
@@ -70,10 +70,10 @@ export function useIncomes() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incomes'] });
       queryClient.invalidateQueries({ queryKey: ['partners'] });
-      toast({ title: 'Income added', description: 'Your income source has been added successfully.' });
+      toast({ title: 'Income added' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 
@@ -91,10 +91,10 @@ export function useIncomes() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incomes'] });
-      toast({ title: 'Income updated', description: 'Your income source has been updated.' });
+      toast({ title: 'Income changed' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 
@@ -109,10 +109,10 @@ export function useIncomes() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['incomes'] });
-      toast({ title: 'Income deleted', description: 'Your income source has been removed.' });
+      toast({ title: 'Income deleted' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 

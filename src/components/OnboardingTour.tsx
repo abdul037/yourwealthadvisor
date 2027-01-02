@@ -1,10 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button } from '@/components/ui/button';
-import { X, ChevronLeft, ChevronRight, HelpCircle } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useOnboardingTour, TourStep } from '@/hooks/useOnboardingTour';
 import { NaylaMascot } from '@/components/NaylaMascot';
 import { cn } from '@/lib/utils';
+
+/** The same target can be there twice, once for phones and once for wider screens: take the one on show. */
+const findTarget = (selector: string) =>
+  Array.from(document.querySelectorAll<HTMLElement>(selector)).find(el => el.getClientRects().length > 0) ?? null;
 
 /** Glowing ring around the current tour target */
 function TargetHighlight({ selector }: { selector: string }) {
@@ -12,7 +16,7 @@ function TargetHighlight({ selector }: { selector: string }) {
 
   useEffect(() => {
     const update = () => {
-      const el = document.querySelector(selector);
+      const el = findTarget(selector);
       if (el) setRect(el.getBoundingClientRect());
     };
     update();
@@ -53,10 +57,12 @@ function MascotTooltip({
   const isFirst = currentIndex === 0;
   const isLast  = currentIndex === totalSteps - 1;
   const [finishing, setFinishing] = useState(false);
+  // Never on top of the bottom menu when that is what this step is about.
+  const aboveMenu = !!findTarget(step.target)?.closest('nav');
 
   // Scroll the highlighted target into view
   useEffect(() => {
-    const el = document.querySelector(step.target);
+    const el = findTarget(step.target);
     el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }, [step]);
 
@@ -78,7 +84,10 @@ function MascotTooltip({
       <TargetHighlight selector={step.target} />
 
       {/* Mascot + speech bubble — fixed bottom-left */}
-      <div className="fixed bottom-5 left-4 right-4 pointer-events-none z-[10000] flex items-end gap-3 animate-in slide-in-from-bottom-4 fade-in duration-300">
+      <div className={cn(
+        'fixed left-4 right-4 pointer-events-none z-[10000] flex items-end gap-3 animate-in slide-in-from-bottom-4 fade-in duration-300',
+        aboveMenu ? 'bottom-[calc(5.5rem+env(safe-area-inset-bottom))]' : 'bottom-5',
+      )}>
 
         <NaylaMascot
           state={finishing ? 'celebrating' : 'talking'}
@@ -170,7 +179,7 @@ export function OnboardingTour() {
   useEffect(() => {
     if (!isActive || !currentStepData) { setTargetExists(false); return; }
     const timer = setTimeout(() => {
-      const found = !!document.querySelector(currentStepData.target);
+      const found = !!findTarget(currentStepData.target);
       setTargetExists(found);
       if (found) return;
       // Not on this screen (phones have no sidebar): carry on past it. Waiting here would
@@ -197,21 +206,5 @@ export function OnboardingTour() {
       totalSteps={totalSteps}
     />,
     document.body,
-  );
-}
-
-export function TourRestartButton() {
-  const { resetTour } = useOnboardingTour();
-
-  return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={resetTour}
-      className="text-muted-foreground w-9 h-9"
-      title="Start guided tour"
-    >
-      <HelpCircle className="w-5 h-5" />
-    </Button>
   );
 }

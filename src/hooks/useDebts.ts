@@ -43,10 +43,10 @@ export function useDebts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['debts'] });
-      toast({ title: 'Debt added', description: 'Your debt has been added successfully.' });
+      toast({ title: 'Debt added' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 
@@ -64,10 +64,10 @@ export function useDebts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['debts'] });
-      toast({ title: 'Debt updated', description: 'Your debt has been updated.' });
+      toast({ title: 'Debt changed' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 
@@ -82,10 +82,10 @@ export function useDebts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['debts'] });
-      toast({ title: 'Debt deleted', description: 'Your debt has been removed.' });
+      toast({ title: 'Debt deleted' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 

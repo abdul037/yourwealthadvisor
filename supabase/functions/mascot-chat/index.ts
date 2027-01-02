@@ -56,16 +56,16 @@ Deno.serve(async (req) => {
 
     const pageLabels: Record<string, string> = {
       "/onboarding":  "Onboarding setup (goals, currency preferences, account connection)",
-      "/":            "Dashboard (net worth overview, recent transactions)",
+      "/":            "Home (net worth overview, recent transactions)",
       "/accounts":    "Accounts page (bank accounts and cash balances)",
       "/income":      "Income page (log salary, freelance, rental income)",
       "/expenses":    "Expenses page (log and categorize spending)",
-      "/budget":      "Budget Planner (set monthly category limits)",
+      "/budget":      "Budget page (set monthly category limits)",
       "/savings":     "Savings Goals (track progress toward targets)",
-      "/investments": "Investment Tracker (stocks, crypto, real estate, gold)",
-      "/debt":        "Debt Tracker (snowball and avalanche payoff plans)",
+      "/investments": "Investments page (stocks, crypto, real estate, gold)",
+      "/debt":        "Debt page (snowball and avalanche payoff plans)",
       "/split":       "Split Expenses (divide bills with friends)",
-      "/admin":       "Settings (household earners, categories, data import and export, change password, delete account)",
+      "/admin":       "Settings (change password, household earners, data import and export, delete account)",
     };
 
     const currentPage = pageLabels[page] ?? `App page (${page})`;

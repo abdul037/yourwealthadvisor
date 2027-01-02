@@ -42,6 +42,24 @@ export const CATEGORY_COLORS: Record<AssetCategory, string> = {
   'DigiGold': 'hsl(var(--asset-gold))',
 };
 
+/** How the stored kinds of assets are called on screen. */
+const ASSET_NAMES: Record<string, string> = {
+  'Land Asset': 'Property',
+  TokenRE: 'Tokenised property',
+  Stocks: 'Stocks & funds',
+  PF: 'Provident fund',
+  DigiGold: 'Digital gold',
+};
+export const assetName = (category: string) => ASSET_NAMES[category] ?? category;
+
+/** How fast an asset can become cash, from the stored level. */
+export const LIQUIDITY_LEVELS: { value: LiquidityLevel; label: string }[] = [
+  { value: 'L1', label: 'Within days' },
+  { value: 'L2', label: 'Within weeks' },
+  { value: 'L3', label: 'Takes months or longer' },
+  { value: 'NL', label: 'Locked, not for sale' },
+];
+
 export const LIQUIDITY_LABELS: Record<LiquidityLevel, string> = {
   'L1': 'Highly Liquid',
   'L2': 'Liquid',

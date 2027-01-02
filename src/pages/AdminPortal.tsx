@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Upload, Download, RefreshCw, Palette, Building2, Users, Droplets, FileSpreadsheet, Database, UserX, FileText, KeyRound, UserCog } from 'lucide-react';
+import { Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ConfirmDeleteButton } from '@/components/ConfirmDeleteButton';
 import { Input } from '@/components/ui/input';
@@ -11,9 +11,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Category, DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, parseCSVData, BulkUploadRow } from '@/lib/categoryData';
 import { toast } from '@/hooks/use-toast';
 import { BankingSettings } from '@/components/BankingSettings';
-import { PartnerManagement } from '@/components/PartnerManagement';
-import { LiquiditySettings } from '@/components/LiquiditySettings';
-import { ComprehensiveBulkUpload } from '@/components/ComprehensiveBulkUpload';
+import { People } from '@/components/People';
+import { ImportData } from '@/components/ImportData';
 import { PageHeader } from '@/components/PageHeader';
 import { DemoDataSeeder } from '@/components/DemoDataSeeder';
 import { ClearDemoData } from '@/components/ClearDemoData';
@@ -35,17 +34,26 @@ const AVAILABLE_COLORS = [
 ];
 
 // Tabs on this page, plus older names other screens still link to.
-// The Banking tab is a simulated connection, so it only exists in demo builds.
-const SETTINGS_TABS = ['partners', 'liquidity', ...(DEMO_FLOWS ? ['banking'] : []), 'categories', 'import', 'data'];
+// Banking is a simulated connection, and Categories are forgotten when the page is left and not
+// offered in any form yet, so both only exist in demo builds.
+const SETTINGS_TABS = ['data', 'partners', ...(DEMO_FLOWS ? ['banking', 'categories'] : []), 'import'];
 const TAB_ALIASES: Record<string, string> = { connections: 'banking', accounts: 'banking', account: 'data' };
+
+const SettingCard = ({ title, description, children }: { title: string; description: string; children: React.ReactNode }) => (
+  <section aria-label={title} className="wealth-card">
+    <h2 className="text-base font-semibold">{title}</h2>
+    <p className="mb-4 mt-0.5 text-sm text-muted-foreground">{description}</p>
+    {children}
+  </section>
+);
 
 const AdminPortal = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedTab = searchParams.get('tab') ?? '';
   const resolvedTab = TAB_ALIASES[requestedTab] ?? requestedTab;
-  const activeTab = SETTINGS_TABS.includes(resolvedTab) ? resolvedTab : 'partners';
+  const activeTab = SETTINGS_TABS.includes(resolvedTab) ? resolvedTab : 'data';
   const handleTabChange = (tab: string) => {
-    setSearchParams(tab === 'partners' ? {} : { tab }, { replace: true });
+    setSearchParams(tab === 'data' ? {} : { tab }, { replace: true });
   };
 
   const [expenseCategories, setExpenseCategories] = useState<Category[]>(DEFAULT_EXPENSE_CATEGORIES);
@@ -173,58 +181,35 @@ const AdminPortal = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
+      <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
         {/* Page Header */}
         <PageHeader 
           title="Settings"
           description={DEMO_FLOWS
             ? 'Manage categories, bank connections, and customize your experience'
-            : 'Manage partners, categories and your account'}
-          breadcrumb={[{ label: 'Settings', path: '/admin' }]}
+            : 'Your account, who earns in your home, and your data'}
         />
         
         <Tabs value={activeTab} onValueChange={handleTabChange} className="space-y-4 sm:space-y-6">
-          <TabsList className="w-full overflow-x-auto flex flex-nowrap justify-start sm:justify-center">
-            <TabsTrigger value="partners" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
-              <Users className="hidden sm:block w-4 h-4" />
-              <span className="hidden sm:inline">Partners</span>
-              <span className="sm:hidden">Partners</span>
-            </TabsTrigger>
-            <TabsTrigger value="liquidity" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
-              <Droplets className="hidden sm:block w-4 h-4" />
-              <span className="hidden sm:inline">Liquidity</span>
-              <span className="sm:hidden">Liquid</span>
-            </TabsTrigger>
-            {DEMO_FLOWS && (
-              <TabsTrigger value="banking" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
-                <Building2 className="hidden sm:block w-4 h-4" />
-                <span className="hidden sm:inline">Banking</span>
-                <span className="sm:hidden">Bank</span>
-              </TabsTrigger>
-            )}
-            <TabsTrigger value="categories" className="px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">Categories</TabsTrigger>
-            <TabsTrigger value="import" className="px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">Import</TabsTrigger>
-            <TabsTrigger value="data" className="gap-1 sm:gap-2 px-2 sm:px-3 text-xs sm:text-sm flex-shrink-0">
-              <UserCog className="hidden sm:block w-4 h-4" />
-              Account
-            </TabsTrigger>
+          <TabsList>
+            <TabsTrigger value="data">Account</TabsTrigger>
+            <TabsTrigger value="partners">People</TabsTrigger>
+            {DEMO_FLOWS && <TabsTrigger value="banking">Banking</TabsTrigger>}
+            {DEMO_FLOWS && <TabsTrigger value="categories">Categories</TabsTrigger>}
+            <TabsTrigger value="import">Import</TabsTrigger>
           </TabsList>
           
           <TabsContent value="partners" className="space-y-6">
-            <PartnerManagement />
+            <People />
           </TabsContent>
           
-          <TabsContent value="liquidity" className="space-y-6">
-            <LiquiditySettings />
-          </TabsContent>
-          
-          {DEMO_FLOWS && (
+{DEMO_FLOWS && (
             <TabsContent value="banking" className="space-y-6">
               <BankingSettings />
             </TabsContent>
           )}
           
-          <TabsContent value="categories" className="space-y-6">
+          {DEMO_FLOWS && <TabsContent value="categories" className="space-y-6">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               {/* Expense Categories */}
               <div className="wealth-card">
@@ -388,115 +373,35 @@ const AdminPortal = () => {
                 </div>
               </div>
             </div>
-          </TabsContent>
+          </TabsContent>}
           
           <TabsContent value="import" className="space-y-6">
-            <ComprehensiveBulkUpload />
+            <ImportData />
           </TabsContent>
           
-          <TabsContent value="data" className="space-y-6">
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              {/* Password */}
-              <div className="wealth-card">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <KeyRound className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Password</h3>
-                    <p className="text-sm text-muted-foreground">
-                      How you sign in to Tharwa Net
-                    </p>
-                  </div>
-                </div>
+          <TabsContent value="data">
+            <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
+              <SettingCard title="Password" description="How you sign in to Tharwa Net.">
                 <ChangePassword />
-              </div>
-
-              {/* Load Demo Data */}
-              <div className="wealth-card">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <Database className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Demo Data</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Load sample data to explore all features
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground mb-4">
-                  New to Tharwa Net? Load demo data to see how the app works with realistic income, expenses, budgets, assets, and savings goals.
-                </p>
+              </SettingCard>
+              <SettingCard title="Example data" description="Fill the app with made-up figures to see how it works.">
                 <DemoDataSeeder />
-              </div>
-              
-              {/* Clear All Data */}
-              <div className="wealth-card border-destructive/20">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 shrink-0 rounded-lg bg-destructive/20 flex items-center justify-center">
-                    <Trash2 className="w-5 h-5 text-destructive" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Clear All Data</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Remove all financial data and start fresh
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground mb-4">
-                  Ready to add your real finances? Clear all demo data and start tracking your actual income, expenses, and investments.
-                </p>
-                <ClearDemoData />
-              </div>
-
-              {/* Legal */}
-              <div className="wealth-card">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Privacy &amp; Terms</h3>
-                    <p className="text-sm text-muted-foreground">
-                      How your data is handled and the terms of use
-                    </p>
-                  </div>
-                </div>
+              </SettingCard>
+              <SettingCard title="Privacy and terms" description="How your data is handled, and the terms of use.">
                 <div className="flex flex-wrap gap-2">
                   <Button asChild variant="outline" size="sm"><Link to="/privacy">Privacy Policy</Link></Button>
                   <Button asChild variant="outline" size="sm"><Link to="/terms">Terms of Service</Link></Button>
                 </div>
-              </div>
-
-              {/* Delete account */}
-              <div className="wealth-card border-destructive/20">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 shrink-0 rounded-lg bg-destructive/20 flex items-center justify-center">
-                    <UserX className="w-5 h-5 text-destructive" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Delete Account</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Permanently remove your account and data
-                    </p>
-                  </div>
-                </div>
-                <p className="text-sm text-muted-foreground mb-4">
-                  This closes your account and deletes your financial records. It cannot be undone.
-                </p>
+              </SettingCard>
+              <SettingCard title="Start again" description="Delete everything you entered and keep your account.">
+                <ClearDemoData />
+              </SettingCard>
+              <SettingCard title="Delete account" description="Close your account and delete all your records. This cannot be undone.">
                 <DeleteAccount />
-              </div>
+              </SettingCard>
             </div>
           </TabsContent>
         </Tabs>
-        
-        {/* Footer */}
-        <footer className="mt-12 pt-8 border-t border-border text-center">
-          <p className="text-xs text-muted-foreground">
-            Tharwa Net • Admin Portal
-          </p>
-        </footer>
       </main>
     </div>
   );

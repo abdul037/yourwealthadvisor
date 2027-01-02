@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
+import { AccessOverview } from '@/components/access/AccessOverview';
 import { TierCard } from '@/components/subscription/TierCard';
 import { CurrentPlanCard } from '@/components/subscription/CurrentPlanCard';
 import { MockCheckoutModal } from '@/components/subscription/MockCheckoutModal';
@@ -38,7 +39,7 @@ export default function Membership() {
   if (isLoading) {
     return (
       <AppLayout>
-        <div className="container max-w-6xl py-6 space-y-8">
+        <div className="container mx-auto max-w-full space-y-4 px-4 pb-6 pt-4 sm:space-y-6 sm:px-6 sm:py-8">
           <Skeleton className="h-10 w-64" />
           <Skeleton className="h-40 w-full" />
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
@@ -53,12 +54,10 @@ export default function Membership() {
 
   return (
     <AppLayout>
-      <div className="container max-w-6xl py-6 space-y-8">
+      <div className="container mx-auto max-w-full space-y-4 px-4 pb-6 pt-4 sm:space-y-6 sm:px-6 sm:py-8">
         <PageHeader
           title="Membership"
-          description={PAID_PLANS_AVAILABLE
-            ? "Choose the plan that's right for your wealth building journey"
-            : 'Your plan'}
+          description="Your plan and what it includes"
         />
 
         {/* Current Plan */}
@@ -69,17 +68,7 @@ export default function Membership() {
           isCancelling={isCancelling}
           upgradesAvailable={PAID_PLANS_AVAILABLE}
         />
-
-        {/* No real checkout exists in this build, so plans are not offered for sale. */}
-        {!PAID_PLANS_AVAILABLE && (
-          <div className="rounded-lg border bg-card p-5">
-            <h2 className="font-semibold">Paid plans are not available yet</h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              You are not being charged for anything. We will let you know in the app when paid
-              plans open.
-            </p>
-          </div>
-        )}
+        <AccessOverview />
 
         {PAID_PLANS_AVAILABLE && (
         <>

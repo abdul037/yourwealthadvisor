@@ -51,9 +51,11 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const format = (amount: number, from: ExtendedCurrency = 'AED') => {
     const converted = convert(amount, from);
     const currency = CURRENCIES.find(c => c.code === displayCurrency);
-    return `${(currency?.symbol || '').replace(' ', '\u00a0')}${converted.toLocaleString(undefined, { 
-      minimumFractionDigits: 2, 
-      maximumFractionDigits: 2 
+    // A whole amount is shown without ".00"; anything else keeps both decimals.
+    const isWhole = Math.round(converted * 100) % 100 === 0;
+    return `${(currency?.symbol || '').replace(' ', '\u00a0')}${converted.toLocaleString(undefined, {
+      minimumFractionDigits: isWhole ? 0 : 2,
+      maximumFractionDigits: isWhole ? 0 : 2,
     })}`;
   };
 

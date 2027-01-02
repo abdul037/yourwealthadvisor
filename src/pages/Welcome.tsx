@@ -140,15 +140,15 @@ export default function Welcome() {
                 {/* Mock stats row */}
                 <div className="stat-grid pt-2 [--stat-max:0.875rem] [--stat-min:7rem]">
                   <div className="stat-box p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Invested</p>
+                    <p className="text-xs text-muted-foreground">Invested</p>
                     <StatValue className="font-mono font-semibold mt-0.5">AED 648,400</StatValue>
                   </div>
                   <div className="stat-box p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Cash</p>
+                    <p className="text-xs text-muted-foreground">Cash</p>
                     <StatValue className="font-mono font-semibold mt-0.5 text-wealth-positive">AED 198,830</StatValue>
                   </div>
                   <div className="stat-box p-3 rounded-lg bg-muted/30">
-                    <p className="text-xs uppercase tracking-wider text-muted-foreground">Savings Rate</p>
+                    <p className="text-xs text-muted-foreground">Savings Rate</p>
                     <StatValue className="font-mono font-semibold mt-0.5 text-accent">34.2%</StatValue>
                   </div>
                 </div>

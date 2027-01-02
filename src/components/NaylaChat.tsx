@@ -116,50 +116,45 @@ async function buildFinancialContext(userId: string): Promise<string> {
 
 // ─── Page-specific context ─────────────────────────────────────────────────────
 const PAGE_GREETINGS: Record<string, string> = {
-  '/':            "Your financial command center! 🎯 What can I help with today?",
-  '/income':      "Income tracking keeps your net worth accurate! 💰",
-  '/expenses':    "Understanding spending is the first step to saving more! 🧾",
-  '/budget':      "Budgeting is a superpower — let me help! 📊",
-  '/savings':     "Every goal starts with a plan. Let's build yours! 🎯",
-  '/investments': "Smart investing = long-term freedom. 📈",
-  '/debt':        "Debt-free is a superpower — let's plan your path! 🏦",
-  '/trends':      "Data tells the story of your financial journey! 📊",
-  '/split':       "No more awkward money talks with friends! 👥",
-  '/ai-tools':    "AI-powered insights, just for you! ✨",
+  '/':            'Hi! What would you like to know about your money?',
+  '/income':      'Hi! Ask me anything about what you earn.',
+  '/expenses':    'Hi! Want to know where your money goes?',
+  '/budget':      'Hi! I can help you set limits that fit what you earn.',
+  '/savings':     'Hi! What are you saving for?',
+  '/investments': 'Hi! Ask me anything about what you own.',
+  '/debt':        'Hi! Want to know how to be debt free sooner?',
+  '/split':       'Hi! I can explain how sharing costs works.',
 };
 
 const PAGE_SUGGESTIONS: Record<string, string[]> = {
-  '/':            ['What is net worth?', 'Add a transaction', 'Set a savings goal', 'Start the tour'],
-  '/income':      ['How to add income?', 'Set up recurring income', 'What income types exist?'],
-  '/expenses':    ['How to categorize expenses?', 'What is my top spending category?', 'Set a spending limit'],
-  '/budget':      ['Explain 50/30/20 rule', 'How to set a budget?', 'What is budget variance?'],
-  '/savings':     ['How much should I save?', 'Emergency fund tips', 'Create a savings goal'],
-  '/investments': ['Explain diversification', 'How to track crypto?', 'What is my portfolio value?'],
-  '/debt':        ['Snowball vs avalanche method', 'How to pay off debt faster?', 'What is my debt ratio?'],
-  '/trends':      ['Explain the trend charts', 'What do spending patterns show?', 'Best time to review finances'],
-  '/split':       ['How do group splits work?', 'Create a group expense', 'Invite someone to a group'],
-  '/ai-tools':    ['What can AI Tools do?', 'How is my financial health?', 'Give me a tip'],
+  '/':            ['Where does my money go?', 'Can I save more?', 'What is net worth?'],
+  '/income':      ['How much of it do I keep?', 'How do I add a salary?'],
+  '/expenses':    ['What do I spend the most on?', 'Where can I cut back?'],
+  '/budget':      ['What is a good budget for me?', 'What is the 50/30/20 rule?'],
+  '/savings':     ['How much should I save?', 'How big should my emergency fund be?'],
+  '/investments': ['Is my money spread well?', 'What does diversification mean?'],
+  '/debt':        ['Which debt do I pay first?', 'How do I pay it off faster?'],
+  '/split':       ['How do group costs work?', 'How do I invite someone?'],
 };
 
-const DEFAULT_SUGGESTIONS = ['What is net worth?', 'Budgeting tips', 'Start the tour'];
+const DEFAULT_SUGGESTIONS = ['Where does my money go?', 'Can I save more?', 'What is net worth?'];
 
 // ─── Tip when chat is closed ───────────────────────────────────────────────────
 function getHoverTip(progress: OnboardingProgress, path: string): string {
   if (!progress.income_added && !progress.expense_added)
-    return "Add your first income or expense to get started! 💡";
+    return 'Add your first income or expense, and I can tell you more.';
   if (!progress.budget_created)
-    return "Set a monthly budget to track where your money goes. 📊";
+    return 'A monthly budget shows what you have left to spend.';
   if (!progress.goal_created)
-    return "Create a savings goal — small milestones keep you motivated! 🎯";
+    return 'Saving for something? Add a goal and I work out the monthly amount.';
   const tips: Record<string, string> = {
-    '/':            "Your net worth updates as you add data. Keep logging! 💎",
-    '/expenses':    "Categorizing expenses reveals your biggest spending habits. 🧾",
-    '/budget':      "Compare actual vs planned spending to stay on track! 📊",
-    '/savings':     "Even saving 5% of income makes a big long-term difference! 🌱",
-    '/investments': "Diversification reduces risk across your portfolio. 📈",
-    '/debt':        "Paying extra on high-interest debt first saves the most. 💪",
+    '/expenses':    'Ask me what you spend the most on.',
+    '/budget':      'Ask me what a good budget would be for you.',
+    '/savings':     'Ask me how much you could save each month.',
+    '/investments': 'Ask me if your money is spread well.',
+    '/debt':        'Paying extra on the highest interest first saves the most.',
   };
-  return tips[path] ?? "Click me to ask anything about your finances! 😊";
+  return tips[path] ?? 'Ask me anything about your money.';
 }
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -201,7 +196,7 @@ export function NaylaButton({ open, onClick }: { open: boolean; onClick: () => v
           style={{ animation: 'mascot-enter 0.15s ease-out forwards' }}
         >
           <p className="text-xs text-muted-foreground leading-relaxed">{getHoverTip(progress, pathname)}</p>
-          <p className="text-xs text-primary mt-1 font-medium">Click to chat →</p>
+          <p className="text-xs text-primary mt-1 font-medium">Click to chat</p>
         </div>
       )}
     </div>
@@ -266,7 +261,7 @@ export function NaylaChat({ open: chatOpen, onOpenChange: setChatOpen }: NaylaCh
   useEffect(() => {
     if (!chatOpen) return;
     const page    = location.pathname;
-    const greeting = PAGE_GREETINGS[page] ?? "Hi! How can I help with your finances? 😊";
+    const greeting = PAGE_GREETINGS[page] ?? PAGE_GREETINGS['/'];
     setMessages([{ id: ++msgId, from: 'nayla', text: greeting }]);
     setMascotState('talking');
   }, [chatOpen, location.pathname]);
@@ -321,7 +316,7 @@ export function NaylaChat({ open: chatOpen, onOpenChange: setChatOpen }: NaylaCh
     } catch {
       setMessages(prev => [...prev, {
         id: ++msgId, from: 'nayla',
-        text: "Oops, something went wrong! Try asking me again. 😊",
+        text: 'That did not work. Please ask me again.',
       }]);
       setMascotState('idle');
     } finally {

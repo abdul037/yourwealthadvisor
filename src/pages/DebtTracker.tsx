@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { useDebts, Debt as DBDebt } from '@/hooks/useDebts';
+import { Button } from '@/components/ui/button';
+import { DebtDialog, DebtValues } from '@/components/DebtDialog';
 import { DebtOverview } from '@/components/DebtOverview';
 import { DebtList } from '@/components/DebtList';
 import { PayoffCalculator } from '@/components/PayoffCalculator';
@@ -8,7 +10,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { DashboardSkeleton } from '@/components/DashboardSkeleton';
 import { EmptyState } from '@/components/EmptyState';
 import { Debt } from '@/lib/debtData';
-import { TrendingDown } from 'lucide-react';
+import { Plus, TrendingDown } from 'lucide-react';
 import { localToday } from '@/lib/finance';
 
 // Adapter to convert DB debt to component format
@@ -24,126 +26,80 @@ const adaptDebt = (dbDebt: DBDebt): Debt => ({
   startDate: dbDebt.start_date || localToday(),
   endDate: dbDebt.end_date || undefined,
   currency: (dbDebt.currency || 'AED') as Debt['currency'],
-  lender: dbDebt.lender || 'Unknown',
+  lender: dbDebt.lender || '',
 });
 
 const DebtTracker = () => {
-  const { debts: dbDebts, isLoading, addDebt, deleteDebt } = useDebts();
-  const [selectedDebt, setSelectedDebt] = useState<Debt | null>(null);
-  const [showAddDialog, setShowAddDialog] = useState(false);
+  const { debts: dbDebts, isLoading, addDebt, updateDebt, deleteDebt } = useDebts();
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Debt | null>(null);
   
   // Convert DB data to component format
   const debts: Debt[] = dbDebts.map(adaptDebt);
+  const selectedDebt = debts.find(debt => debt.id === selectedId);
   
-  const handleAddDebt = async (debt: Omit<Debt, 'id'>) => {
-    await addDebt.mutateAsync({
-      name: debt.name,
-      type: debt.type,
-      principal: debt.principal,
-      current_balance: debt.currentBalance,
-      interest_rate: debt.interestRate,
-      minimum_payment: debt.minimumPayment,
-      lender: debt.lender,
-      currency: debt.currency,
-      start_date: debt.startDate,
-      end_date: debt.endDate || null,
-    });
-  };
-  
-  const handleDeleteDebt = async (id: string) => {
-    await deleteDebt.mutateAsync(id);
-    if (selectedDebt?.id === id) {
-      setSelectedDebt(null);
-    }
-  };
-  
-  const handleSelectDebt = (debt: Debt) => {
-    setSelectedDebt(debt);
+  const toColumns = (debt: DebtValues) => ({
+    name: debt.name,
+    type: debt.type,
+    principal: debt.principal,
+    current_balance: debt.currentBalance,
+    interest_rate: debt.interestRate,
+    minimum_payment: debt.monthlyPayment,
+    lender: debt.lender || null,
+  });
+
+  const handleAddDebt = async (debt: DebtValues) => {
+    await addDebt.mutateAsync({ ...toColumns(debt), currency: 'AED', start_date: localToday() });
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
-          <PageHeader 
-            title="Debt Tracker"
-            description="Manage your liabilities and plan your path to becoming debt-free"
-            breadcrumb={[{ label: 'Debt', path: '/debt' }]}
-          />
-          <DashboardSkeleton variant="full" />
-        </main>
-      </div>
-    );
-  }
+  const handleChangeDebt = async (debt: DebtValues) => {
+    await updateDebt.mutateAsync({ id: editing!.id, ...toColumns(debt) });
+  };
+
+  const handleDeleteDebt = async (id: string) => {
+    await deleteDebt.mutateAsync(id);
+  };
+
+  const isEmpty = debts.length === 0;
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
-        {/* Page Header */}
-        <PageHeader 
-          title="Debt Tracker"
-          description="Manage your liabilities and plan your path to becoming debt-free"
-          breadcrumb={[{ label: 'Debt', path: '/debt' }]}
+      <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
+        <PageHeader
+          title="Debt"
+          description="What you owe, and when you'll be free of it"
+          actions={!isLoading && !isEmpty && (
+            <Button size="sm" onClick={() => setAdding(true)} className="gap-1.5">
+              <Plus className="h-4 w-4" />
+              Add debt
+            </Button>
+          )}
         />
-        
-        {debts.length === 0 ? (
-          <>
-            <EmptyState
-              icon={TrendingDown}
-              title="No debts tracked"
-              description="Add your debts to track payoff progress and optimize your repayment strategy."
-              actionLabel="Add Debt"
-              onAction={() => setShowAddDialog(true)}
-            />
-            {/* Hidden DebtList just for the dialog */}
-            <div className="hidden">
-              <DebtList 
-                debts={debts}
-                onAddDebt={handleAddDebt}
-                onDeleteDebt={handleDeleteDebt}
-                onSelectDebt={handleSelectDebt}
-                externalDialogOpen={showAddDialog}
-                onExternalDialogOpenChange={setShowAddDialog}
-              />
-            </div>
-          </>
+
+        {isLoading ? (
+          <DashboardSkeleton variant="full" />
+        ) : isEmpty ? (
+          <EmptyState
+            icon={TrendingDown}
+            title="No debts here"
+            description="If you have a loan or a card to pay off, add it to see when you'll be done and what it costs."
+            actionLabel="Add debt"
+            onAction={() => setAdding(true)}
+          />
         ) : (
-          <>
-            {/* Debt Overview */}
-            <div className="mb-6 sm:mb-8">
-              <DebtOverview debts={debts} />
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2 lg:grid-rows-[auto_1fr]">
+            <DebtOverview debts={debts} />
+            <div className="min-w-0 lg:row-span-2">
+              <DebtList debts={debts} onEdit={setEditing} onDelete={handleDeleteDebt} onSelectDebt={debt => setSelectedId(debt.id)} />
             </div>
-            
-            {/* Main Content */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
-              <DebtList 
-                debts={debts}
-                onAddDebt={handleAddDebt}
-                onDeleteDebt={handleDeleteDebt}
-                onSelectDebt={handleSelectDebt}
-              />
-              <PayoffCalculator 
-                debt={selectedDebt}
-                onClose={() => setSelectedDebt(null)}
-              />
-            </div>
-            
-            {/* Strategy */}
-            {debts.length > 1 && (
-              <div className="mb-6 sm:mb-8">
-                <DebtStrategy debts={debts} />
-              </div>
-            )}
-          </>
+            {debts.length > 1 && <DebtStrategy debts={debts} />}
+          </div>
         )}
-        
-        {/* Footer */}
-        <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-border text-center">
-          <p className="text-xs text-muted-foreground">
-            Tharwa Net • Debt Tracker
-          </p>
-        </footer>
       </main>
+      {selectedDebt && <PayoffCalculator debt={selectedDebt} onClose={() => setSelectedId(null)} />}
+      {adding && <DebtDialog onClose={() => setAdding(false)} onSave={handleAddDebt} />}
+      {editing && <DebtDialog debt={editing} onClose={() => setEditing(null)} onSave={handleChangeDebt} />}
     </div>
   );
 };

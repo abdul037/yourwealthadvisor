@@ -20,7 +20,7 @@ import { PageHeader } from '@/components/PageHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { BankConnection } from '@/components/BankConnection';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { SummaryCard } from '@/components/SummaryCard';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,7 +29,6 @@ import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
@@ -95,7 +94,8 @@ function formatMoney(amount: number, currency: string) {
     return new Intl.NumberFormat('en-AE', {
       style: 'currency',
       currency,
-      minimumFractionDigits: 2,
+      // Whole amounts go without ".00", like everywhere else in the app.
+      minimumFractionDigits: Number.isInteger(Math.round(amount * 100) / 100) ? 0 : 2,
       maximumFractionDigits: 2,
     }).format(amount);
   } catch {
@@ -232,13 +232,12 @@ const Accounts = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-4xl overflow-x-hidden">
+      <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-4xl overflow-x-hidden">
         <PageHeader
           title="Accounts"
           description="Your bank accounts and cash in one place. Update a balance whenever it changes."
-          breadcrumb={[{ label: 'Accounts', path: '/accounts' }]}
           actions={accounts.length > 0 ? (
-            <Button onClick={openAdd} className="gap-2">
+            <Button size="sm" onClick={openAdd} className="gap-1.5">
               <Plus className="w-4 h-4" />
               Add account
             </Button>
@@ -261,19 +260,14 @@ const Accounts = () => {
           />
         ) : (
           <>
-            <Card className="mb-4">
-              <CardContent className="p-5">
-                <p className="wealth-label mb-1">Total in your accounts</p>
-                <p className="text-2xl sm:text-3xl font-semibold font-mono tabular-nums">
-                  {formatMoney(totalAED, 'AED')}
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  {accounts.length} {accounts.length === 1 ? 'account' : 'accounts'} · counted in your net worth on Home
-                </p>
-              </CardContent>
-            </Card>
+            <SummaryCard
+              label="In your accounts"
+              value={formatMoney(totalAED, 'AED')}
+              note={`${accounts.length} ${accounts.length === 1 ? 'account' : 'accounts'}, counted in your net worth`}
+              className="mb-4"
+            />
 
-            <div className="space-y-3">
+            <div className="wealth-card divide-y divide-border/60 py-1 sm:py-2">
               {accounts.map(account => {
                 const Icon = TYPE_ICONS[account.account_type] || Building;
                 const isManual = account.platform_id === MANUAL_PLATFORM_ID;
@@ -285,34 +279,32 @@ const Accounts = () => {
                     key={account.id}
                     type="button"
                     onClick={() => openEdit(account)}
-                    className="w-full text-left rounded-xl border border-border bg-card hover:bg-muted/40 transition-colors p-3 sm:p-4 flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    className="flex w-full items-center gap-3 py-3 text-left transition-opacity hover:opacity-80 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="sr-only">Edit </span>
-                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-lg bg-muted flex items-center justify-center flex-shrink-0 text-xl">
+                    <div className="w-9 h-9 rounded-full bg-muted text-muted-foreground flex items-center justify-center flex-shrink-0 text-lg">
                       {!isManual && account.platform_logo
                         ? account.platform_logo
-                        : <Icon className="w-5 h-5 text-primary" />}
+                        : <Icon className="w-4 h-4" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       {/* Line 1: name and balance. Line 2: details (may wrap) and the AED value. */}
                       <div className="flex items-baseline justify-between gap-3">
                         <div className="flex items-center gap-2 min-w-0">
-                          <p className="font-medium truncate">{account.platform_name}</p>
+                          <p className="line-clamp-2 break-words text-sm font-medium">{account.platform_name}</p>
                           {!isManual && (
                             <Badge variant="secondary" className="text-[11px] px-1.5 py-0 flex-shrink-0">
                               {DEMO_FLOWS ? 'Demo' : 'Connected'}
                             </Badge>
                           )}
                         </div>
-                        <p className={`font-semibold tabular-nums flex-shrink-0 ${balance < 0 ? 'text-destructive' : ''}`}>
+                        <p className={`text-sm font-semibold tabular-nums flex-shrink-0 ${balance < 0 ? 'text-destructive' : ''}`}>
                           {formatMoney(balance, account.currency)}
                         </p>
                       </div>
                       <div className="flex items-baseline justify-between gap-3 mt-0.5">
                         <p className="text-xs text-muted-foreground min-w-0">
                           {TYPE_LABELS[account.account_type] || account.account_type}
-                          {digits && ` · ••${digits}`}
-                          {updated && ` · Updated ${formatDistanceToNow(new Date(updated), { addSuffix: true })}`}
                         </p>
                         {account.currency !== 'AED' && (
                           <p className="text-xs text-muted-foreground tabular-nums flex-shrink-0">
@@ -320,8 +312,13 @@ const Accounts = () => {
                           </p>
                         )}
                       </div>
+                      {updated && (
+                        <p className="text-xs text-muted-foreground">
+                          {digits && `••${digits} · `}Updated {formatDistanceToNow(new Date(updated), { addSuffix: true })}
+                        </p>
+                      )}
                     </div>
-                    <ChevronRight className="hidden sm:block w-4 h-4 text-muted-foreground flex-shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                   </button>
                 );
               })}
@@ -329,10 +326,9 @@ const Accounts = () => {
           </>
         )}
 
-        <Card className="mt-6 border-dashed">
-          <CardContent className="p-4 flex gap-3">
-            <Info className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-            <div className="text-sm text-muted-foreground space-y-2">
+        <div className="mt-4 flex gap-3 px-1">
+            <Info className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
+            <div className="text-xs text-muted-foreground space-y-1.5">
               <p>
                 Automatic bank connection is on the way. Until then, open an account to update its balance. It only takes a few seconds.
               </p>
@@ -348,8 +344,7 @@ const Accounts = () => {
                 </div>
               )}
             </div>
-          </CardContent>
-        </Card>
+        </div>
       </main>
 
       <Dialog open={formOpen} onOpenChange={open => { if (!saving) setFormOpen(open); }}>
@@ -364,10 +359,8 @@ const Accounts = () => {
           }}
         >
           <DialogHeader>
-            <DialogTitle>{editing ? 'Edit account' : 'Add account'}</DialogTitle>
-            <DialogDescription>
-              {editing ? 'Change the balance or details, then save.' : 'Add a bank account or cash you want to keep track of.'}
-            </DialogDescription>
+            <DialogTitle>{editing ? `Change ${editing.platform_name || 'account'}` : 'Add account'}</DialogTitle>
+            <DialogDescription>A bank account, or cash you keep at home.</DialogDescription>
           </DialogHeader>
 
           <form
@@ -375,20 +368,20 @@ const Accounts = () => {
             noValidate
             onSubmit={e => { e.preventDefault(); void handleSave(); }}
           >
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label htmlFor="account-name">Account name</Label>
               <Input
                 id="account-name"
                 ref={nameRef}
                 value={form.name}
                 maxLength={MAX_NAME}
-                placeholder="e.g. Salary account"
+                placeholder="Salary account"
                 onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
                 <Label htmlFor="account-balance">Balance</Label>
                 <Input
                   id="account-balance"
@@ -398,11 +391,11 @@ const Accounts = () => {
                   min={0}
                   step="0.01"
                   value={form.balance}
-                  placeholder="0.00"
+                  placeholder="0"
                   onChange={e => setForm(f => ({ ...f, balance: e.target.value }))}
                 />
               </div>
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Label htmlFor="account-currency">Currency</Label>
                 <Select value={form.currency} onValueChange={v => setForm(f => ({ ...f, currency: v }))}>
                   <SelectTrigger id="account-currency"><SelectValue /></SelectTrigger>
@@ -413,8 +406,8 @@ const Accounts = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
+            <div className="grid grid-cols-[3fr_2fr] gap-4">
+              <div className="space-y-2">
                 <Label htmlFor="account-type">Type</Label>
                 <Select value={form.type} onValueChange={v => setForm(f => ({ ...f, type: v }))}>
                   <SelectTrigger id="account-type"><SelectValue /></SelectTrigger>
@@ -423,14 +416,14 @@ const Accounts = () => {
                   </SelectContent>
                 </Select>
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="account-last4">Last 4 digits <span className="text-muted-foreground font-normal">(optional)</span></Label>
+              <div className="space-y-2">
+                <Label htmlFor="account-last4">Last 4 digits</Label>
                 <Input
                   id="account-last4"
                   inputMode="numeric"
                   maxLength={4}
                   value={form.last4}
-                  placeholder="1234"
+                  placeholder="Optional"
                   onChange={e => setForm(f => ({ ...f, last4: e.target.value.replace(/\D/g, '') }))}
                 />
               </div>
@@ -440,27 +433,22 @@ const Accounts = () => {
               <p role="alert" className="text-sm text-destructive">{formError}</p>
             )}
 
-            <DialogFooter className="gap-2 sm:gap-2 sm:justify-between">
-              {editing ? (
+            <div className="space-y-2">
+              <Button type="submit" className="w-full" disabled={saving}>
+                {saving ? 'Saving...' : editing ? 'Save changes' : 'Add account'}
+              </Button>
+              {editing && (
                 <Button
                   type="button"
                   variant="ghost"
-                  className="text-destructive hover:text-destructive sm:mr-auto"
+                  className="w-full text-destructive hover:text-destructive"
                   onClick={() => setConfirmRemove(true)}
                   disabled={saving}
                 >
-                  Remove account
+                  Delete account
                 </Button>
-              ) : <span className="hidden sm:block" />}
-              <div className="flex gap-2">
-                <Button type="button" variant="outline" className="flex-1 sm:flex-none" onClick={() => setFormOpen(false)} disabled={saving}>
-                  Cancel
-                </Button>
-                <Button type="submit" className="flex-1 sm:flex-none" disabled={saving}>
-                  {saving ? 'Saving…' : editing ? 'Save' : 'Add account'}
-                </Button>
-              </div>
-            </DialogFooter>
+              )}
+            </div>
           </form>
         </DialogContent>
       </Dialog>
@@ -468,7 +456,7 @@ const Accounts = () => {
       <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Remove {editing?.platform_name || 'this account'}?</AlertDialogTitle>
+            <AlertDialogTitle>Delete {editing?.platform_name || 'this account'}?</AlertDialogTitle>
             <AlertDialogDescription>
               It will no longer count towards your net worth. Your income and expense records are not affected.
             </AlertDialogDescription>
@@ -480,7 +468,7 @@ const Accounts = () => {
               className="bg-destructive hover:bg-destructive/90"
               disabled={deleteAccount.isPending}
             >
-              Remove
+              Delete
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

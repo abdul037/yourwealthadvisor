@@ -45,10 +45,10 @@ export function usePartners() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partners'] });
-      toast({ title: 'Partner added', description: 'Partner has been added successfully.' });
+      toast({ title: 'Person added' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 
@@ -66,28 +66,30 @@ export function usePartners() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partners'] });
-      toast({ title: 'Partner updated', description: 'Partner has been updated.' });
+      toast({ title: 'Changes saved' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 
+  /** Their income goes with them: the database deletes it together with the person. */
   const deletePartner = useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase
         .from('partners')
-        .update({ is_active: false })
+        .delete()
         .eq('id', id);
       
       if (error) throw error;
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['partners'] });
-      toast({ title: 'Partner removed', description: 'Partner has been deactivated.' });
+      queryClient.invalidateQueries({ queryKey: ['incomes'] });
+      toast({ title: 'Person deleted' });
     },
     onError: (error) => {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      toast({ title: "That didn't work", description: error.message, variant: 'destructive' });
     },
   });
 

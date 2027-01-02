@@ -1,15 +1,19 @@
 import { useExpenses, Transaction } from '@/hooks/useTransactions';
-import { useBudgets, Budget as DBBudget } from '@/hooks/useBudgets';
-import { MonthlyOverview } from '@/components/MonthlyOverview';
-import { BudgetCard } from '@/components/BudgetCard';
-import { SpendingChart } from '@/components/SpendingChart';
-import { CategoryBreakdown } from '@/components/CategoryBreakdown';
+import { useBudgets } from '@/hooks/useBudgets';
+import { ExpenseDialog } from '@/components/ExpenseDialog';
+import { CategoryBars } from '@/components/CategoryBars';
 import { ExpenseList } from '@/components/ExpenseList';
+import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { MonthBars } from '@/components/MonthBars';
+import { SummaryCard } from '@/components/SummaryCard';
+import { Button } from '@/components/ui/button';
 import { PageHeader } from '@/components/PageHeader';
 import { DashboardSkeleton } from '@/components/DashboardSkeleton';
 import { EmptyState } from '@/components/EmptyState';
-import { Expense, Budget } from '@/lib/expenseData';
-import { Receipt } from 'lucide-react';
+import { Expense } from '@/lib/expenseData';
+import { isInMonth, sumInAED } from '@/lib/finance';
+import { format, startOfMonth, subMonths } from 'date-fns';
+import { Plus, Receipt } from 'lucide-react';
 import { useState } from 'react';
 
 // Adapter to convert DB transaction to expense format
@@ -22,26 +26,17 @@ const adaptExpense = (transaction: Transaction): Expense => ({
   date: transaction.transaction_date,
 });
 
-// Adapter to convert DB budget to component format
-const adaptBudget = (dbBudget: DBBudget): Budget => ({
-  id: dbBudget.id,
-  category: dbBudget.category,
-  limit: dbBudget.allocated_amount,
-  currency: (dbBudget.currency || 'AED') as Budget['currency'],
-  period: (dbBudget.period || 'monthly') as Budget['period'],
-});
-
+/** What was spent, on what, and every entry behind it. Budgets are set on their own page. */
 const Expenses = () => {
-  const { transactions, isLoading: expensesLoading, addTransaction, deleteTransaction } = useExpenses();
-  const { budgets: dbBudgets, isLoading: budgetsLoading, addBudget, deleteBudget } = useBudgets();
-  const [showAddDialog, setShowAddDialog] = useState(false);
-  
+  const { transactions, isLoading: expensesLoading, addTransaction, updateTransaction, deleteTransaction } = useExpenses();
+  const { totalAllocated, isLoading: budgetsLoading } = useBudgets();
+  const { formatAmount } = useFormattedCurrency();
+  const [adding, setAdding] = useState(false);
+  const [editing, setEditing] = useState<Expense | null>(null);
+
   const isLoading = expensesLoading || budgetsLoading;
-  
-  // Convert DB data to component format
   const expenses: Expense[] = transactions.map(adaptExpense);
-  const budgets: Budget[] = dbBudgets.map(adaptBudget);
-  
+
   const handleAddExpense = async (expense: Omit<Expense, 'id'>) => {
     await addTransaction.mutateAsync({
       type: 'expense',
@@ -52,115 +47,89 @@ const Expenses = () => {
       transaction_date: expense.date,
     });
   };
-  
+
+  const handleChangeExpense = async (expense: Omit<Expense, 'id'>) => {
+    await updateTransaction.mutateAsync({
+      id: editing!.id,
+      category: expense.category,
+      description: expense.description,
+      amount: expense.amount,
+      transaction_date: expense.date,
+    });
+  };
+
   const handleDeleteExpense = async (id: string) => {
     await deleteTransaction.mutateAsync(id);
   };
-  
-  const handleAddBudget = async (budget: Omit<Budget, 'id'>) => {
-    await addBudget.mutateAsync({
-      category: budget.category,
-      allocated_amount: budget.limit,
-      currency: budget.currency,
-      period: budget.period,
-    });
-  };
-  
-  const handleDeleteBudget = async (id: string) => {
-    await deleteBudget.mutateAsync(id);
-  };
-  
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
-          <PageHeader 
-            title="Expense Management"
-            description="Track spending and manage your budget categories"
-            breadcrumb={[{ label: 'Expenses', path: '/expenses' }]}
-          />
-          <DashboardSkeleton variant="full" />
-        </main>
-      </div>
-    );
-  }
+  const now = new Date();
+  const months = Array.from({ length: 6 }, (_, i) => subMonths(startOfMonth(now), 5 - i)).map(month => ({
+    label: format(month, 'MMM'),
+    total: sumInAED(expenses.filter(e => isInMonth(e.date, month))),
+  }));
+  const spent = months[5].total;
+  const lastMonth = months[4].total;
+  const left = totalAllocated - spent;
 
-  const isEmpty = expenses.length === 0 && budgets.length === 0;
+  const byCategory: Record<string, number> = {};
+  expenses.filter(e => isInMonth(e.date, now)).forEach(e => {
+    byCategory[e.category] = (byCategory[e.category] || 0) + sumInAED([e]);
+  });
+
+  const isEmpty = expenses.length === 0;
 
   return (
     <div className="min-h-screen bg-background">
-      <main className="container mx-auto px-4 sm:px-6 py-6 sm:py-8 max-w-full overflow-x-hidden">
-        {/* Page Header */}
-        <PageHeader 
-          title="Expense Management"
-          description="Track spending and manage your budget categories"
-          breadcrumb={[{ label: 'Expenses', path: '/expenses' }]}
+      <main className="container mx-auto px-4 sm:px-6 pt-4 pb-6 sm:py-8 max-w-full overflow-x-hidden">
+        <PageHeader
+          title="Expenses"
+          description="What you spent, and on what"
+          actions={!isLoading && !isEmpty && (
+            <Button size="sm" onClick={() => setAdding(true)} className="gap-1.5">
+              <Plus className="h-4 w-4" />
+              Add expense
+            </Button>
+          )}
         />
-        
-        {isEmpty ? (
-          <>
-            <EmptyState
-              icon={Receipt}
-              title="No expenses recorded"
-              description="Start tracking your spending by adding your first expense."
-              actionLabel="Add Expense"
-              onAction={() => setShowAddDialog(true)}
-            />
-            {/* Hidden ExpenseList just for the dialog */}
-            <div className="hidden">
-              <ExpenseList 
-                expenses={expenses}
-                onAddExpense={handleAddExpense}
-                onDeleteExpense={handleDeleteExpense}
-                externalDialogOpen={showAddDialog}
-                onExternalDialogOpenChange={setShowAddDialog}
-              />
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Monthly Overview */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-6 mb-6 sm:mb-8">
-              <div className="lg:col-span-2">
-                <MonthlyOverview expenses={expenses} budgets={budgets} />
-              </div>
-              <div>
-                <BudgetCard 
-                  budgets={budgets} 
-                  expenses={expenses}
-                  onAddBudget={handleAddBudget}
-                  onDeleteBudget={handleDeleteBudget}
-                />
-              </div>
-            </div>
-            
-            {/* Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
-              <SpendingChart expenses={expenses} />
-              <CategoryBreakdown expenses={expenses} month={currentMonth} year={currentYear} />
-            </div>
-          </>
-        )}
-        
-        {/* Expense List (the empty state above already covers a brand-new account) */}
-        {!isEmpty && (
-          <ExpenseList 
-            expenses={expenses}
-            onAddExpense={handleAddExpense}
-            onDeleteExpense={handleDeleteExpense}
+
+        {isLoading ? (
+          <DashboardSkeleton variant="full" />
+        ) : isEmpty ? (
+          <EmptyState
+            icon={Receipt}
+            title="No expenses yet"
+            description="Add what you paid for today. After a few, you'll see here where your money goes."
+            actionLabel="Add expense"
+            onAction={() => setAdding(true)}
           />
+        ) : (
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-2">
+            <div className="min-w-0 space-y-4 sm:space-y-6">
+              <SummaryCard
+                label={`Spent in ${format(now, 'MMMM')}`}
+                value={formatAmount(spent)}
+                stats={[
+                  { label: 'A day', value: formatAmount(Math.round(spent / now.getDate())) },
+                  ...(lastMonth > 0 ? [{ label: format(subMonths(now, 1), 'MMMM'), value: formatAmount(lastMonth) }] : []),
+                  totalAllocated > 0
+                    ? {
+                        label: left < 0 ? 'Over budget' : 'Budget left',
+                        value: formatAmount(Math.abs(left)),
+                        to: '/budget',
+                        tone: left < 0 ? 'negative' as const : undefined,
+                      }
+                    : { label: 'Budget', value: 'Set one', to: '/budget', tone: 'action' as const },
+                ]}
+              />
+              <CategoryBars title="Where it went" totals={byCategory} />
+              <MonthBars title="Month by month" months={months} />
+            </div>
+            <ExpenseList expenses={expenses} onEdit={setEditing} onDelete={handleDeleteExpense} />
+          </div>
         )}
-        
-        {/* Footer */}
-        <footer className="mt-8 sm:mt-12 pt-6 sm:pt-8 border-t border-border text-center">
-          <p className="text-xs text-muted-foreground">
-            Tharwa Net • Family Expense Tracking
-          </p>
-        </footer>
       </main>
+      {adding && <ExpenseDialog onClose={() => setAdding(false)} onSave={handleAddExpense} />}
+      {editing && <ExpenseDialog expense={editing} onClose={() => setEditing(null)} onSave={handleChangeExpense} />}
     </div>
   );
 };

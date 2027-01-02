@@ -145,3 +145,24 @@ export function getIncomeByType(incomeSources: IncomeSource[], month?: number, y
     return acc;
   }, {} as Record<string, number>);
 }
+
+/** What the income form asks for. */
+export interface NewIncome {
+  type: IncomeSource['type'];
+  description: string;
+  amount: number;
+  currency: string;
+  frequency: string;
+  /** Only when there are several earners to choose from */
+  partnerId?: string;
+}
+
+/** The same in the words of the database. Without an earner, the first one is used or "Me" is added. */
+export const incomeColumns = (income: NewIncome) => ({
+  source_name: income.description,
+  source_type: income.type,
+  amount: income.amount,
+  currency: income.currency,
+  frequency: income.frequency,
+  partner_id: income.partnerId,
+});

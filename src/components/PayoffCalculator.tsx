@@ -1,210 +1,136 @@
 import { useState } from 'react';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
-import { Calculator, TrendingDown, Zap } from 'lucide-react';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { format, parseISO } from 'date-fns';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Slider } from '@/components/ui/slider';
-import { Button } from '@/components/ui/button';
-import { Debt, calculatePayoffProjection, calculateTotalInterest, getMonthsToPayoff, getPayoffDate } from '@/lib/debtData';
+import { SummaryStats } from '@/components/SummaryCard';
 import { useFormattedCurrency } from '@/components/FormattedCurrency';
+import { calculatePayoffProjection, calculateTotalInterest, Debt, isPaidOff } from '@/lib/debtData';
 
 interface PayoffCalculatorProps {
-  debt: Debt | null;
+  debt: Debt;
   onClose: () => void;
 }
 
-export function PayoffCalculator({ debt, onClose }: PayoffCalculatorProps) {
-  const { formatAmount, symbol } = useFormattedCurrency();
-  const [extraPayment, setExtraPayment] = useState(0);
-  
-  if (!debt) {
-    return (
-      <div className="wealth-card">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
-            <Calculator className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-semibold">Payoff Calculator</h3>
-            <p className="text-sm text-muted-foreground">Select a debt to view projections</p>
-          </div>
-        </div>
-        <div className="text-center py-12 text-muted-foreground">
-          <TrendingDown className="w-12 h-12 mx-auto mb-3 opacity-50" />
-          <p>Click "View Payoff Plan" on any debt to see projections</p>
-        </div>
-      </div>
-    );
-  }
-  
-  const currentProjection = calculatePayoffProjection(debt, 0);
-  const extraProjection = calculatePayoffProjection(debt, extraPayment);
-  
-  const currentInterest = calculateTotalInterest(currentProjection);
-  const extraInterest = calculateTotalInterest(extraProjection);
-  const interestSaved = currentInterest - extraInterest;
-  
-  const currentMonths = getMonthsToPayoff(currentProjection);
-  const extraMonths = getMonthsToPayoff(extraProjection);
-  const monthsSaved = currentMonths - extraMonths;
-  
-  const currentPayoffDate = getPayoffDate(currentProjection);
-  const extraPayoffDate = getPayoffDate(extraProjection);
-  
-  // Prepare chart data (show first 48 months or until paid off)
-  const chartData = extraProjection.slice(0, Math.min(48, extraProjection.length)).map((proj, index) => ({
-    month: proj.month,
-    label: new Date(proj.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
-    balance: proj.balance,
-    currentBalance: currentProjection[index]?.balance || 0,
-  }));
+const tick = { fill: 'hsl(var(--muted-foreground))', fontSize: 12 };
+const shortAmount = (value: number) => (value >= 1000 ? `${Number((value / 1000).toFixed(1))}k` : `${Math.round(value)}`);
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      return (
-        <div className="bg-card border border-border rounded-lg p-3 shadow-lg">
-          <p className="font-medium mb-2">Month {label}</p>
-          {payload.map((entry: any, index: number) => (
-            <div key={index} className="flex items-center justify-between gap-4 text-sm">
-              <div className="flex items-center gap-2">
-                <div 
-                  className="w-2 h-2 rounded-full" 
-                  style={{ backgroundColor: entry.color }}
-                />
-                <span className="text-muted-foreground">
-                  {entry.dataKey === 'balance' ? 'With Extra' : 'Current'}
-                </span>
-              </div>
-              <span className="font-mono">{formatAmount(entry.value)}</span>
-            </div>
-          ))}
-        </div>
-      );
-    }
-    return null;
-  };
+/** "2 years 3 months" */
+const duration = (months: number) => {
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [years > 0 && `${years} ${years === 1 ? 'year' : 'years'}`, rest > 0 && `${rest} ${rest === 1 ? 'month' : 'months'}`]
+    .filter(Boolean).join(' ') || 'the same time';
+};
+
+/** What paying a bit more each month does to one debt. */
+export function PayoffCalculator({ debt, onClose }: PayoffCalculatorProps) {
+  const { formatAmount } = useFormattedCurrency();
+  const [extra, setExtra] = useState(0);
+
+  // Far enough to clear a small debt in a few months, in round steps.
+  const most = Math.min(5000, Math.max(500, Math.ceil(debt.currentBalance / 3 / 500) * 500));
+  const asNow = calculatePayoffProjection(debt, 0);
+  const faster = calculatePayoffProjection(debt, extra);
+  const plan = extra > 0 ? faster : asNow;
+  const done = isPaidOff(plan);
+  const interest = calculateTotalInterest(plan);
+  const doneBy = done ? format(parseISO(plan[plan.length - 1].date), 'MMM yyyy') : 'Never';
+
+  // One point for today and then one for each month, thinned out for long loans.
+  const length = Math.max(asNow.length, faster.length);
+  const step = Math.max(1, Math.ceil(length / 60));
+  const points = Array.from({ length: Math.floor(length / step) + 1 }, (_, i) => i * step).map(month => ({
+    month,
+    asNow: month === 0 ? debt.currentBalance : asNow[month - 1]?.balance ?? 0,
+    faster: month === 0 ? debt.currentBalance : faster[month - 1]?.balance ?? 0,
+  }));
+  const monthName = (month: number) => (month === 0 ? 'Today' : format(parseISO((asNow[month - 1] ?? faster[month - 1]).date), 'MMM yyyy'));
 
   return (
-    <div className="wealth-card">
-      <div className="flex items-center justify-between mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 shrink-0 rounded-lg bg-primary/20 flex items-center justify-center">
-            <Calculator className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <h3 className="font-semibold">{debt.name}</h3>
-            <p className="text-sm text-muted-foreground">Payoff Calculator</p>
-          </div>
-        </div>
-        <Button variant="ghost" size="sm" onClick={onClose}>
-          Close
-        </Button>
+    <Dialog open onOpenChange={open => { if (!open) onClose(); }}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Pay off {debt.name} faster</DialogTitle>
+        </DialogHeader>
+        <div>
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="text-sm text-muted-foreground" id="extra-label">Extra each month</p>
+        <p className="text-lg font-semibold tabular-nums">{formatAmount(extra)}</p>
       </div>
-      
-      {/* Extra Payment Slider */}
-      <div className="mb-6 p-4 rounded-lg bg-primary/10 border border-primary/20">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-primary" />
-            <span className="font-medium">Extra Monthly Payment</span>
-          </div>
-          <span className="font-mono font-bold text-primary">
-            +{formatAmount(extraPayment)}
-          </span>
-        </div>
-        <Slider aria-label="Extra monthly payment"
-          value={[extraPayment]}
-          min={0}
-          max={5000}
-          step={100}
-          onValueChange={(value) => setExtraPayment(value[0])}
-          className="cursor-pointer"
+      <Slider
+        aria-labelledby="extra-label"
+        value={[extra]}
+        min={0}
+        max={most}
+        step={most <= 1000 ? 50 : 100}
+        onValueChange={([value]) => setExtra(value)}
+        className="my-3 cursor-pointer"
+      />
+
+      <p className="text-sm" aria-live="polite">
+        {!done
+          ? `${formatAmount(debt.monthlyPayment + extra)} a month doesn't cover the interest, so this debt is not getting smaller.`
+          : extra === 0
+            ? 'Move the slider to see what paying a bit more does.'
+            : !isPaidOff(asNow)
+              ? 'With this extra, the debt does go away.'
+              : <>You're done <strong>{duration(asNow.length - faster.length)} sooner</strong> and keep{' '}
+                  <strong>{formatAmount(Math.round(calculateTotalInterest(asNow) - interest))}</strong> you'd have paid in interest.</>}
+      </p>
+
+      {done && (
+        <SummaryStats
+          className="mt-4 border-t border-border/60 pt-4"
+          stats={[
+            { label: 'Debt free', value: doneBy },
+            { label: 'Interest still to pay', value: formatAmount(Math.round(interest)) },
+          ]}
         />
-        <div className="flex justify-between text-xs text-muted-foreground mt-2">
-          <span>{symbol}0</span>
-          <span>{symbol}5,000</span>
-        </div>
-      </div>
-      
-      {/* Comparison Cards */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="p-4 rounded-lg bg-muted/50">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Current Plan</p>
-          <p className="font-mono text-lg">{currentMonths} months</p>
-          <p className="text-sm text-muted-foreground">
-            Payoff: {currentPayoffDate ? new Date(currentPayoffDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'N/A'}
-          </p>
-          <p className="text-sm text-destructive mt-2">
-            Interest: {formatAmount(currentInterest)}
-          </p>
-        </div>
-        
-        <div className={`p-4 rounded-lg ${extraPayment > 0 ? 'bg-wealth-positive/10 border border-wealth-positive/30' : 'bg-muted/50'}`}>
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">With Extra Payment</p>
-          <p className="font-mono text-lg">{extraMonths} months</p>
-          <p className="text-sm text-muted-foreground">
-            Payoff: {extraPayoffDate ? new Date(extraPayoffDate).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : 'N/A'}
-          </p>
-          <p className="text-sm text-wealth-positive mt-2">
-            Interest: {formatAmount(extraInterest)}
-          </p>
-        </div>
-      </div>
-      
-      {/* Savings Summary */}
-      {extraPayment > 0 && (
-        <div className="grid grid-cols-2 gap-4 mb-6">
-          <div className="p-3 rounded-lg bg-wealth-positive/10 border border-wealth-positive/30 text-center">
-            <p className="text-xs text-muted-foreground mb-1">Time Saved</p>
-            <p className="font-bold text-wealth-positive">{monthsSaved} months</p>
-          </div>
-          <div className="p-3 rounded-lg bg-wealth-positive/10 border border-wealth-positive/30 text-center">
-            <p className="text-xs text-muted-foreground mb-1">Interest Saved</p>
-            <p className="font-bold text-wealth-positive">{formatAmount(interestSaved)}</p>
-          </div>
-        </div>
       )}
-      
-      {/* Balance Chart */}
-      <div className="h-[250px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <AreaChart data={chartData} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
-            <defs>
-              <linearGradient id="balanceGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3}/>
-                <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0}/>
-              </linearGradient>
-            </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-            <XAxis 
-              dataKey="month" 
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-              axisLine={{ stroke: 'hsl(var(--border))' }}
-            />
-            <YAxis 
-              tick={{ fill: 'hsl(var(--muted-foreground))', fontSize: 11 }}
-              axisLine={{ stroke: 'hsl(var(--border))' }}
-              tickFormatter={(value) => `${Number((value / 1000).toFixed(2))}K`}
-            />
-            <Tooltip content={<CustomTooltip />} />
-            {extraPayment > 0 && (
-              <Line 
-                type="monotone" 
-                dataKey="currentBalance" 
-                stroke="hsl(var(--muted-foreground))" 
-                strokeWidth={1}
-                strokeDasharray="5 5"
-                dot={false}
-              />
-            )}
-            <Area 
-              type="monotone" 
-              dataKey="balance" 
-              stroke="hsl(var(--primary))" 
-              strokeWidth={2}
-              fill="url(#balanceGradient)" 
-            />
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
-    </div>
+
+      {done && (
+        <>
+          <div className="mt-4 h-44" aria-hidden="true">
+            <ResponsiveContainer width="100%" height="100%">
+              <AreaChart data={points} margin={{ top: 4, right: 4, left: -12, bottom: 0 }} accessibilityLayer={false}>
+                <CartesianGrid stroke="hsl(var(--border) / 0.6)" vertical={false} />
+                <XAxis
+                  dataKey="month"
+                  tick={tick}
+                  axisLine={false}
+                  tickLine={false}
+                  interval="preserveStartEnd"
+                  minTickGap={48}
+                  tickFormatter={monthName}
+                />
+                <YAxis tick={tick} axisLine={false} tickLine={false} width={48} tickCount={4} tickFormatter={shortAmount} />
+                <Tooltip
+                  content={({ active, payload }) => active && payload?.length ? (
+                    <div className="rounded-lg border border-border bg-card px-3 py-2 text-sm shadow-lg">
+                      <p className="text-xs text-muted-foreground">{monthName(payload[0].payload.month)}</p>
+                      {extra > 0 && <p>With extra: <span className="font-semibold tabular-nums">{formatAmount(Math.round(payload[0].payload.faster))}</span></p>}
+                      <p>As now: <span className="font-semibold tabular-nums">{formatAmount(Math.round(payload[0].payload.asNow))}</span></p>
+                    </div>
+                  ) : null}
+                />
+                <Area dataKey={extra > 0 ? 'faster' : 'asNow'} stroke="hsl(var(--primary))" strokeWidth={2} fill="hsl(var(--primary) / 0.15)" isAnimationActive={false} />
+                {extra > 0 && (
+                  <Area dataKey="asNow" stroke="hsl(var(--muted-foreground))" strokeWidth={2} strokeDasharray="4 4" fill="none" isAnimationActive={false} />
+                )}
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+          {extra > 0 && (
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+              <span className="flex items-center gap-2"><span className="h-0.5 w-5 bg-primary" />With the extra</span>
+              <span className="flex items-center gap-2"><span className="w-5 border-t-2 border-dashed border-muted-foreground" />As now</span>
+            </div>
+          )}
+        </>
+      )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }

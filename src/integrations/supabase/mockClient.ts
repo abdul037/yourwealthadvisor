@@ -46,6 +46,7 @@ const SEED: Record<string, any[]> = {
 
 // Optional preview scenarios, picked in the browser before loading the page:
 //   localStorage.setItem('mock-scenario', 'sample')      -> a few assets and plan tiers
+//   localStorage.setItem('mock-scenario', 'sample,month') -> also income, spending, budgets, goals and debts
 //   localStorage.setItem('mock-scenario', 'onboarding')  -> a brand-new user
 const scenarios = new Set(
   (typeof localStorage !== 'undefined' ? localStorage.getItem('mock-scenario') ?? '' : '')
@@ -95,6 +96,88 @@ if (scenarios.has('sample')) {
   ];
 }
 
+if (scenarios.has('month')) {
+  // Spread over the days of this month so far and of the two months before it.
+  const today = new Date();
+  const day = (monthsAgo: number, d: number) => {
+    const last = monthsAgo === 0 ? today.getDate() : 28;
+    const date = new Date(today.getFullYear(), today.getMonth() - monthsAgo, Math.min(d, last), 12);
+    return date.toISOString().slice(0, 10);
+  };
+  const spending: [number, string, string, number][] = [
+    [1, 'Housing', 'Rent', 6500], [1, 'Food & Dining', 'Carrefour', 412.35], [2, 'Transport', 'ENOC petrol', 145],
+    [2, 'Food & Dining', 'Dinner at Zaroob', 128.5], [1, 'Utilities', 'DEWA', 640], [2, 'Shopping', 'Noon.com order', 289.99],
+  ];
+  SEED.transactions = [0, 1, 2].flatMap(monthsAgo => [
+    ...spending.map(([d, category, description, amount], i) => ({
+      id: `tx-${monthsAgo}-${i}`, user_id: USER_ID, type: 'expense', category, description,
+      amount: Math.round(amount * (1 + monthsAgo * 0.07) * 100) / 100, currency: 'AED',
+      transaction_date: day(monthsAgo, d * (monthsAgo ? 8 : 1)), created_at: now, updated_at: now,
+    })),
+    {
+      id: `tx-in-${monthsAgo}`, user_id: USER_ID, type: 'income', category: 'Salary', description: 'Monthly salary',
+      amount: 18500, currency: 'AED', transaction_date: day(monthsAgo, 1), created_at: now, updated_at: now,
+    },
+  ]);
+  SEED.partners = [{ id: 'partner-1', user_id: USER_ID, name: 'Aisha', is_active: true, created_at: now, updated_at: now }];
+  SEED.income_sources = [{
+    id: 'income-1', user_id: USER_ID, partner_id: 'partner-1', source_name: 'Monthly salary', source_type: 'salary',
+    amount: 18500, currency: 'AED', frequency: 'monthly', is_recurring: true, is_active: true, created_at: now, updated_at: now,
+  }];
+  const budget = (id: string, category: string, amount: number) => ({
+    id, user_id: USER_ID, category, allocated_amount: amount, currency: 'AED', period: 'monthly',
+    created_at: now, updated_at: now,
+  });
+  SEED.budgets = [
+    budget('budget-1', 'Housing', 6500), budget('budget-2', 'Food & Dining', 2000), budget('budget-3', 'Transport', 600),
+    budget('budget-4', 'Utilities', 700), budget('budget-5', 'Shopping', 250),
+  ];
+  const goal = (id: string, name: string, category: string, saved: number, target: number, months: number) => ({
+    id, user_id: USER_ID, name, title: name, category, current_amount: saved, target_amount: target,
+    target_date: new Date(today.getFullYear(), today.getMonth() + months, 1).toISOString().slice(0, 10),
+    priority: 'medium', is_achieved: false, achieved_date: null, notes: null, created_at: now, updated_at: now,
+  });
+  SEED.milestones = [
+    goal('goal-1', 'Emergency fund', 'Emergency Fund', 42000, 60000, 8),
+    goal('goal-2', 'Umrah trip', 'Vacation', 3500, 12000, 14),
+  ];
+  SEED.debts = [{
+    id: 'debt-1', user_id: USER_ID, name: 'Car loan', type: 'car_loan', principal: 90000, current_balance: 61200,
+    interest_rate: 3.5, minimum_payment: 1850, lender: 'Emirates NBD', currency: 'AED', is_active: true,
+    start_date: '2025-03-01', end_date: null, created_at: now, updated_at: now,
+  }, {
+    id: 'debt-2', user_id: USER_ID, name: 'Visa card', type: 'credit_card', principal: 9000, current_balance: 7400,
+    interest_rate: 36, minimum_payment: 600, lender: 'ADCB', currency: 'AED', is_active: true,
+    start_date: '2026-02-01', end_date: null, created_at: now, updated_at: now,
+  }];
+  const inDays = (days: number) => new Date(Date.now() + days * 86400000).toISOString().slice(0, 10);
+  const bill = (id: string, description: string, category: string, amount: number, frequency: string, dueIn: number, more = {}) => ({
+    id, user_id: USER_ID, type: 'expense', category, subcategory: null, description, amount, currency: 'AED', frequency,
+    start_date: inDays(-90), next_due_date: inDays(dueIn), end_date: null, auto_generate: false,
+    reminder_days_before: 3, last_generated_date: null, partner_id: null, notes: null, is_active: true,
+    created_at: now, updated_at: now, ...more,
+  });
+  SEED.recurring_transactions = [
+    bill('bill-1', 'Rent', 'Housing', 6500, 'monthly', 4), bill('bill-2', 'DEWA', 'Utilities', 640, 'monthly', -2),
+    bill('bill-3', 'Netflix', 'Entertainment', 39, 'monthly', 11), bill('bill-4', 'Car insurance', 'Insurance', 2400, 'annual', 95),
+    bill('bill-5', 'Gym', 'Health', 250, 'monthly', 9, { is_active: false }),
+  ];
+  const notice = (id: string, type: string, title: string, message: string, action_url: string, is_read: boolean) => ({
+    id, user_id: USER_ID, type, title, message, action_url, is_read, priority: 'normal', created_at: now,
+  });
+  SEED.notifications = [
+    notice('notice-1', 'bill_reminder', 'DEWA is due', 'AED 640 was due two days ago.', '/budget?tab=bills', false),
+    notice('notice-2', 'goal_milestone', 'Emergency fund is at 70%', 'AED 18,000 to go.', '/savings', true),
+  ];
+  SEED.profiles[0].preferences = {
+    vacation_plans: [{
+      id: 'trip-1', destination: 'Istanbul', startDate: inDays(150), endDate: inDays(157), targetBudget: 9000, savedAmount: 2500,
+      monthlySavings: 1300, expenses: [{ id: 'cost-1', category: 'flights', description: 'Flights for two', estimatedCost: 2600 }],
+    }],
+  };
+
+}
+
 function resultFor(rows: any[], single: boolean) {
   if (single) return { data: rows[0] ?? null, error: null, count: rows.length, status: 200, statusText: 'OK' };
   return { data: rows, error: null, count: rows.length, status: 200, statusText: 'OK' };
@@ -124,9 +207,12 @@ function makeBuilder(table: string) {
       rows.push(...added);
       return resultFor(added, single);
     }
-    const hit = rows.filter(matches);
+    let hit = rows.filter(matches);
     if (op === 'update') {
-      hit.forEach(row => Object.assign(row, payload, { updated_at: stamp }));
+      // New objects, as a real answer would be: React only notices a change that way.
+      const old = hit;
+      SEED[table] = rows.map(row => (old.includes(row) ? { ...row, ...payload, updated_at: stamp } : row));
+      hit = SEED[table].filter(matches);
       return resultFor(hit, single);
     }
     if (op === 'delete') {
@@ -199,7 +285,20 @@ export const supabase: any = {
   channel: () => noopChannel,
   removeChannel: () => Promise.resolve('ok'),
   getChannels: () => [],
-  functions: { invoke: async () => ({ data: null, error: null }) },
+  functions: {
+    // A very small stand-in for the sentence readers: the first number is the amount.
+    invoke: async (name: string, options?: { body?: { text?: string } }) => {
+      const text = options?.body?.text ?? '';
+      const amount = Number(text.match(/\d+/)?.[0]);
+      if (!amount) return { data: name.startsWith('parse-') ? { error: "I couldn't find an amount." } : null, error: null };
+      if (name === 'parse-transaction') {
+        const income = /got|salary|bonus/i.test(text);
+        return { data: { success: true, transaction: { type: income ? 'income' : 'expense', amount, currency: 'AED', category: income ? 'Bonus' : 'Food & Dining', description: text } }, error: null };
+      }
+      if (name === 'parse-asset') return { data: { asset: { name: text, category: /flat|villa/i.test(text) ? 'Real Estate' : 'Gold', amount, currency: 'AED', liquidity_level: 'L1' } }, error: null };
+      return { data: null, error: null };
+    },
+  },
   storage: {
     from: () => ({
       upload: async () => ({ data: { path: 'mock' }, error: null }),

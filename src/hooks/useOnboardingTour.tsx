@@ -23,23 +23,23 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'add-transaction',
     target: '[data-tour="add-transaction"]',
-    title: 'Step 1: Add Your First Transaction',
-    description: 'Start by logging an income or expense. Click the + button to record your first transaction.',
+    title: 'Add your first transaction',
+    description: 'Log money in or out here. It takes a few seconds.',
     position: 'top',
   },
   {
     id: 'quick-nav',
     target: '[data-tour="quick-nav"]',
-    title: 'Step 2: Explore Key Sections',
-    description: 'Jump to Income, Expenses, Budget, or Debt tracking. Try adding data to each section.',
+    title: 'Find your way around',
+    description: 'Your main pages are down here. Accounts, Income, Debt, Savings Goals and the rest are under More.',
     position: 'top',
     action: { label: 'Go to Income', path: '/income' },
   },
   {
     id: 'sidebar',
     target: '[data-tour="sidebar"]',
-    title: 'Step 3: Full Navigation',
-    description: 'Everything else is in the menu: Accounts, Debt, Split Expenses, Savings Goals and Investments.',
+    title: 'Find your way around',
+    description: 'Every page is in this menu: Accounts, Debt, Split Expenses, Savings Goals and Investments.',
     position: 'right',
   },
   {
@@ -52,10 +52,10 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'admin-portal',
     target: '[data-tour="admin-portal"]',
-    title: 'Advanced Setup (Optional)',
-    description: 'Configure partners, bulk import data, and customize categories in the Admin Portal.',
+    title: 'Make it yours (optional)',
+    description: 'Add the people who earn in your home, bring in entries from a file, and change your password in Settings.',
     position: 'right',
-    action: { label: 'Open Admin Portal', path: '/admin' },
+    action: { label: 'Open Settings', path: '/admin' },
   },
 ];
 

@@ -1,34 +1,16 @@
-import { useState, useEffect } from 'react';
-import { LogIn, LogOut, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { LogIn, Plus } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Link, useNavigate } from 'react-router-dom';
-import { CurrencyConverter, CurrencySelector } from '@/components/CurrencyConverter';
 import { SidebarTrigger } from '@/components/ui/sidebar';
-import { supabase } from '@/integrations/supabase/client';
-import { User } from '@supabase/supabase-js';
-import { useToast } from '@/hooks/use-toast';
-import { TourRestartButton } from '@/components/OnboardingTour';
-import { SmartNotificationCenter } from '@/components/SmartNotificationCenter';
-import { ThemeToggle } from '@/components/ThemeToggle';
-import { GlobalSearch } from '@/components/GlobalSearch';
+import { AccountMenu } from '@/components/AccountControls';
+import { CurrencyConverter, CurrencySelector } from '@/components/CurrencyConverter';
 import { DataExport } from '@/components/DataExport';
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { signOut } from '@/lib/session';
+import { GlobalSearch } from '@/components/GlobalSearch';
 import { NaylaButton } from '@/components/NaylaChat';
+import { SmartNotificationCenter } from '@/components/SmartNotificationCenter';
+import { TharwaLogo } from '@/components/TharwaLogo';
+import { useUserProfile } from '@/hooks/useUserProfile';
 
 interface AppHeaderProps {
   naylaOpen: boolean;
@@ -36,115 +18,61 @@ interface AppHeaderProps {
   onQuickAdd: () => void;
 }
 
+/**
+ * Phones: the name, and the three things worth one tap (search, alerts, Nayla). The menu,
+ * the theme and signing out are in the bottom menu's "More" there (MobileBottomNav).
+ */
 export function AppHeader({ naylaOpen, onNaylaClick, onQuickAdd }: AppHeaderProps) {
-  const navigate = useNavigate();
-  const { toast } = useToast();
-  const [user, setUser] = useState<User | null>(null);
-  const [showLogoutDialog, setShowLogoutDialog] = useState(false);
+  const { user, loading } = useUserProfile();
   const [showExportDialog, setShowExportDialog] = useState(false);
-  
-  useEffect(() => {
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
-    });
-
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null);
-    });
-
-    return () => subscription.unsubscribe();
-  }, []);
-
-  const handleLogout = async () => {
-    await signOut();
-    toast({ title: 'Signed out', description: 'You have been signed out.' });
-    setShowLogoutDialog(false);
-    navigate('/auth');
-  };
 
   return (
     <>
-      <header className="border-b border-border bg-card/90 backdrop-blur-sm top-bar z-40">
-        <div className="flex items-center justify-between gap-2 h-14 px-3 sm:px-4">
-          <div className="flex items-center gap-2">
+      <header className="top-bar z-40 border-b border-border/60 bg-background/95 backdrop-blur-sm md:bg-card/90">
+        <div className="flex h-14 items-center justify-between gap-2 px-4">
+          <Link to="/" aria-label="Tharwa Net, go to Home" className="tap-area min-w-0 md:hidden">
+            <TharwaLogo size="md" hideTaglineOnPhone />
+          </Link>
+          <div className="hidden items-center gap-2 md:flex">
             <SidebarTrigger className="text-muted-foreground" />
             <NaylaButton open={naylaOpen} onClick={onNaylaClick} />
-            {/* Phones have the + in the bottom menu (MobileBottomNav). */}
-            <Button size="sm" onClick={onQuickAdd} aria-label="Quick add" className="hidden md:inline-flex gap-1 rounded-full px-3">
+            <Button size="sm" onClick={onQuickAdd} aria-label="Quick add" data-tour="add-transaction" className="gap-1 rounded-full px-3">
               <Plus className="h-4 w-4" />
               Add
             </Button>
           </div>
-          
-          <div className="flex items-center gap-0.5 min-[375px]:gap-1 sm:gap-2">
-            {/* Global Search */}
+
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <GlobalSearch onExportClick={() => setShowExportDialog(true)} />
-            
-            <div className="hidden sm:flex md:hidden lg:flex items-center gap-2">
-              <div data-tour="currency">
-                <CurrencySelector />
-              </div>
+
+            <div className="hidden items-center gap-2 lg:flex">
+              <CurrencySelector />
               <CurrencyConverter />
             </div>
-            
-            <ThemeToggle />
-            
-            <div data-tour="notifications">
-              <SmartNotificationCenter />
-            </div>
-            <TourRestartButton />
-            
+
+            <SmartNotificationCenter />
+
             {user ? (
-              <>
-                <div className="hidden sm:flex w-8 h-8 shrink-0 rounded-full bg-primary dark:bg-gradient-to-br dark:from-primary dark:to-accent items-center justify-center text-sm font-semibold text-primary-foreground">
-                  {user.email?.[0].toUpperCase() || 'U'}
-                </div>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      onClick={() => setShowLogoutDialog(true)} 
-                      className="text-muted-foreground w-9 h-9"
-                      aria-label="Sign out"
-                    >
-                      <LogOut className="w-5 h-5" />
-                    </Button>
-                  </TooltipTrigger>
-                  <TooltipContent>Sign out</TooltipContent>
-                </Tooltip>
-              </>
-            ) : (
-              <Button asChild variant="outline" size="sm" className="gap-2"><Link to="/auth">
-                  <LogIn className="w-4 h-4" />
+              <div className="hidden md:block">
+                <AccountMenu />
+              </div>
+            ) : !loading && (
+              <Button asChild variant="outline" size="sm" className="gap-2">
+                <Link to="/auth">
+                  <LogIn className="h-4 w-4" />
                   <span className="hidden sm:inline">Sign In</span>
-                </Link></Button>
+                </Link>
+              </Button>
             )}
+
+            <div className="ml-1 md:hidden">
+              <NaylaButton open={naylaOpen} onClick={onNaylaClick} />
+            </div>
           </div>
         </div>
       </header>
 
-      <AlertDialog open={showLogoutDialog} onOpenChange={setShowLogoutDialog}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Sign out of Tharwa Net?</AlertDialogTitle>
-            <AlertDialogDescription>
-              You'll need to sign in again to access your account.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleLogout}>Sign Out</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Export Dialog */}
-      <DataExport 
-        open={showExportDialog} 
-        onOpenChange={setShowExportDialog}
-        triggerButton={false}
-      />
+      <DataExport open={showExportDialog} onOpenChange={setShowExportDialog} triggerButton={false} />
     </>
   );
 }

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNotifications } from '@/hooks/useNotifications';
+import { localToday } from '@/lib/finance';
 import { getCurrentUser } from '@/lib/session';
 
 export interface SavingsGoal {
@@ -22,8 +23,8 @@ export interface CreateSavingsGoal {
   name: string;
   target_amount: number;
   current_amount?: number;
-  target_date?: string;
-  category?: string;
+  target_date?: string | null;
+  category?: string | null;
   priority?: 'low' | 'medium' | 'high';
   notes?: string;
 }
@@ -71,11 +72,7 @@ export function useSavingsGoals() {
       setGoals(mappedGoals);
     } catch (error) {
       console.error('Error fetching savings goals:', error);
-      toast({
-        title: "Error",
-        description: "Failed to load savings goals",
-        variant: "destructive",
-      });
+      toast({ title: 'Your goals could not be loaded', description: 'Check your connection and try again.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -89,14 +86,11 @@ export function useSavingsGoals() {
     try {
       const user = await getCurrentUser();
       if (!user) {
-        toast({
-          title: "Error",
-          description: "Please sign in to add savings goals",
-          variant: "destructive",
-        });
+        toast({ title: 'Sign in to add a goal', description: 'You need an account for that.', variant: 'destructive' });
         return null;
       }
 
+      const reached = (goal.current_amount || 0) >= goal.target_amount;
       const { data, error } = await supabase
         .from('milestones')
         .insert({
@@ -108,34 +102,28 @@ export function useSavingsGoals() {
           category: goal.category || null,
           priority: goal.priority || 'medium',
           notes: goal.notes || null,
-          is_achieved: false,
+          is_achieved: reached,
+          achieved_date: reached ? localToday() : null,
         })
         .select()
         .single();
 
       if (error) throw error;
 
-      toast({
-        title: "Success",
-        description: "Savings goal created!",
-      });
+      toast({ title: 'Goal added' });
 
       await fetchGoals();
       return data;
     } catch (error) {
       console.error('Error adding savings goal:', error);
-      toast({
-        title: "Error",
-        description: "Failed to create savings goal",
-        variant: "destructive",
-      });
+      toast({ title: 'The goal was not added', description: 'Check your connection and try again.', variant: 'destructive' });
       return null;
     }
   };
 
-  const updateGoal = async (id: string, updates: Partial<CreateSavingsGoal & { is_achieved?: boolean }>) => {
+  const updateGoal = async (id: string, updates: Partial<CreateSavingsGoal & { is_achieved: boolean }>, message = 'Goal changed') => {
     try {
-      const updateData: Record<string, any> = {};
+      const updateData: Partial<SavingsGoal> = {};
       
       if (updates.name !== undefined) updateData.name = updates.name;
       if (updates.target_amount !== undefined) updateData.target_amount = updates.target_amount;
@@ -146,29 +134,24 @@ export function useSavingsGoals() {
       if (updates.notes !== undefined) updateData.notes = updates.notes;
       if (updates.is_achieved !== undefined) {
         updateData.is_achieved = updates.is_achieved;
-        updateData.achieved_date = updates.is_achieved ? new Date().toISOString().split('T')[0] : null;
+        updateData.achieved_date = updates.is_achieved ? localToday() : null;
       }
 
       const { error } = await supabase
         .from('milestones')
-        .update(updateData as any)
+        .update(updateData)
         .eq('id', id);
 
       if (error) throw error;
 
-      toast({
-        title: "Success",
-        description: "Goal updated!",
-      });
+      toast({ title: message });
 
       await fetchGoals();
+      return true;
     } catch (error) {
       console.error('Error updating goal:', error);
-      toast({
-        title: "Error",
-        description: "Failed to update goal",
-        variant: "destructive",
-      });
+      toast({ title: 'The goal was not changed', description: 'Check your connection and try again.', variant: 'destructive' });
+      return false;
     }
   };
 
@@ -181,19 +164,12 @@ export function useSavingsGoals() {
 
       if (error) throw error;
 
-      toast({
-        title: "Success",
-        description: "Goal deleted",
-      });
+      toast({ title: 'Goal deleted' });
 
       await fetchGoals();
     } catch (error) {
       console.error('Error deleting goal:', error);
-      toast({
-        title: "Error",
-        description: "Failed to delete goal",
-        variant: "destructive",
-      });
+      toast({ title: 'The goal was not deleted', description: 'Check your connection and try again.', variant: 'destructive' });
     }
   };
 
@@ -204,10 +180,11 @@ export function useSavingsGoals() {
     const newAmount = goal.current_amount + amount;
     const isAchieved = newAmount >= goal.target_amount;
 
-    await updateGoal(id, { 
+    const changed = await updateGoal(id, {
       current_amount: newAmount,
       is_achieved: isAchieved,
-    });
+    }, 'Money added');
+    if (!changed) return;
 
     // Check for milestone notifications
     const newPercentage = (newAmount / goal.target_amount) * 100;
@@ -219,27 +196,20 @@ export function useSavingsGoals() {
       if (newPercentage >= threshold && oldPercentage < threshold && !notifiedMilestonesRef.current.has(notifKey)) {
         notifiedMilestonesRef.current.add(notifKey);
         
-        let title = `🎯 Goal Progress: ${threshold}%`;
+        let title = `"${goal.name}" is at ${threshold}%`;
         let priority: 'low' | 'normal' | 'high' = 'normal';
         
         if (threshold === 100) {
-          title = '🎉 Goal Achieved!';
+          title = `You reached "${goal.name}"`;
           priority = 'high';
-          toast({
-            title: "🎉 Congratulations!",
-            description: `You've reached your "${goal.name}" goal!`,
-          });
+          toast({ title: `You reached your goal "${goal.name}"` });
         } else if (threshold === 75) {
-          title = '🚀 Almost There!';
-          toast({
-            title: "🚀 Almost there!",
-            description: `You've reached 75% of your "${goal.name}" goal!`,
-          });
+          toast({ title: `"${goal.name}" is at 75%` });
         }
 
         const message = threshold === 100
-          ? `Congratulations! You've reached your "${goal.name}" goal!`
-          : `You've reached ${threshold}% of your "${goal.name}" goal!`;
+          ? `You saved all of the AED ${goal.target_amount.toLocaleString()} you needed.`
+          : `AED ${(goal.target_amount - newAmount).toLocaleString()} to go.`;
 
         try {
           await createNotification({

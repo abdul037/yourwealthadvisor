@@ -1,5 +1,4 @@
 import { ReactNode, useState } from 'react';
-import { useLocation } from 'react-router-dom';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from '@/components/AppSidebar';
 import { AppHeader } from '@/components/AppHeader';
@@ -14,8 +13,6 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children }: AppLayoutProps) {
-  const location = useLocation();
-  const isInvestmentsPage = location.pathname === '/investments';
   // Both are opened from the fixed bars, so no button floats over the page.
   const [quickAddOpen, setQuickAddOpen] = useState(false);
   const [naylaOpen, setNaylaOpen] = useState(false);
@@ -39,11 +36,7 @@ export function AppLayout({ children }: AppLayoutProps) {
             </main>
           </SidebarInset>
           <MobileBottomNav onQuickAdd={() => setQuickAddOpen(true)} />
-          <QuickAddSheet
-            open={quickAddOpen}
-            onOpenChange={setQuickAddOpen}
-            defaultTab={isInvestmentsPage ? 'asset' : 'transaction'}
-          />
+          <QuickAddSheet open={quickAddOpen} onOpenChange={setQuickAddOpen} />
         </div>
         <OnboardingTour />
       </SidebarProvider>

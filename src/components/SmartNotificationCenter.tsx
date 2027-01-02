@@ -1,136 +1,32 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { 
-  Bell, BellOff, Check, CheckCheck, Trash2, 
-  AlertTriangle, Info, Calendar, TrendingUp, X,
-  ExternalLink, Target
-} from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { useNotifications, Notification } from '@/hooks/useNotifications';
+import { AlertTriangle, Bell, Calendar, CheckCheck, Info, LucideIcon, Target, Trash2, TrendingUp, X } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useNotifications, Notification } from '@/hooks/useNotifications';
+import { cn } from '@/lib/utils';
 
-const NOTIFICATION_ICONS: Record<string, React.ReactNode> = {
-  bill_reminder: <Calendar className="w-4 h-4" />,
-  budget_alert: <AlertTriangle className="w-4 h-4" />,
-  goal_milestone: <TrendingUp className="w-4 h-4" />,
-  goal_achieved: <Target className="w-4 h-4" />,
-  system: <Info className="w-4 h-4" />,
+const ICONS: Record<string, LucideIcon> = {
+  bill_reminder: Calendar,
+  budget_alert: AlertTriangle,
+  goal_milestone: TrendingUp,
+  goal_achieved: Target,
+  system: Info,
 };
 
-const PRIORITY_COLORS: Record<string, string> = {
-  low: 'bg-muted text-muted-foreground',
-  normal: 'bg-primary/10 text-primary',
-  high: 'bg-accent/20 text-accent',
-  urgent: 'bg-destructive/10 text-destructive',
-};
-
-interface NotificationItemProps {
-  notification: Notification;
-  onMarkRead: (id: string) => void;
-  onDelete: (id: string) => void;
-  onNavigate?: (url: string) => void;
-}
-
-function NotificationItem({ notification, onMarkRead, onDelete, onNavigate }: NotificationItemProps) {
-  const handleAction = () => {
-    if (notification.action_url && onNavigate) {
-      onMarkRead(notification.id);
-      onNavigate(notification.action_url);
-    }
-  };
-
-  const getActionLabel = () => {
-    switch (notification.type) {
-      case 'bill_reminder': return 'View Bills';
-      case 'budget_alert': return 'View Budget';
-      case 'goal_milestone': return 'View Goals';
-      default: return 'View';
-    }
-  };
-
-  return (
-    <div 
-      className={`p-3 rounded-lg border transition-colors ${
-        notification.is_read ? 'bg-background' : 'bg-primary/5 border-primary/20'
-      }`}
-    >
-      <div className="flex items-start gap-3">
-        <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center ${PRIORITY_COLORS[notification.priority]}`}>
-          {NOTIFICATION_ICONS[notification.type] || <Bell className="w-4 h-4" />}
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <p className="font-medium text-sm truncate">{notification.title}</p>
-            {!notification.is_read && (
-              <span className="w-2 h-2 rounded-full bg-primary flex-shrink-0" />
-            )}
-          </div>
-          <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-            {notification.message}
-          </p>
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-xs text-muted-foreground">
-                {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
-              </span>
-              <div className="flex items-center gap-1">
-                {notification.action_url && (
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    className="h-6 text-xs gap-1 px-2"
-                    onClick={handleAction}
-                  >
-                    {getActionLabel()}
-                    <ExternalLink className="w-3 h-3" />
-                  </Button>
-                )}
-                {!notification.is_read && (
-                  <Button aria-label="Mark as read" 
-                    variant="ghost" 
-                    size="icon" 
-                    className="h-6 w-6"
-                    onClick={() => onMarkRead(notification.id)}
-                  >
-                    <Check className="w-3 h-3" />
-                  </Button>
-                )}
-                <Button aria-label="Delete notification" 
-                  variant="ghost" 
-                  size="icon" 
-                  className="h-6 w-6"
-                  onClick={() => onDelete(notification.id)}
-                >
-                  <X className="w-3 h-3" />
-                </Button>
-              </div>
-            </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
+/** The bell in the top bar: what needs attention, newest first. A tap opens the page it is about. */
 export function SmartNotificationCenter() {
-  const { 
-    notifications, 
-    loading, 
-    unreadCount, 
-    markAsRead, 
-    markAllAsRead, 
-    deleteNotification,
-    clearAll 
-  } = useNotifications();
-  
+  const { notifications, loading, unreadCount, markAsRead, markAllAsRead, deleteNotification, clearAll } = useNotifications();
   const [isOpen, setIsOpen] = useState(false);
   const navigate = useNavigate();
-  
-  const handleNavigate = (url: string) => {
+
+  const open = (notification: Notification) => {
+    if (!notification.is_read) markAsRead(notification.id);
+    if (!notification.action_url) return;
     setIsOpen(false);
-    navigate(url);
+    navigate(notification.action_url);
   };
 
   return (
@@ -142,106 +38,82 @@ export function SmartNotificationCenter() {
           className="relative"
           aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         >
-          <Bell className="w-5 h-5" />
+          <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-destructive text-destructive-foreground text-xs flex items-center justify-center">
+            <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-xs font-medium text-destructive-foreground">
               {unreadCount > 9 ? '9+' : unreadCount}
             </span>
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className="w-96 max-w-[calc(100vw-1rem)] p-0" align="end">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h3 className="font-semibold">Notifications</h3>
-          <div className="flex items-center gap-2">
-            {unreadCount > 0 && (
-              <Button variant="ghost" size="sm" onClick={markAllAsRead}>
-                <CheckCheck className="w-4 h-4 mr-1" />
-                Mark all read
+      <PopoverContent className="w-96 max-w-[calc(100vw-2rem)] rounded-xl p-0" align="end" collisionPadding={16}>
+        <div className="flex min-h-14 items-center justify-between gap-2 border-b border-border/60 py-1 pl-4 pr-2">
+          <h2 className="font-semibold">Notifications</h2>
+          {notifications.length > 0 && (
+            <div className="flex items-center">
+              {unreadCount > 0 && (
+                <Button variant="ghost" size="icon" onClick={markAllAsRead} aria-label="Mark all as read" title="Mark all as read">
+                  <CheckCheck className="h-4 w-4" />
+                </Button>
+              )}
+              <Button variant="ghost" size="icon" onClick={clearAll} aria-label="Delete all notifications" title="Delete all">
+                <Trash2 className="h-4 w-4" />
               </Button>
-            )}
-            {notifications.length > 0 && (
-              <Button aria-label="Delete all notifications" variant="ghost" size="sm" onClick={clearAll}>
-                <Trash2 className="w-4 h-4" />
-              </Button>
-            )}
-          </div>
-        </div>
-        
-        <ScrollArea className="h-[400px]">
-          {loading ? (
-            <div className="p-4 space-y-3">
-              {[1, 2, 3].map(i => (
-                <div key={i} className="animate-pulse">
-                  <div className="h-16 bg-muted rounded-lg" />
-                </div>
-              ))}
-            </div>
-          ) : notifications.length === 0 ? (
-            <div className="p-8 text-center text-muted-foreground">
-              <BellOff className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>No notifications yet</p>
-              <p className="text-sm">You'll see alerts for bills, budgets, and goals here</p>
-            </div>
-          ) : (
-            <div className="p-4 space-y-2">
-              {notifications.map(notification => (
-                <NotificationItem
-                  key={notification.id}
-                  notification={notification}
-                  onMarkRead={markAsRead}
-                  onDelete={deleteNotification}
-                  onNavigate={handleNavigate}
-                />
-              ))}
             </div>
           )}
-        </ScrollArea>
+        </div>
+
+        {loading ? (
+          <div className="space-y-3 p-4">
+            {[1, 2].map(i => <Skeleton key={i} className="h-14 rounded-lg" />)}
+          </div>
+        ) : notifications.length === 0 ? (
+          <div className="px-6 py-8 text-center">
+            <p className="text-sm font-medium">Nothing new</p>
+            <p className="mt-1 text-sm text-muted-foreground">We tell you here when a bill is due or a goal is close.</p>
+          </div>
+        ) : (
+          <ul className="max-h-[min(25rem,60dvh)] divide-y divide-border/60 overflow-y-auto">
+            {notifications.map(notification => {
+              const Icon = ICONS[notification.type] ?? Bell;
+              return (
+                <li key={notification.id} className={cn('flex items-start pr-1', !notification.is_read && 'bg-primary/5')}>
+                  <button type="button" onClick={() => open(notification)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-4 text-left">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-full',
+                        notification.priority === 'urgent' ? 'bg-destructive/10 text-destructive' : 'bg-muted text-muted-foreground'
+                      )}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2 text-sm font-medium">
+                        <span className="line-clamp-2 break-words">{notification.title}</span>
+                        {!notification.is_read && <span className="h-2 w-2 shrink-0 rounded-full bg-primary"><span className="sr-only">New</span></span>}
+                      </span>
+                      <span className="line-clamp-3 text-xs text-muted-foreground">{notification.message}</span>
+                      <span className="mt-1 block text-xs text-muted-foreground">
+                        {formatDistanceToNow(new Date(notification.created_at), { addSuffix: true })}
+                      </span>
+                    </span>
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => deleteNotification(notification.id)}
+                    aria-label={`Delete ${notification.title}`}
+                    className="mt-1 shrink-0 text-muted-foreground"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </PopoverContent>
     </Popover>
-  );
-}
-
-// Widget version for dashboard
-interface NotificationWidgetProps {
-  notifications: Notification[];
-  unreadCount: number;
-  onMarkRead: (id: string) => void;
-}
-
-export function NotificationWidget({ notifications, unreadCount, onMarkRead }: NotificationWidgetProps) {
-  const recentUnread = notifications.filter(n => !n.is_read).slice(0, 3);
-
-  if (recentUnread.length === 0) return null;
-
-  return (
-    <Card className="border-accent/50">
-      <CardHeader className="pb-2">
-        <CardTitle className="text-sm flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <Bell className="w-4 h-4" />
-            Notifications
-          </span>
-          <Badge variant="secondary">{unreadCount} new</Badge>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-2">
-        {recentUnread.map(notification => (
-          <div 
-            key={notification.id}
-            className="flex items-start gap-2 p-2 rounded-lg bg-primary/5 cursor-pointer hover:bg-primary/10 transition-colors"
-            onClick={() => onMarkRead(notification.id)}
-          >
-            <div className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${PRIORITY_COLORS[notification.priority]}`}>
-              {NOTIFICATION_ICONS[notification.type] || <Bell className="w-3 h-3" />}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-medium truncate">{notification.title}</p>
-              <p className="text-xs text-muted-foreground truncate">{notification.message}</p>
-            </div>
-          </div>
-        ))}
-      </CardContent>
-    </Card>
   );
 }

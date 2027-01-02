@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import { Plus, Users, Calendar, ArrowRight, Utensils, Plane, PartyPopper, ShoppingBag } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/EmptyState';
 import { PageHeader } from '@/components/PageHeader';
 import { AppLayout } from '@/components/AppLayout';
 import { useExpenseGroups } from '@/hooks/useExpenseGroups';
@@ -49,84 +50,82 @@ export default function SplitExpenses() {
 
   return (
     <AppLayout>
-      <div className="container py-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <PageHeader 
-            title="Split Expenses" 
-            description="Split bills with friends for trips, dinners, and outings"
-          />
-          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-            <DialogTrigger asChild>
-              <Button className="gap-2">
-                <Plus className="h-4 w-4" />
-                New Group
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>Create Split Group</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 pt-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name">Group Name</Label>
-                  <Input
-                    id="name"
-                    placeholder="e.g. Dubai Trip, Team Lunch"
-                    value={newGroup.name}
-                    onChange={(e) => setNewGroup({ ...newGroup, name: e.target.value })}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="description">Description (optional)</Label>
-                  <Textarea
-                    id="description"
-                    placeholder="What's this group for?"
-                    value={newGroup.description}
-                    onChange={(e) => setNewGroup({ ...newGroup, description: e.target.value })}
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>Category</Label>
-                    <Select value={newGroup.category} onValueChange={(v) => setNewGroup({ ...newGroup, category: v })}>
-                      <SelectTrigger aria-label="Category">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="trip">🛫 Trip</SelectItem>
-                        <SelectItem value="food">🍽️ Food & Dining</SelectItem>
-                        <SelectItem value="party">🎉 Party</SelectItem>
-                        <SelectItem value="shopping">🛍️ Shopping</SelectItem>
-                        <SelectItem value="other">📋 Other</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="space-y-2">
-                    <Label>Currency</Label>
-                    <Select value={newGroup.currency} onValueChange={(v) => setNewGroup({ ...newGroup, currency: v })}>
-                      <SelectTrigger aria-label="Currency">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="AED">AED</SelectItem>
-                        <SelectItem value="USD">USD</SelectItem>
-                        <SelectItem value="INR">INR</SelectItem>
-                        <SelectItem value="PKR">PKR</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <Button 
-                  className="w-full" 
-                  onClick={handleCreate}
-                  disabled={!newGroup.name.trim() || createGroup.isPending}
-                >
-                  {createGroup.isPending ? 'Creating...' : 'Create Group'}
-                </Button>
+      <div className="container mx-auto max-w-full px-4 pt-4 pb-6 sm:px-6 sm:py-8">
+        <PageHeader
+          title="Split Expenses"
+          description="Share the cost of a trip, a dinner or an outing with friends"
+          actions={groups.length > 0 && (
+            <Button size="sm" onClick={() => setIsCreateOpen(true)} className="gap-1.5">
+              <Plus className="h-4 w-4" />
+              New group
+            </Button>
+          )}
+        />
+        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Create Split Group</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4 pt-4">
+              <div className="space-y-2">
+                <Label htmlFor="name">Group Name</Label>
+                <Input
+                  id="name"
+                  placeholder="e.g. Dubai Trip, Team Lunch"
+                  value={newGroup.name}
+                  onChange={(e) => setNewGroup({ ...newGroup, name: e.target.value })}
+                />
               </div>
-            </DialogContent>
-          </Dialog>
-        </div>
+              <div className="space-y-2">
+                <Label htmlFor="description">Description (optional)</Label>
+                <Textarea
+                  id="description"
+                  placeholder="What's this group for?"
+                  value={newGroup.description}
+                  onChange={(e) => setNewGroup({ ...newGroup, description: e.target.value })}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Category</Label>
+                  <Select value={newGroup.category} onValueChange={(v) => setNewGroup({ ...newGroup, category: v })}>
+                    <SelectTrigger aria-label="Category">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="trip">🛫 Trip</SelectItem>
+                      <SelectItem value="food">🍽️ Food & Dining</SelectItem>
+                      <SelectItem value="party">🎉 Party</SelectItem>
+                      <SelectItem value="shopping">🛍️ Shopping</SelectItem>
+                      <SelectItem value="other">📋 Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-2">
+                  <Label>Currency</Label>
+                  <Select value={newGroup.currency} onValueChange={(v) => setNewGroup({ ...newGroup, currency: v })}>
+                    <SelectTrigger aria-label="Currency">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="AED">AED</SelectItem>
+                      <SelectItem value="USD">USD</SelectItem>
+                      <SelectItem value="INR">INR</SelectItem>
+                      <SelectItem value="PKR">PKR</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+              <Button 
+                className="w-full" 
+                onClick={handleCreate}
+                disabled={!newGroup.name.trim() || createGroup.isPending}
+              >
+                {createGroup.isPending ? 'Creating...' : 'Create Group'}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
 
         {isLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
@@ -143,19 +142,13 @@ export default function SplitExpenses() {
             ))}
           </div>
         ) : groups.length === 0 ? (
-          <Card className="border-dashed">
-            <CardContent className="flex flex-col items-center justify-center py-12">
-              <Users className="h-12 w-12 text-muted-foreground mb-4" />
-              <h3 className="text-lg font-semibold mb-2">No split groups yet</h3>
-              <p className="text-muted-foreground text-center mb-4">
-                Create a group to start splitting expenses with friends
-              </p>
-              <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-                <Plus className="h-4 w-4" />
-                Create Your First Group
-              </Button>
-            </CardContent>
-          </Card>
+          <EmptyState
+            icon={Users}
+            title="Split a bill with friends"
+            description="Make a group for a trip or a dinner. Add who paid what, and see who owes whom."
+            actionLabel="New group"
+            onAction={() => setIsCreateOpen(true)}
+          />
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {groups.map((group) => {

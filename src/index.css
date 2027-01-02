@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
 
 html, body {
   width: 100%;
@@ -107,15 +107,20 @@ body {
     --asset-insurance: 340 75% 55%;
     --asset-car: 200 70% 50%;
     --asset-pf: 262 83% 58%;
+
+    /* Kinds of assets on Home, see WhatYouOwn.tsx */
+    --own-property: 250 76% 73%;
+    --own-gold: 40 95% 42%;
+    --own-markets: 211 84% 56%;
+    --own-cash: 169 100% 33%;
+    --own-other: 215 16% 50%;
     
     /* Gradients */
     --gradient-wealth: linear-gradient(135deg, hsl(142 71% 45%) 0%, hsl(173 80% 40%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(222 47% 12% / 0.95) 0%, hsl(222 47% 9% / 0.98) 55%, hsl(217 33% 12% / 0.95) 100%);
     --gradient-gold: linear-gradient(135deg, hsl(45 93% 50%) 0%, hsl(38 92% 50%) 100%);
     
     /* Shadows */
     --shadow-glow: 0 0 40px -10px hsl(142 71% 45% / 0.3);
-    --shadow-card: 0 18px 48px -32px hsl(0 0% 0% / 0.7), inset 0 1px 0 hsl(0 0% 100% / 0.04);
 
     --sidebar-background: 222 47% 6%;
     --sidebar-foreground: 210 40% 98%;
@@ -134,7 +139,7 @@ body {
   }
 
   .light {
-    --background: 0 0% 100%;
+    --background: 220 20% 97%;
     --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
@@ -166,12 +171,17 @@ body {
     --wealth-positive: 142 72% 27%;
     --wealth-negative: 0 72% 45%;
     --wealth-neutral: 215 16% 40%;
-    
+
+    /* Kinds of assets on Home, see WhatYouOwn.tsx */
+    --own-property: 252 72% 59%;
+    --own-gold: 41 100% 47%;
+    --own-markets: 212 75% 51%;
+    --own-cash: 168 100% 36%;
+    --own-other: 215 14% 62%;
+
     /* Gradients for light mode */
     --gradient-wealth: linear-gradient(135deg, hsl(142 72% 29%) 0%, hsl(173 80% 26%) 100%);
-    --gradient-card: linear-gradient(145deg, hsl(0 0% 100%) 0%, hsl(220 14% 98%) 55%, hsl(220 14% 96%) 100%);
     --shadow-glow: 0 0 40px -10px hsl(142 71% 45% / 0.2);
-    --shadow-card: 0 16px 36px -24px hsl(220 13% 85% / 0.7), inset 0 1px 0 hsl(0 0% 100% / 0.6);
 
     --sidebar-background: 0 0% 98%;
     --sidebar-foreground: 222 47% 11%;
@@ -195,8 +205,10 @@ body {
     font-family: 'Inter', system-ui, sans-serif;
   }
 
+  /* Amounts: the same letters as the rest of the app, with digits of equal width so
+     they line up in lists. */
   .font-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
   }
 }
 
@@ -279,9 +291,7 @@ body {
   }
 
   .wealth-card {
-    @apply bg-card/80 rounded-2xl border border-border/70 p-6 backdrop-blur-sm;
-    background: var(--gradient-card);
-    box-shadow: var(--shadow-card);
+    @apply bg-card rounded-2xl border border-border/60 p-4 sm:p-6;
   }
 
   .wealth-stat {
@@ -289,7 +299,7 @@ body {
   }
 
   .wealth-label {
-    @apply text-xs uppercase tracking-widest text-muted-foreground font-medium;
+    @apply text-xs text-muted-foreground font-medium;
   }
 
   .glow-effect {
@@ -406,4 +416,9 @@ body {
       display: none;
     }
   }
+}
+
+/* Chrome keeps a wide gap before the calendar icon, which pushes it out of a narrow field. */
+input[type='date']::-webkit-calendar-picker-indicator {
+  margin-inline-start: 0;
 }

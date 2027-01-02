@@ -77,7 +77,7 @@ export function IncomeSourcesChart({ incomeSources, selectedSources, onToggleSou
         </div>
         
         <div className="space-y-2">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-3">
+          <p className="text-xs text-muted-foreground mb-3">
             Click to include in projections
           </p>
           {data.map((item, index) => (

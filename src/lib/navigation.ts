@@ -90,7 +90,6 @@ const ALL_NAV_GROUPS: NavGroup[] = [
     label: 'More',
     items: [
       { path: '/ai-tools', label: 'AI Tools', icon: Sparkles, module: 'ai_tools' },
-      { path: '/membership', label: 'Membership', icon: Crown, module: 'membership' },
     ],
   },
 ];
@@ -101,14 +100,14 @@ export const NAV_GROUPS: NavGroup[] = ALL_NAV_GROUPS
   .filter(group => group.items.length > 0);
 
 export const SETTINGS_NAV_ITEMS: SettingsNavItem[] = [
-  { path: '/my-access', label: 'My Access', icon: Eye, module: 'my_access', adminOnly: false },
-  { path: '/users', label: 'User Management', icon: Users, module: 'users', adminOnly: true },
+  { path: '/membership', label: 'Membership', icon: Crown, module: 'membership', adminOnly: false },
+  { path: '/users', label: 'Users', icon: Users, module: 'users', adminOnly: true },
   { path: '/admin', label: 'Settings', icon: Settings, module: 'admin', adminOnly: false },
-  { path: '/install', label: 'Install App', icon: Download, module: 'install', adminOnly: false, webOnly: true },
+  { path: '/install', label: 'Install the app', icon: Download, module: 'install', adminOnly: false, webOnly: true },
 ];
 
 /**
  * Paths pinned as tabs in the mobile bottom bar (besides Home).
- * Everything else appears, grouped, in the bar's "More" menu.
+ * Everything else is in the bar's "More" sheet.
  */
-export const MOBILE_TAB_PATHS = ['/income', '/expenses', '/budget'];
+export const MOBILE_TAB_PATHS = ['/expenses', '/budget'];
